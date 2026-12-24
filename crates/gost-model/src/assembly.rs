@@ -8,7 +8,8 @@ use crate::{Finding, Severity};
 pub const FORMAT_VERSION: u32 = 1;
 
 /// Раздел спецификации. Порядок вариантов задаёт порядок разделов:
-/// ГОСТ Р 2.106-2019, п. 4.2.3 (изменение 1 ещё не сверено).
+/// ГОСТ Р 2.106-2019 с изменением 1, п. 4.2.3. «Иные разделы», разрешённые тем же
+/// пунктом, пока не поддерживаются.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Section {
@@ -16,6 +17,7 @@ pub enum Section {
     Complexes,
     AssemblyUnits,
     Parts,
+    SoftwareAndDatabases,
     StandardProducts,
     OtherProducts,
     Materials,
@@ -30,6 +32,7 @@ impl Section {
             Self::Complexes => "Комплексы",
             Self::AssemblyUnits => "Сборочные единицы",
             Self::Parts => "Детали",
+            Self::SoftwareAndDatabases => "Программные изделия и базы данных",
             Self::StandardProducts => "Стандартные изделия",
             Self::OtherProducts => "Прочие изделия",
             Self::Materials => "Материалы",
@@ -39,7 +42,7 @@ impl Section {
 }
 
 /// Свойства изделия, документа или материала. Названия следуют графам спецификации
-/// (ГОСТ Р 2.106-2019, п. 4.2.17).
+/// (ГОСТ Р 2.106-2019 с изменением 1, п. 4.2.17).
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields, default)]
 pub struct Properties {
