@@ -3,7 +3,7 @@ on:
   pull_request:
     paths: ['crates/gost-solidcraft/plugin/**', 'rust-toolchain.toml', '.github/workflows/plugin.yml']
   push:
-    branches: [main, task/8-plugin-ci]
+    branches: [main]
     paths: ['crates/gost-solidcraft/plugin/**', 'rust-toolchain.toml', '.github/workflows/plugin.yml']
 permissions:
   contents: read
