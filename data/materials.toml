@@ -1,12 +1,572 @@
-# Материалы. Формат: crates/gost-model/src/tables.rs. Значение без источника не добавлять.
-#
-# [[material]]
-# id = "пример"
-# designation = "Обозначение материала и стандарт"
-# density_kg_m3 = 0.0
-# [material.source]
-# verified = false
-# [material.source.reference]
-# standard = "ГОСТ ..."
-# year = 2000
-# clause = "таблица ..."
+# Материалы. Черновик задачи 007, формат: mod/crates/gost-model/src/tables.rs.
+# verified = true: сверено с копией текста самого стандарта (не с официальным изданием).
+
+[[material]]
+id = "steel-st3ps"
+designation = "Ст3пс ГОСТ 380-2005"
+density_kg_m3 = 7850.0
+[material.source]
+verified = true
+note = "Плотность 7850 кг/м³ — расчётная для массы проката, ГОСТ 2590-2006 (примечание к таблице сортамента), не свойство именно этой марки. Марка: ГОСТ 380-2005, таблица 1. Тексты по копиям третьих сайтов (dnaop.com, meganorm.ru)."
+[material.source.reference]
+standard = "ГОСТ 2590"
+year = 2006
+clause = "примечание к таблице 1"
+
+[[material]]
+id = "steel-st3sp"
+designation = "Ст3сп ГОСТ 380-2005"
+density_kg_m3 = 7850.0
+[material.source]
+verified = true
+note = "Плотность 7850 кг/м³ — расчётная для массы проката, ГОСТ 2590-2006 (примечание к таблице сортамента), не свойство именно этой марки. Марка: ГОСТ 380-2005, таблица 1. Тексты по копиям третьих сайтов (dnaop.com, meganorm.ru)."
+[material.source.reference]
+standard = "ГОСТ 2590"
+year = 2006
+clause = "примечание к таблице 1"
+
+[[material]]
+id = "steel-st5sp"
+designation = "Ст5сп ГОСТ 380-2005"
+density_kg_m3 = 7850.0
+[material.source]
+verified = true
+note = "Плотность 7850 кг/м³ — расчётная для массы проката, ГОСТ 2590-2006 (примечание к таблице сортамента), не свойство именно этой марки. Марка: ГОСТ 380-2005, таблица 1. Тексты по копиям третьих сайтов (dnaop.com, meganorm.ru)."
+[material.source.reference]
+standard = "ГОСТ 2590"
+year = 2006
+clause = "примечание к таблице 1"
+
+[[material]]
+id = "steel-08ps"
+designation = "Сталь 08пс ГОСТ 1050-2013"
+density_kg_m3 = 7850.0
+[material.source]
+verified = true
+note = "Плотность 7850 кг/м³ — расчётная для массы проката, ГОСТ 2590-2006 (примечание к таблице сортамента), не свойство именно этой марки. Марка: ГОСТ 1050-2013, таблица 1. Тексты по копиям третьих сайтов (dnaop.com, meganorm.ru)."
+[material.source.reference]
+standard = "ГОСТ 2590"
+year = 2006
+clause = "примечание к таблице 1"
+
+[[material]]
+id = "steel-10"
+designation = "Сталь 10 ГОСТ 1050-2013"
+density_kg_m3 = 7850.0
+[material.source]
+verified = true
+note = "Плотность 7850 кг/м³ — расчётная для массы проката, ГОСТ 2590-2006 (примечание к таблице сортамента), не свойство именно этой марки. Марка: ГОСТ 1050-2013, таблица 1. Тексты по копиям третьих сайтов (dnaop.com, meganorm.ru)."
+[material.source.reference]
+standard = "ГОСТ 2590"
+year = 2006
+clause = "примечание к таблице 1"
+
+[[material]]
+id = "steel-20"
+designation = "Сталь 20 ГОСТ 1050-2013"
+density_kg_m3 = 7850.0
+[material.source]
+verified = true
+note = "Плотность 7850 кг/м³ — расчётная для массы проката, ГОСТ 2590-2006 (примечание к таблице сортамента), не свойство именно этой марки. Марка: ГОСТ 1050-2013, таблица 1. Тексты по копиям третьих сайтов (dnaop.com, meganorm.ru)."
+[material.source.reference]
+standard = "ГОСТ 2590"
+year = 2006
+clause = "примечание к таблице 1"
+
+[[material]]
+id = "steel-35"
+designation = "Сталь 35 ГОСТ 1050-2013"
+density_kg_m3 = 7850.0
+[material.source]
+verified = true
+note = "Плотность 7850 кг/м³ — расчётная для массы проката, ГОСТ 2590-2006 (примечание к таблице сортамента), не свойство именно этой марки. Марка: ГОСТ 1050-2013, таблица 1. Тексты по копиям третьих сайтов (dnaop.com, meganorm.ru)."
+[material.source.reference]
+standard = "ГОСТ 2590"
+year = 2006
+clause = "примечание к таблице 1"
+
+[[material]]
+id = "steel-45"
+designation = "Сталь 45 ГОСТ 1050-2013"
+density_kg_m3 = 7850.0
+[material.source]
+verified = true
+note = "Плотность 7850 кг/м³ — расчётная для массы проката, ГОСТ 2590-2006 (примечание к таблице сортамента), не свойство именно этой марки. Марка: ГОСТ 1050-2013, таблица 1. Тексты по копиям третьих сайтов (dnaop.com, meganorm.ru)."
+[material.source.reference]
+standard = "ГОСТ 2590"
+year = 2006
+clause = "примечание к таблице 1"
+
+[[material]]
+id = "steel-60"
+designation = "Сталь 60 ГОСТ 1050-2013"
+density_kg_m3 = 7850.0
+[material.source]
+verified = true
+note = "Плотность 7850 кг/м³ — расчётная для массы проката, ГОСТ 2590-2006 (примечание к таблице сортамента), не свойство именно этой марки. Марка: ГОСТ 1050-2013, таблица 1. Тексты по копиям третьих сайтов (dnaop.com, meganorm.ru)."
+[material.source.reference]
+standard = "ГОСТ 2590"
+year = 2006
+clause = "примечание к таблице 1"
+
+[[material]]
+id = "steel-20h"
+designation = "Сталь 20Х ГОСТ 4543-2016"
+density_kg_m3 = 7850.0
+[material.source]
+verified = true
+note = "Плотность 7850 кг/м³ — расчётная для массы проката, ГОСТ 2590-2006 (примечание к таблице сортамента), не свойство именно этой марки. Марка: ГОСТ 4543-2016, таблица 1. Тексты по копиям третьих сайтов (dnaop.com, meganorm.ru)."
+[material.source.reference]
+standard = "ГОСТ 2590"
+year = 2006
+clause = "примечание к таблице 1"
+
+[[material]]
+id = "steel-40h"
+designation = "Сталь 40Х ГОСТ 4543-2016"
+density_kg_m3 = 7850.0
+[material.source]
+verified = true
+note = "Плотность 7850 кг/м³ — расчётная для массы проката, ГОСТ 2590-2006 (примечание к таблице сортамента), не свойство именно этой марки. Марка: ГОСТ 4543-2016, таблица 1. Тексты по копиям третьих сайтов (dnaop.com, meganorm.ru)."
+[material.source.reference]
+standard = "ГОСТ 2590"
+year = 2006
+clause = "примечание к таблице 1"
+
+[[material]]
+id = "steel-40hn"
+designation = "Сталь 40ХН ГОСТ 4543-2016"
+density_kg_m3 = 7850.0
+[material.source]
+verified = true
+note = "Плотность 7850 кг/м³ — расчётная для массы проката, ГОСТ 2590-2006 (примечание к таблице сортамента), не свойство именно этой марки. Марка: ГОСТ 4543-2016, таблица 1. Тексты по копиям третьих сайтов (dnaop.com, meganorm.ru)."
+[material.source.reference]
+standard = "ГОСТ 2590"
+year = 2006
+clause = "примечание к таблице 1"
+
+[[material]]
+id = "steel-18hgt"
+designation = "Сталь 18ХГТ ГОСТ 4543-2016"
+density_kg_m3 = 7850.0
+[material.source]
+verified = true
+note = "Плотность 7850 кг/м³ — расчётная для массы проката, ГОСТ 2590-2006 (примечание к таблице сортамента), не свойство именно этой марки. Марка: ГОСТ 4543-2016, таблица 1. Тексты по копиям третьих сайтов (dnaop.com, meganorm.ru)."
+[material.source.reference]
+standard = "ГОСТ 2590"
+year = 2006
+clause = "примечание к таблице 1"
+
+[[material]]
+id = "steel-30hgsa"
+designation = "Сталь 30ХГСА ГОСТ 4543-2016"
+density_kg_m3 = 7850.0
+[material.source]
+verified = true
+note = "Плотность 7850 кг/м³ — расчётная для массы проката, ГОСТ 2590-2006 (примечание к таблице сортамента), не свойство именно этой марки. Марка: ГОСТ 4543-2016, таблица 1. Тексты по копиям третьих сайтов (dnaop.com, meganorm.ru)."
+[material.source.reference]
+standard = "ГОСТ 2590"
+year = 2006
+clause = "примечание к таблице 1"
+
+[[material]]
+id = "steel-38h2mjua"
+designation = "Сталь 38Х2МЮА ГОСТ 4543-2016"
+density_kg_m3 = 7850.0
+[material.source]
+verified = true
+note = "Плотность 7850 кг/м³ — расчётная для массы проката, ГОСТ 2590-2006 (примечание к таблице сортамента), не свойство именно этой марки. Марка: ГОСТ 4543-2016, таблица 1. Тексты по копиям третьих сайтов (dnaop.com, meganorm.ru)."
+[material.source.reference]
+standard = "ГОСТ 2590"
+year = 2006
+clause = "примечание к таблице 1"
+
+[[material]]
+id = "steel-12h18n10t"
+designation = "12Х18Н10Т ГОСТ 5632-2014"
+[material.source]
+verified = true
+note = "Плотности в стандарте не нашлось, поэтому поле пустое. Копия текста: mkm-metal.ru, PDF."
+[material.source.reference]
+standard = "ГОСТ 5632"
+year = 2014
+clause = "таблица 1, № 6-42"
+
+[[material]]
+id = "steel-08h18n10t"
+designation = "08Х18Н10Т ГОСТ 5632-2014"
+[material.source]
+verified = true
+note = "Плотности в стандарте не нашлось, поэтому поле пустое. Копия текста: mkm-metal.ru, PDF."
+[material.source.reference]
+standard = "ГОСТ 5632"
+year = 2014
+clause = "таблица 1, № 6-23"
+
+[[material]]
+id = "steel-10h17n13m2t"
+designation = "10Х17Н13М2Т ГОСТ 5632-2014"
+[material.source]
+verified = true
+note = "Плотности в стандарте не нашлось, поэтому поле пустое. Копия текста: mkm-metal.ru, PDF."
+[material.source.reference]
+standard = "ГОСТ 5632"
+year = 2014
+clause = "таблица 1, № 6-35"
+
+[[material]]
+id = "steel-14h17n2"
+designation = "14Х17Н2 ГОСТ 5632-2014"
+[material.source]
+verified = true
+note = "Плотности в стандарте не нашлось, поэтому поле пустое. Копия текста: mkm-metal.ru, PDF."
+[material.source.reference]
+standard = "ГОСТ 5632"
+year = 2014
+clause = "таблица 1, № 2-4"
+
+[[material]]
+id = "iron-sch10"
+designation = "СЧ10 ГОСТ 1412-85"
+density_kg_m3 = 6800.0
+[material.source]
+verified = true
+note = "Копия текста: meganorm.ru."
+[material.source.reference]
+standard = "ГОСТ 1412"
+year = 1985
+clause = "приложение 2 (справочное)"
+
+[[material]]
+id = "iron-sch15"
+designation = "СЧ15 ГОСТ 1412-85"
+density_kg_m3 = 7000.0
+[material.source]
+verified = true
+note = "Копия текста: meganorm.ru."
+[material.source.reference]
+standard = "ГОСТ 1412"
+year = 1985
+clause = "приложение 2 (справочное)"
+
+[[material]]
+id = "iron-sch20"
+designation = "СЧ20 ГОСТ 1412-85"
+density_kg_m3 = 7100.0
+[material.source]
+verified = true
+note = "Копия текста: meganorm.ru."
+[material.source.reference]
+standard = "ГОСТ 1412"
+year = 1985
+clause = "приложение 2 (справочное)"
+
+[[material]]
+id = "iron-sch25"
+designation = "СЧ25 ГОСТ 1412-85"
+density_kg_m3 = 7200.0
+[material.source]
+verified = true
+note = "Копия текста: meganorm.ru."
+[material.source.reference]
+standard = "ГОСТ 1412"
+year = 1985
+clause = "приложение 2 (справочное)"
+
+[[material]]
+id = "iron-sch30"
+designation = "СЧ30 ГОСТ 1412-85"
+density_kg_m3 = 7300.0
+[material.source]
+verified = true
+note = "Копия текста: meganorm.ru."
+[material.source.reference]
+standard = "ГОСТ 1412"
+year = 1985
+clause = "приложение 2 (справочное)"
+
+[[material]]
+id = "iron-sch35"
+designation = "СЧ35 ГОСТ 1412-85"
+density_kg_m3 = 7400.0
+[material.source]
+verified = true
+note = "Копия текста: meganorm.ru."
+[material.source.reference]
+standard = "ГОСТ 1412"
+year = 1985
+clause = "приложение 2 (справочное)"
+
+[[material]]
+id = "brass-l96"
+designation = "Л96 ГОСТ 15527-2004"
+density_kg_m3 = 8900.0
+[material.source]
+verified = false
+note = "Значение из редакции 15.11.2011 (копия на meganorm.ru). Есть редакция от 16.03.2026, с ней не сверено."
+[material.source.reference]
+standard = "ГОСТ 15527"
+year = 2004
+clause = "таблица 1, расчётная плотность"
+amendment = 1
+
+[[material]]
+id = "brass-l90"
+designation = "Л90 ГОСТ 15527-2004"
+density_kg_m3 = 8800.0
+[material.source]
+verified = false
+note = "Значение из редакции 15.11.2011 (копия на meganorm.ru). Есть редакция от 16.03.2026, с ней не сверено."
+[material.source.reference]
+standard = "ГОСТ 15527"
+year = 2004
+clause = "таблица 1, расчётная плотность"
+amendment = 1
+
+[[material]]
+id = "brass-l80"
+designation = "Л80 ГОСТ 15527-2004"
+density_kg_m3 = 8700.0
+[material.source]
+verified = false
+note = "Значение из редакции 15.11.2011 (копия на meganorm.ru). Есть редакция от 16.03.2026, с ней не сверено."
+[material.source.reference]
+standard = "ГОСТ 15527"
+year = 2004
+clause = "таблица 1, расчётная плотность"
+amendment = 1
+
+[[material]]
+id = "brass-l68"
+designation = "Л68 ГОСТ 15527-2004"
+density_kg_m3 = 8500.0
+[material.source]
+verified = false
+note = "Значение из редакции 15.11.2011 (копия на meganorm.ru). Есть редакция от 16.03.2026, с ней не сверено."
+[material.source.reference]
+standard = "ГОСТ 15527"
+year = 2004
+clause = "таблица 1, расчётная плотность"
+amendment = 1
+
+[[material]]
+id = "brass-l63"
+designation = "Л63 ГОСТ 15527-2004"
+density_kg_m3 = 8500.0
+[material.source]
+verified = false
+note = "Значение из редакции 15.11.2011 (копия на meganorm.ru). Есть редакция от 16.03.2026, с ней не сверено."
+[material.source.reference]
+standard = "ГОСТ 15527"
+year = 2004
+clause = "таблица 1, расчётная плотность"
+amendment = 1
+
+[[material]]
+id = "brass-ls59-1"
+designation = "ЛС59-1 ГОСТ 15527-2004"
+density_kg_m3 = 8400.0
+[material.source]
+verified = false
+note = "Значение из редакции 15.11.2011 (копия на meganorm.ru). Есть редакция от 16.03.2026, с ней не сверено."
+[material.source.reference]
+standard = "ГОСТ 15527"
+year = 2004
+clause = "таблица 2, расчётная плотность"
+amendment = 1
+
+[[material]]
+id = "al-ad0"
+designation = "АД0 ГОСТ 4784-2019"
+density_kg_m3 = 2710.0
+[material.source]
+verified = true
+note = "Скан стандарта с meganorm.ru. Изменения № 1 и № 2 добавляют новые марки; эту строку по просмотренным страницам не меняют."
+[material.source.reference]
+standard = "ГОСТ 4784"
+year = 2019
+clause = "таблица 1"
+amendment = 2
+
+[[material]]
+id = "al-ad1"
+designation = "АД1 ГОСТ 4784-2019"
+density_kg_m3 = 2710.0
+[material.source]
+verified = true
+note = "Скан стандарта с meganorm.ru. Изменения № 1 и № 2 добавляют новые марки; эту строку по просмотренным страницам не меняют."
+[material.source.reference]
+standard = "ГОСТ 4784"
+year = 2019
+clause = "таблица 1"
+amendment = 2
+
+[[material]]
+id = "al-d1"
+designation = "Д1 ГОСТ 4784-2019"
+density_kg_m3 = 2800.0
+[material.source]
+verified = true
+note = "Скан стандарта с meganorm.ru. Изменения № 1 и № 2 добавляют новые марки; эту строку по просмотренным страницам не меняют."
+[material.source.reference]
+standard = "ГОСТ 4784"
+year = 2019
+clause = "таблица 2"
+amendment = 2
+
+[[material]]
+id = "al-d16"
+designation = "Д16 ГОСТ 4784-2019"
+density_kg_m3 = 2770.0
+[material.source]
+verified = true
+note = "Скан стандарта с meganorm.ru. Изменения № 1 и № 2 добавляют новые марки; эту строку по просмотренным страницам не меняют."
+[material.source.reference]
+standard = "ГОСТ 4784"
+year = 2019
+clause = "таблица 2"
+amendment = 2
+
+[[material]]
+id = "al-d20"
+designation = "Д20 ГОСТ 4784-2019"
+density_kg_m3 = 2840.0
+[material.source]
+verified = true
+note = "Скан стандарта с meganorm.ru. Изменения № 1 и № 2 добавляют новые марки; эту строку по просмотренным страницам не меняют."
+[material.source.reference]
+standard = "ГОСТ 4784"
+year = 2019
+clause = "таблица 2"
+amendment = 2
+
+[[material]]
+id = "al-ak6"
+designation = "АК6 ГОСТ 4784-2019"
+density_kg_m3 = 2750.0
+[material.source]
+verified = true
+note = "Скан стандарта с meganorm.ru. Изменения № 1 и № 2 добавляют новые марки; эту строку по просмотренным страницам не меняют."
+[material.source.reference]
+standard = "ГОСТ 4784"
+year = 2019
+clause = "таблица 2"
+amendment = 2
+
+[[material]]
+id = "al-ak8"
+designation = "АК8 ГОСТ 4784-2019"
+density_kg_m3 = 2800.0
+[material.source]
+verified = true
+note = "Скан стандарта с meganorm.ru. Изменения № 1 и № 2 добавляют новые марки; эту строку по просмотренным страницам не меняют."
+[material.source.reference]
+standard = "ГОСТ 4784"
+year = 2019
+clause = "таблица 2"
+amendment = 2
+
+[[material]]
+id = "al-amc"
+designation = "АМц ГОСТ 4784-2019"
+density_kg_m3 = 2730.0
+[material.source]
+verified = true
+note = "Скан стандарта с meganorm.ru. Изменения № 1 и № 2 добавляют новые марки; эту строку по просмотренным страницам не меняют."
+[material.source.reference]
+standard = "ГОСТ 4784"
+year = 2019
+clause = "таблица 3"
+amendment = 2
+
+[[material]]
+id = "al-amg2"
+designation = "АМг2 ГОСТ 4784-2019"
+density_kg_m3 = 2690.0
+[material.source]
+verified = true
+note = "Скан стандарта с meganorm.ru. Изменения № 1 и № 2 добавляют новые марки; эту строку по просмотренным страницам не меняют."
+[material.source.reference]
+standard = "ГОСТ 4784"
+year = 2019
+clause = "таблица 5"
+amendment = 2
+
+[[material]]
+id = "al-amg3"
+designation = "АМг3 ГОСТ 4784-2019"
+density_kg_m3 = 2660.0
+[material.source]
+verified = true
+note = "Скан стандарта с meganorm.ru. Изменения № 1 и № 2 добавляют новые марки; эту строку по просмотренным страницам не меняют."
+[material.source.reference]
+standard = "ГОСТ 4784"
+year = 2019
+clause = "таблица 5"
+amendment = 2
+
+[[material]]
+id = "al-amg5"
+designation = "АМг5 ГОСТ 4784-2019"
+density_kg_m3 = 2650.0
+[material.source]
+verified = true
+note = "Скан стандарта с meganorm.ru. Изменения № 1 и № 2 добавляют новые марки; эту строку по просмотренным страницам не меняют."
+[material.source.reference]
+standard = "ГОСТ 4784"
+year = 2019
+clause = "таблица 5"
+amendment = 2
+
+[[material]]
+id = "al-amg6"
+designation = "АМг6 ГОСТ 4784-2019"
+density_kg_m3 = 2650.0
+[material.source]
+verified = true
+note = "Скан стандарта с meganorm.ru. Изменения № 1 и № 2 добавляют новые марки; эту строку по просмотренным страницам не меняют."
+[material.source.reference]
+standard = "ГОСТ 4784"
+year = 2019
+clause = "таблица 5"
+amendment = 2
+
+[[material]]
+id = "al-ad31"
+designation = "АД31 ГОСТ 4784-2019"
+density_kg_m3 = 2710.0
+[material.source]
+verified = true
+note = "Скан стандарта с meganorm.ru. Изменения № 1 и № 2 добавляют новые марки; эту строку по просмотренным страницам не меняют."
+[material.source.reference]
+standard = "ГОСТ 4784"
+year = 2019
+clause = "таблица 6"
+amendment = 2
+
+[[material]]
+id = "al-1915"
+designation = "1915 ГОСТ 4784-2019"
+density_kg_m3 = 2770.0
+[material.source]
+verified = true
+note = "Скан стандарта с meganorm.ru. Изменения № 1 и № 2 добавляют новые марки; эту строку по просмотренным страницам не меняют."
+[material.source.reference]
+standard = "ГОСТ 4784"
+year = 2019
+clause = "таблица 7"
+amendment = 2
+
+[[material]]
+id = "al-v95"
+designation = "В95 ГОСТ 4784-2019"
+density_kg_m3 = 2850.0
+[material.source]
+verified = true
+note = "Скан стандарта с meganorm.ru. Изменения № 1 и № 2 добавляют новые марки; эту строку по просмотренным страницам не меняют."
+[material.source.reference]
+standard = "ГОСТ 4784"
+year = 2019
+clause = "таблица 7"
+amendment = 2
+

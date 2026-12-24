@@ -1,1 +1,1082 @@
-# Крепёж. Формат: crates/gost-model/src/tables.rs. Значение без источника не добавлять.
+# Крепёж, которого нет в SolidCraft. Черновик задачи 007, формат: mod/crates/gost-model/src/tables.rs.
+# verified = true: сверено с копией текста самого стандарта (не с официальным изданием).
+
+[[fastener]]
+id = "gost6402-3n"
+name = "Шайба 3 65Г ГОСТ 6402-70"
+dimensions_mm = { d = 3.1, b = 0.8, s = 0.8 }
+[fastener.source]
+verified = true
+note = "d — внутренний диаметр шайбы, b и s — ширина и толщина сечения. Марка 65Г без покрытия. Копия текста: meganorm.ru."
+[fastener.source.reference]
+standard = "ГОСТ 6402"
+year = 1970
+clause = "п. 1.2, таблица"
+amendment = 3
+
+[[fastener]]
+id = "gost6402-3l"
+name = "Шайба 3Л 65Г ГОСТ 6402-70"
+dimensions_mm = { d = 3.1, b = 1.0, s = 0.8 }
+[fastener.source]
+verified = true
+note = "d — внутренний диаметр шайбы, b и s — ширина и толщина сечения. Марка 65Г без покрытия. Копия текста: meganorm.ru."
+[fastener.source.reference]
+standard = "ГОСТ 6402"
+year = 1970
+clause = "п. 1.2, таблица"
+amendment = 3
+
+[[fastener]]
+id = "gost6402-3t"
+name = "Шайба 3Т 65Г ГОСТ 6402-70"
+dimensions_mm = { d = 3.1, b = 1.0, s = 1.0 }
+[fastener.source]
+verified = true
+note = "d — внутренний диаметр шайбы, b и s — ширина и толщина сечения. Марка 65Г без покрытия. Копия текста: meganorm.ru."
+[fastener.source.reference]
+standard = "ГОСТ 6402"
+year = 1970
+clause = "п. 1.2, таблица"
+amendment = 3
+
+[[fastener]]
+id = "gost6402-4n"
+name = "Шайба 4 65Г ГОСТ 6402-70"
+dimensions_mm = { d = 4.1, b = 1.0, s = 1.0 }
+[fastener.source]
+verified = true
+note = "d — внутренний диаметр шайбы, b и s — ширина и толщина сечения. Марка 65Г без покрытия. Копия текста: meganorm.ru."
+[fastener.source.reference]
+standard = "ГОСТ 6402"
+year = 1970
+clause = "п. 1.2, таблица"
+amendment = 3
+
+[[fastener]]
+id = "gost6402-4l"
+name = "Шайба 4Л 65Г ГОСТ 6402-70"
+dimensions_mm = { d = 4.1, b = 1.2, s = 0.8 }
+[fastener.source]
+verified = true
+note = "d — внутренний диаметр шайбы, b и s — ширина и толщина сечения. Марка 65Г без покрытия. Копия текста: meganorm.ru."
+[fastener.source.reference]
+standard = "ГОСТ 6402"
+year = 1970
+clause = "п. 1.2, таблица"
+amendment = 3
+
+[[fastener]]
+id = "gost6402-4t"
+name = "Шайба 4Т 65Г ГОСТ 6402-70"
+dimensions_mm = { d = 4.1, b = 1.4, s = 1.4 }
+[fastener.source]
+verified = true
+note = "d — внутренний диаметр шайбы, b и s — ширина и толщина сечения. Марка 65Г без покрытия. Копия текста: meganorm.ru."
+[fastener.source.reference]
+standard = "ГОСТ 6402"
+year = 1970
+clause = "п. 1.2, таблица"
+amendment = 3
+
+[[fastener]]
+id = "gost6402-5n"
+name = "Шайба 5 65Г ГОСТ 6402-70"
+dimensions_mm = { d = 5.1, b = 1.2, s = 1.2 }
+[fastener.source]
+verified = true
+note = "d — внутренний диаметр шайбы, b и s — ширина и толщина сечения. Марка 65Г без покрытия. Копия текста: meganorm.ru."
+[fastener.source.reference]
+standard = "ГОСТ 6402"
+year = 1970
+clause = "п. 1.2, таблица"
+amendment = 3
+
+[[fastener]]
+id = "gost6402-5l"
+name = "Шайба 5Л 65Г ГОСТ 6402-70"
+dimensions_mm = { d = 5.1, b = 1.2, s = 1.0 }
+[fastener.source]
+verified = true
+note = "d — внутренний диаметр шайбы, b и s — ширина и толщина сечения. Марка 65Г без покрытия. Копия текста: meganorm.ru."
+[fastener.source.reference]
+standard = "ГОСТ 6402"
+year = 1970
+clause = "п. 1.2, таблица"
+amendment = 3
+
+[[fastener]]
+id = "gost6402-5t"
+name = "Шайба 5Т 65Г ГОСТ 6402-70"
+dimensions_mm = { d = 5.1, b = 1.6, s = 1.6 }
+[fastener.source]
+verified = true
+note = "d — внутренний диаметр шайбы, b и s — ширина и толщина сечения. Марка 65Г без покрытия. Копия текста: meganorm.ru."
+[fastener.source.reference]
+standard = "ГОСТ 6402"
+year = 1970
+clause = "п. 1.2, таблица"
+amendment = 3
+
+[[fastener]]
+id = "gost6402-6n"
+name = "Шайба 6 65Г ГОСТ 6402-70"
+dimensions_mm = { d = 6.1, b = 1.4, s = 1.4 }
+[fastener.source]
+verified = true
+note = "d — внутренний диаметр шайбы, b и s — ширина и толщина сечения. Марка 65Г без покрытия. Копия текста: meganorm.ru."
+[fastener.source.reference]
+standard = "ГОСТ 6402"
+year = 1970
+clause = "п. 1.2, таблица"
+amendment = 3
+
+[[fastener]]
+id = "gost6402-6l"
+name = "Шайба 6Л 65Г ГОСТ 6402-70"
+dimensions_mm = { d = 6.1, b = 1.6, s = 1.2 }
+[fastener.source]
+verified = true
+note = "d — внутренний диаметр шайбы, b и s — ширина и толщина сечения. Марка 65Г без покрытия. Копия текста: meganorm.ru."
+[fastener.source.reference]
+standard = "ГОСТ 6402"
+year = 1970
+clause = "п. 1.2, таблица"
+amendment = 3
+
+[[fastener]]
+id = "gost6402-6t"
+name = "Шайба 6Т 65Г ГОСТ 6402-70"
+dimensions_mm = { d = 6.1, b = 2.0, s = 2.0 }
+[fastener.source]
+verified = true
+note = "d — внутренний диаметр шайбы, b и s — ширина и толщина сечения. Марка 65Г без покрытия. Копия текста: meganorm.ru."
+[fastener.source.reference]
+standard = "ГОСТ 6402"
+year = 1970
+clause = "п. 1.2, таблица"
+amendment = 3
+
+[[fastener]]
+id = "gost6402-8n"
+name = "Шайба 8 65Г ГОСТ 6402-70"
+dimensions_mm = { d = 8.2, b = 2.0, s = 2.0 }
+[fastener.source]
+verified = true
+note = "d — внутренний диаметр шайбы, b и s — ширина и толщина сечения. Марка 65Г без покрытия. Копия текста: meganorm.ru."
+[fastener.source.reference]
+standard = "ГОСТ 6402"
+year = 1970
+clause = "п. 1.2, таблица"
+amendment = 3
+
+[[fastener]]
+id = "gost6402-8l"
+name = "Шайба 8Л 65Г ГОСТ 6402-70"
+dimensions_mm = { d = 8.2, b = 2.0, s = 1.6 }
+[fastener.source]
+verified = true
+note = "d — внутренний диаметр шайбы, b и s — ширина и толщина сечения. Марка 65Г без покрытия. Копия текста: meganorm.ru."
+[fastener.source.reference]
+standard = "ГОСТ 6402"
+year = 1970
+clause = "п. 1.2, таблица"
+amendment = 3
+
+[[fastener]]
+id = "gost6402-8t"
+name = "Шайба 8Т 65Г ГОСТ 6402-70"
+dimensions_mm = { d = 8.2, b = 2.5, s = 2.5 }
+[fastener.source]
+verified = true
+note = "d — внутренний диаметр шайбы, b и s — ширина и толщина сечения. Марка 65Г без покрытия. Копия текста: meganorm.ru."
+[fastener.source.reference]
+standard = "ГОСТ 6402"
+year = 1970
+clause = "п. 1.2, таблица"
+amendment = 3
+
+[[fastener]]
+id = "gost6402-10n"
+name = "Шайба 10 65Г ГОСТ 6402-70"
+dimensions_mm = { d = 10.2, b = 2.5, s = 2.5 }
+[fastener.source]
+verified = true
+note = "d — внутренний диаметр шайбы, b и s — ширина и толщина сечения. Марка 65Г без покрытия. Копия текста: meganorm.ru."
+[fastener.source.reference]
+standard = "ГОСТ 6402"
+year = 1970
+clause = "п. 1.2, таблица"
+amendment = 3
+
+[[fastener]]
+id = "gost6402-10l"
+name = "Шайба 10Л 65Г ГОСТ 6402-70"
+dimensions_mm = { d = 10.2, b = 2.5, s = 2.0 }
+[fastener.source]
+verified = true
+note = "d — внутренний диаметр шайбы, b и s — ширина и толщина сечения. Марка 65Г без покрытия. Копия текста: meganorm.ru."
+[fastener.source.reference]
+standard = "ГОСТ 6402"
+year = 1970
+clause = "п. 1.2, таблица"
+amendment = 3
+
+[[fastener]]
+id = "gost6402-10t"
+name = "Шайба 10Т 65Г ГОСТ 6402-70"
+dimensions_mm = { d = 10.2, b = 3.0, s = 3.0 }
+[fastener.source]
+verified = true
+note = "d — внутренний диаметр шайбы, b и s — ширина и толщина сечения. Марка 65Г без покрытия. Копия текста: meganorm.ru."
+[fastener.source.reference]
+standard = "ГОСТ 6402"
+year = 1970
+clause = "п. 1.2, таблица"
+amendment = 3
+
+[[fastener]]
+id = "gost6402-12n"
+name = "Шайба 12 65Г ГОСТ 6402-70"
+dimensions_mm = { d = 12.2, b = 3.0, s = 3.0 }
+[fastener.source]
+verified = true
+note = "d — внутренний диаметр шайбы, b и s — ширина и толщина сечения. Марка 65Г без покрытия. Копия текста: meganorm.ru."
+[fastener.source.reference]
+standard = "ГОСТ 6402"
+year = 1970
+clause = "п. 1.2, таблица"
+amendment = 3
+
+[[fastener]]
+id = "gost6402-12l"
+name = "Шайба 12Л 65Г ГОСТ 6402-70"
+dimensions_mm = { d = 12.2, b = 3.5, s = 2.5 }
+[fastener.source]
+verified = true
+note = "d — внутренний диаметр шайбы, b и s — ширина и толщина сечения. Марка 65Г без покрытия. Копия текста: meganorm.ru."
+[fastener.source.reference]
+standard = "ГОСТ 6402"
+year = 1970
+clause = "п. 1.2, таблица"
+amendment = 3
+
+[[fastener]]
+id = "gost6402-12t"
+name = "Шайба 12Т 65Г ГОСТ 6402-70"
+dimensions_mm = { d = 12.2, b = 3.5, s = 3.5 }
+[fastener.source]
+verified = true
+note = "d — внутренний диаметр шайбы, b и s — ширина и толщина сечения. Марка 65Г без покрытия. Копия текста: meganorm.ru."
+[fastener.source.reference]
+standard = "ГОСТ 6402"
+year = 1970
+clause = "п. 1.2, таблица"
+amendment = 3
+
+[[fastener]]
+id = "gost6402-14n"
+name = "Шайба 14 65Г ГОСТ 6402-70"
+dimensions_mm = { d = 14.2, b = 3.2, s = 3.2 }
+[fastener.source]
+verified = true
+note = "d — внутренний диаметр шайбы, b и s — ширина и толщина сечения. Марка 65Г без покрытия. Копия текста: meganorm.ru."
+[fastener.source.reference]
+standard = "ГОСТ 6402"
+year = 1970
+clause = "п. 1.2, таблица"
+amendment = 3
+
+[[fastener]]
+id = "gost6402-14l"
+name = "Шайба 14Л 65Г ГОСТ 6402-70"
+dimensions_mm = { d = 14.2, b = 4.0, s = 3.0 }
+[fastener.source]
+verified = true
+note = "d — внутренний диаметр шайбы, b и s — ширина и толщина сечения. Марка 65Г без покрытия. Копия текста: meganorm.ru."
+[fastener.source.reference]
+standard = "ГОСТ 6402"
+year = 1970
+clause = "п. 1.2, таблица"
+amendment = 3
+
+[[fastener]]
+id = "gost6402-14t"
+name = "Шайба 14Т 65Г ГОСТ 6402-70"
+dimensions_mm = { d = 14.2, b = 4.0, s = 4.0 }
+[fastener.source]
+verified = true
+note = "d — внутренний диаметр шайбы, b и s — ширина и толщина сечения. Марка 65Г без покрытия. Копия текста: meganorm.ru."
+[fastener.source.reference]
+standard = "ГОСТ 6402"
+year = 1970
+clause = "п. 1.2, таблица"
+amendment = 3
+
+[[fastener]]
+id = "gost6402-16n"
+name = "Шайба 16 65Г ГОСТ 6402-70"
+dimensions_mm = { d = 16.3, b = 3.5, s = 3.5 }
+[fastener.source]
+verified = true
+note = "d — внутренний диаметр шайбы, b и s — ширина и толщина сечения. Марка 65Г без покрытия. Копия текста: meganorm.ru."
+[fastener.source.reference]
+standard = "ГОСТ 6402"
+year = 1970
+clause = "п. 1.2, таблица"
+amendment = 3
+
+[[fastener]]
+id = "gost6402-16l"
+name = "Шайба 16Л 65Г ГОСТ 6402-70"
+dimensions_mm = { d = 16.3, b = 4.5, s = 3.2 }
+[fastener.source]
+verified = true
+note = "d — внутренний диаметр шайбы, b и s — ширина и толщина сечения. Марка 65Г без покрытия. Копия текста: meganorm.ru."
+[fastener.source.reference]
+standard = "ГОСТ 6402"
+year = 1970
+clause = "п. 1.2, таблица"
+amendment = 3
+
+[[fastener]]
+id = "gost6402-16t"
+name = "Шайба 16Т 65Г ГОСТ 6402-70"
+dimensions_mm = { d = 16.3, b = 4.5, s = 4.5 }
+[fastener.source]
+verified = true
+note = "d — внутренний диаметр шайбы, b и s — ширина и толщина сечения. Марка 65Г без покрытия. Копия текста: meganorm.ru."
+[fastener.source.reference]
+standard = "ГОСТ 6402"
+year = 1970
+clause = "п. 1.2, таблица"
+amendment = 3
+
+[[fastener]]
+id = "gost6402-18n"
+name = "Шайба 18 65Г ГОСТ 6402-70"
+dimensions_mm = { d = 18.3, b = 4.0, s = 4.0 }
+[fastener.source]
+verified = true
+note = "d — внутренний диаметр шайбы, b и s — ширина и толщина сечения. Марка 65Г без покрытия. Копия текста: meganorm.ru."
+[fastener.source.reference]
+standard = "ГОСТ 6402"
+year = 1970
+clause = "п. 1.2, таблица"
+amendment = 3
+
+[[fastener]]
+id = "gost6402-18l"
+name = "Шайба 18Л 65Г ГОСТ 6402-70"
+dimensions_mm = { d = 18.3, b = 5.0, s = 3.5 }
+[fastener.source]
+verified = true
+note = "d — внутренний диаметр шайбы, b и s — ширина и толщина сечения. Марка 65Г без покрытия. Копия текста: meganorm.ru."
+[fastener.source.reference]
+standard = "ГОСТ 6402"
+year = 1970
+clause = "п. 1.2, таблица"
+amendment = 3
+
+[[fastener]]
+id = "gost6402-18t"
+name = "Шайба 18Т 65Г ГОСТ 6402-70"
+dimensions_mm = { d = 18.3, b = 5.0, s = 5.0 }
+[fastener.source]
+verified = true
+note = "d — внутренний диаметр шайбы, b и s — ширина и толщина сечения. Марка 65Г без покрытия. Копия текста: meganorm.ru."
+[fastener.source.reference]
+standard = "ГОСТ 6402"
+year = 1970
+clause = "п. 1.2, таблица"
+amendment = 3
+
+[[fastener]]
+id = "gost6402-20n"
+name = "Шайба 20 65Г ГОСТ 6402-70"
+dimensions_mm = { d = 20.5, b = 4.5, s = 4.5 }
+[fastener.source]
+verified = true
+note = "d — внутренний диаметр шайбы, b и s — ширина и толщина сечения. Марка 65Г без покрытия. Копия текста: meganorm.ru."
+[fastener.source.reference]
+standard = "ГОСТ 6402"
+year = 1970
+clause = "п. 1.2, таблица"
+amendment = 3
+
+[[fastener]]
+id = "gost6402-20t"
+name = "Шайба 20Т 65Г ГОСТ 6402-70"
+dimensions_mm = { d = 20.5, b = 5.5, s = 5.5 }
+[fastener.source]
+verified = true
+note = "d — внутренний диаметр шайбы, b и s — ширина и толщина сечения. Марка 65Г без покрытия. Копия текста: meganorm.ru."
+[fastener.source.reference]
+standard = "ГОСТ 6402"
+year = 1970
+clause = "п. 1.2, таблица"
+amendment = 3
+
+[[fastener]]
+id = "gost6402-22n"
+name = "Шайба 22 65Г ГОСТ 6402-70"
+dimensions_mm = { d = 22.5, b = 5.0, s = 5.0 }
+[fastener.source]
+verified = true
+note = "d — внутренний диаметр шайбы, b и s — ширина и толщина сечения. Марка 65Г без покрытия. Копия текста: meganorm.ru."
+[fastener.source.reference]
+standard = "ГОСТ 6402"
+year = 1970
+clause = "п. 1.2, таблица"
+amendment = 3
+
+[[fastener]]
+id = "gost6402-22l"
+name = "Шайба 22Л 65Г ГОСТ 6402-70"
+dimensions_mm = { d = 22.5, b = 6.0, s = 4.5 }
+[fastener.source]
+verified = true
+note = "d — внутренний диаметр шайбы, b и s — ширина и толщина сечения. Марка 65Г без покрытия. Копия текста: meganorm.ru."
+[fastener.source.reference]
+standard = "ГОСТ 6402"
+year = 1970
+clause = "п. 1.2, таблица"
+amendment = 3
+
+[[fastener]]
+id = "gost6402-22t"
+name = "Шайба 22Т 65Г ГОСТ 6402-70"
+dimensions_mm = { d = 22.5, b = 6.0, s = 6.0 }
+[fastener.source]
+verified = true
+note = "d — внутренний диаметр шайбы, b и s — ширина и толщина сечения. Марка 65Г без покрытия. Копия текста: meganorm.ru."
+[fastener.source.reference]
+standard = "ГОСТ 6402"
+year = 1970
+clause = "п. 1.2, таблица"
+amendment = 3
+
+[[fastener]]
+id = "gost6402-24n"
+name = "Шайба 24 65Г ГОСТ 6402-70"
+dimensions_mm = { d = 24.5, b = 5.5, s = 5.5 }
+[fastener.source]
+verified = true
+note = "d — внутренний диаметр шайбы, b и s — ширина и толщина сечения. Марка 65Г без покрытия. Копия текста: meganorm.ru."
+[fastener.source.reference]
+standard = "ГОСТ 6402"
+year = 1970
+clause = "п. 1.2, таблица"
+amendment = 3
+
+[[fastener]]
+id = "gost6402-24l"
+name = "Шайба 24Л 65Г ГОСТ 6402-70"
+dimensions_mm = { d = 24.5, b = 6.5, s = 4.8 }
+[fastener.source]
+verified = true
+note = "d — внутренний диаметр шайбы, b и s — ширина и толщина сечения. Марка 65Г без покрытия. Копия текста: meganorm.ru."
+[fastener.source.reference]
+standard = "ГОСТ 6402"
+year = 1970
+clause = "п. 1.2, таблица"
+amendment = 3
+
+[[fastener]]
+id = "gost6402-24t"
+name = "Шайба 24Т 65Г ГОСТ 6402-70"
+dimensions_mm = { d = 24.5, b = 7.0, s = 7.0 }
+[fastener.source]
+verified = true
+note = "d — внутренний диаметр шайбы, b и s — ширина и толщина сечения. Марка 65Г без покрытия. Копия текста: meganorm.ru."
+[fastener.source.reference]
+standard = "ГОСТ 6402"
+year = 1970
+clause = "п. 1.2, таблица"
+amendment = 3
+
+[[fastener]]
+id = "gost6402-27n"
+name = "Шайба 27 65Г ГОСТ 6402-70"
+dimensions_mm = { d = 27.5, b = 6.0, s = 6.0 }
+[fastener.source]
+verified = true
+note = "d — внутренний диаметр шайбы, b и s — ширина и толщина сечения. Марка 65Г без покрытия. Копия текста: meganorm.ru."
+[fastener.source.reference]
+standard = "ГОСТ 6402"
+year = 1970
+clause = "п. 1.2, таблица"
+amendment = 3
+
+[[fastener]]
+id = "gost6402-27l"
+name = "Шайба 27Л 65Г ГОСТ 6402-70"
+dimensions_mm = { d = 27.5, b = 7.0, s = 5.5 }
+[fastener.source]
+verified = true
+note = "d — внутренний диаметр шайбы, b и s — ширина и толщина сечения. Марка 65Г без покрытия. Копия текста: meganorm.ru."
+[fastener.source.reference]
+standard = "ГОСТ 6402"
+year = 1970
+clause = "п. 1.2, таблица"
+amendment = 3
+
+[[fastener]]
+id = "gost6402-27t"
+name = "Шайба 27Т 65Г ГОСТ 6402-70"
+dimensions_mm = { d = 27.5, b = 8.0, s = 8.0 }
+[fastener.source]
+verified = true
+note = "d — внутренний диаметр шайбы, b и s — ширина и толщина сечения. Марка 65Г без покрытия. Копия текста: meganorm.ru."
+[fastener.source.reference]
+standard = "ГОСТ 6402"
+year = 1970
+clause = "п. 1.2, таблица"
+amendment = 3
+
+[[fastener]]
+id = "gost6402-30n"
+name = "Шайба 30 65Г ГОСТ 6402-70"
+dimensions_mm = { d = 30.5, b = 6.5, s = 6.5 }
+[fastener.source]
+verified = true
+note = "d — внутренний диаметр шайбы, b и s — ширина и толщина сечения. Марка 65Г без покрытия. Копия текста: meganorm.ru."
+[fastener.source.reference]
+standard = "ГОСТ 6402"
+year = 1970
+clause = "п. 1.2, таблица"
+amendment = 3
+
+[[fastener]]
+id = "gost6402-30l"
+name = "Шайба 30Л 65Г ГОСТ 6402-70"
+dimensions_mm = { d = 30.5, b = 8.0, s = 6.0 }
+[fastener.source]
+verified = true
+note = "d — внутренний диаметр шайбы, b и s — ширина и толщина сечения. Марка 65Г без покрытия. Копия текста: meganorm.ru."
+[fastener.source.reference]
+standard = "ГОСТ 6402"
+year = 1970
+clause = "п. 1.2, таблица"
+amendment = 3
+
+[[fastener]]
+id = "gost6402-30t"
+name = "Шайба 30Т 65Г ГОСТ 6402-70"
+dimensions_mm = { d = 30.5, b = 9.0, s = 9.0 }
+[fastener.source]
+verified = true
+note = "d — внутренний диаметр шайбы, b и s — ширина и толщина сечения. Марка 65Г без покрытия. Копия текста: meganorm.ru."
+[fastener.source.reference]
+standard = "ГОСТ 6402"
+year = 1970
+clause = "п. 1.2, таблица"
+amendment = 3
+
+[[fastener]]
+id = "gost13942-a10"
+name = "Кольцо А10 ГОСТ 13942-86"
+dimensions_mm = { d = 10.0, d2 = 9.2, s = 1.0, b = 1.8, d1 = 9.5, m = 1.2, h = 0.75 }
+[fastener.source]
+verified = true
+note = "d — диаметр вала, d2, s, b — кольцо, d1, m, h — канавка. Класс точности A. Копия текста: meganorm.ru, ред. 01.06.1988."
+[fastener.source.reference]
+standard = "ГОСТ 13942"
+year = 1986
+clause = "п. 2, таблица"
+amendment = 1
+
+[[fastener]]
+id = "gost13942-a11"
+name = "Кольцо А11 ГОСТ 13942-86"
+dimensions_mm = { d = 11.0, d2 = 10.2, s = 1.0, b = 1.8, d1 = 10.5, m = 1.2, h = 1.1 }
+[fastener.source]
+verified = true
+note = "d — диаметр вала, d2, s, b — кольцо, d1, m, h — канавка. Класс точности A. Копия текста: meganorm.ru, ред. 01.06.1988."
+[fastener.source.reference]
+standard = "ГОСТ 13942"
+year = 1986
+clause = "п. 2, таблица"
+amendment = 1
+
+[[fastener]]
+id = "gost13942-a12"
+name = "Кольцо А12 ГОСТ 13942-86"
+dimensions_mm = { d = 12.0, d2 = 11.0, s = 1.0, b = 1.8, d1 = 11.3, m = 1.2, h = 1.1 }
+[fastener.source]
+verified = true
+note = "d — диаметр вала, d2, s, b — кольцо, d1, m, h — канавка. Класс точности A. Копия текста: meganorm.ru, ред. 01.06.1988."
+[fastener.source.reference]
+standard = "ГОСТ 13942"
+year = 1986
+clause = "п. 2, таблица"
+amendment = 1
+
+[[fastener]]
+id = "gost13942-a13"
+name = "Кольцо А13 ГОСТ 13942-86"
+dimensions_mm = { d = 13.0, d2 = 11.9, s = 1.0, b = 2.0, d1 = 12.2, m = 1.2, h = 1.2 }
+[fastener.source]
+verified = true
+note = "d — диаметр вала, d2, s, b — кольцо, d1, m, h — канавка. Класс точности A. Копия текста: meganorm.ru, ред. 01.06.1988."
+[fastener.source.reference]
+standard = "ГОСТ 13942"
+year = 1986
+clause = "п. 2, таблица"
+amendment = 1
+
+[[fastener]]
+id = "gost13942-a14"
+name = "Кольцо А14 ГОСТ 13942-86"
+dimensions_mm = { d = 14.0, d2 = 12.9, s = 1.0, b = 2.1, d1 = 13.2, m = 1.2, h = 1.2 }
+[fastener.source]
+verified = true
+note = "d — диаметр вала, d2, s, b — кольцо, d1, m, h — канавка. Класс точности A. Копия текста: meganorm.ru, ред. 01.06.1988."
+[fastener.source.reference]
+standard = "ГОСТ 13942"
+year = 1986
+clause = "п. 2, таблица"
+amendment = 1
+
+[[fastener]]
+id = "gost13942-a15"
+name = "Кольцо А15 ГОСТ 13942-86"
+dimensions_mm = { d = 15.0, d2 = 13.8, s = 1.0, b = 2.2, d1 = 14.1, m = 1.2, h = 1.4 }
+[fastener.source]
+verified = true
+note = "d — диаметр вала, d2, s, b — кольцо, d1, m, h — канавка. Класс точности A. Копия текста: meganorm.ru, ред. 01.06.1988."
+[fastener.source.reference]
+standard = "ГОСТ 13942"
+year = 1986
+clause = "п. 2, таблица"
+amendment = 1
+
+[[fastener]]
+id = "gost13942-a16"
+name = "Кольцо А16 ГОСТ 13942-86"
+dimensions_mm = { d = 16.0, d2 = 14.7, s = 1.2, b = 2.2, d1 = 15.0, m = 1.4, h = 1.5 }
+[fastener.source]
+verified = true
+note = "d — диаметр вала, d2, s, b — кольцо, d1, m, h — канавка. Класс точности A. Копия текста: meganorm.ru, ред. 01.06.1988."
+[fastener.source.reference]
+standard = "ГОСТ 13942"
+year = 1986
+clause = "п. 2, таблица"
+amendment = 1
+
+[[fastener]]
+id = "gost13942-a17"
+name = "Кольцо А17 ГОСТ 13942-86"
+dimensions_mm = { d = 17.0, d2 = 15.7, s = 1.2, b = 2.3, d1 = 16.0, m = 1.4, h = 1.5 }
+[fastener.source]
+verified = true
+note = "d — диаметр вала, d2, s, b — кольцо, d1, m, h — канавка. Класс точности A. Копия текста: meganorm.ru, ред. 01.06.1988."
+[fastener.source.reference]
+standard = "ГОСТ 13942"
+year = 1986
+clause = "п. 2, таблица"
+amendment = 1
+
+[[fastener]]
+id = "gost13942-a18"
+name = "Кольцо А18 ГОСТ 13942-86"
+dimensions_mm = { d = 18.0, d2 = 16.5, s = 1.2, b = 2.4, d1 = 16.8, m = 1.4, h = 1.8 }
+[fastener.source]
+verified = true
+note = "d — диаметр вала, d2, s, b — кольцо, d1, m, h — канавка. Класс точности A. Копия текста: meganorm.ru, ред. 01.06.1988."
+[fastener.source.reference]
+standard = "ГОСТ 13942"
+year = 1986
+clause = "п. 2, таблица"
+amendment = 1
+
+[[fastener]]
+id = "gost13942-a19"
+name = "Кольцо А19 ГОСТ 13942-86"
+dimensions_mm = { d = 19.0, d2 = 17.5, s = 1.2, b = 2.5, d1 = 17.8, m = 1.4, h = 1.8 }
+[fastener.source]
+verified = true
+note = "d — диаметр вала, d2, s, b — кольцо, d1, m, h — канавка. Класс точности A. Копия текста: meganorm.ru, ред. 01.06.1988."
+[fastener.source.reference]
+standard = "ГОСТ 13942"
+year = 1986
+clause = "п. 2, таблица"
+amendment = 1
+
+[[fastener]]
+id = "gost13942-a20"
+name = "Кольцо А20 ГОСТ 13942-86"
+dimensions_mm = { d = 20.0, d2 = 18.2, s = 1.2, b = 2.6, d1 = 18.6, m = 1.4, h = 2.1 }
+[fastener.source]
+verified = true
+note = "d — диаметр вала, d2, s, b — кольцо, d1, m, h — канавка. Класс точности A. Копия текста: meganorm.ru, ред. 01.06.1988."
+[fastener.source.reference]
+standard = "ГОСТ 13942"
+year = 1986
+clause = "п. 2, таблица"
+amendment = 1
+
+[[fastener]]
+id = "gost13942-a22"
+name = "Кольцо А22 ГОСТ 13942-86"
+dimensions_mm = { d = 22.0, d2 = 20.2, s = 1.2, b = 2.8, d1 = 20.6, m = 1.4, h = 2.1 }
+[fastener.source]
+verified = true
+note = "d — диаметр вала, d2, s, b — кольцо, d1, m, h — канавка. Класс точности A. Копия текста: meganorm.ru, ред. 01.06.1988."
+[fastener.source.reference]
+standard = "ГОСТ 13942"
+year = 1986
+clause = "п. 2, таблица"
+amendment = 1
+
+[[fastener]]
+id = "gost13942-a23"
+name = "Кольцо А23 ГОСТ 13942-86"
+dimensions_mm = { d = 23.0, d2 = 21.1, s = 1.2, b = 2.9, d1 = 21.5, m = 1.4, h = 2.3 }
+[fastener.source]
+verified = true
+note = "d — диаметр вала, d2, s, b — кольцо, d1, m, h — канавка. Класс точности A. Копия текста: meganorm.ru, ред. 01.06.1988."
+[fastener.source.reference]
+standard = "ГОСТ 13942"
+year = 1986
+clause = "п. 2, таблица"
+amendment = 1
+
+[[fastener]]
+id = "gost13942-a24"
+name = "Кольцо А24 ГОСТ 13942-86"
+dimensions_mm = { d = 24.0, d2 = 22.1, s = 1.2, b = 3.0, d1 = 22.5, m = 1.4, h = 2.3 }
+[fastener.source]
+verified = true
+note = "d — диаметр вала, d2, s, b — кольцо, d1, m, h — канавка. Класс точности A. Копия текста: meganorm.ru, ред. 01.06.1988."
+[fastener.source.reference]
+standard = "ГОСТ 13942"
+year = 1986
+clause = "п. 2, таблица"
+amendment = 1
+
+[[fastener]]
+id = "gost13942-a25"
+name = "Кольцо А25 ГОСТ 13942-86"
+dimensions_mm = { d = 25.0, d2 = 23.1, s = 1.2, b = 3.0, d1 = 23.5, m = 1.4, h = 2.3 }
+[fastener.source]
+verified = true
+note = "d — диаметр вала, d2, s, b — кольцо, d1, m, h — канавка. Класс точности A. Копия текста: meganorm.ru, ред. 01.06.1988."
+[fastener.source.reference]
+standard = "ГОСТ 13942"
+year = 1986
+clause = "п. 2, таблица"
+amendment = 1
+
+[[fastener]]
+id = "gost13942-a26"
+name = "Кольцо А26 ГОСТ 13942-86"
+dimensions_mm = { d = 26.0, d2 = 24.0, s = 1.2, b = 3.1, d1 = 24.5, m = 1.4, h = 2.3 }
+[fastener.source]
+verified = true
+note = "d — диаметр вала, d2, s, b — кольцо, d1, m, h — канавка. Класс точности A. Копия текста: meganorm.ru, ред. 01.06.1988."
+[fastener.source.reference]
+standard = "ГОСТ 13942"
+year = 1986
+clause = "п. 2, таблица"
+amendment = 1
+
+[[fastener]]
+id = "gost13942-a28"
+name = "Кольцо А28 ГОСТ 13942-86"
+dimensions_mm = { d = 28.0, d2 = 25.8, s = 1.2, b = 3.2, d1 = 26.5, m = 1.4, h = 2.3 }
+[fastener.source]
+verified = true
+note = "d — диаметр вала, d2, s, b — кольцо, d1, m, h — канавка. Класс точности A. Копия текста: meganorm.ru, ред. 01.06.1988."
+[fastener.source.reference]
+standard = "ГОСТ 13942"
+year = 1986
+clause = "п. 2, таблица"
+amendment = 1
+
+[[fastener]]
+id = "gost13942-a29"
+name = "Кольцо А29 ГОСТ 13942-86"
+dimensions_mm = { d = 29.0, d2 = 26.8, s = 1.2, b = 3.4, d1 = 27.5, m = 1.4, h = 2.3 }
+[fastener.source]
+verified = true
+note = "d — диаметр вала, d2, s, b — кольцо, d1, m, h — канавка. Класс точности A. Копия текста: meganorm.ru, ред. 01.06.1988."
+[fastener.source.reference]
+standard = "ГОСТ 13942"
+year = 1986
+clause = "п. 2, таблица"
+amendment = 1
+
+[[fastener]]
+id = "gost13942-a30"
+name = "Кольцо А30 ГОСТ 13942-86"
+dimensions_mm = { d = 30.0, d2 = 27.8, s = 1.2, b = 3.5, d1 = 28.5, m = 1.4, h = 2.3 }
+[fastener.source]
+verified = true
+note = "d — диаметр вала, d2, s, b — кольцо, d1, m, h — канавка. Класс точности A. Копия текста: meganorm.ru, ред. 01.06.1988."
+[fastener.source.reference]
+standard = "ГОСТ 13942"
+year = 1986
+clause = "п. 2, таблица"
+amendment = 1
+
+[[fastener]]
+id = "gost13943-a10"
+name = "Кольцо А10 ГОСТ 13943-86"
+dimensions_mm = { d = 10.0, d2 = 10.8, s = 1.0, b = 1.4, d1 = 10.5, m = 1.2, h = 0.75 }
+[fastener.source]
+verified = true
+note = "d — диаметр отверстия, d2, s, b — кольцо, d1, m, h — канавка. Класс точности A. Копия текста: meganorm.ru, ред. 01.06.1988."
+[fastener.source.reference]
+standard = "ГОСТ 13943"
+year = 1986
+clause = "п. 2, таблица"
+amendment = 1
+
+[[fastener]]
+id = "gost13943-a11"
+name = "Кольцо А11 ГОСТ 13943-86"
+dimensions_mm = { d = 11.0, d2 = 11.8, s = 1.0, b = 1.5, d1 = 11.5, m = 1.2, h = 0.75 }
+[fastener.source]
+verified = true
+note = "d — диаметр отверстия, d2, s, b — кольцо, d1, m, h — канавка. Класс точности A. Копия текста: meganorm.ru, ред. 01.06.1988."
+[fastener.source.reference]
+standard = "ГОСТ 13943"
+year = 1986
+clause = "п. 2, таблица"
+amendment = 1
+
+[[fastener]]
+id = "gost13943-a12"
+name = "Кольцо А12 ГОСТ 13943-86"
+dimensions_mm = { d = 12.0, d2 = 13.0, s = 1.0, b = 1.7, d1 = 12.7, m = 1.2, h = 1.1 }
+[fastener.source]
+verified = true
+note = "d — диаметр отверстия, d2, s, b — кольцо, d1, m, h — канавка. Класс точности A. Копия текста: meganorm.ru, ред. 01.06.1988."
+[fastener.source.reference]
+standard = "ГОСТ 13943"
+year = 1986
+clause = "п. 2, таблица"
+amendment = 1
+
+[[fastener]]
+id = "gost13943-a13"
+name = "Кольцо А13 ГОСТ 13943-86"
+dimensions_mm = { d = 13.0, d2 = 14.1, s = 1.0, b = 1.8, d1 = 13.8, m = 1.2, h = 1.2 }
+[fastener.source]
+verified = true
+note = "d — диаметр отверстия, d2, s, b — кольцо, d1, m, h — канавка. Класс точности A. Копия текста: meganorm.ru, ред. 01.06.1988."
+[fastener.source.reference]
+standard = "ГОСТ 13943"
+year = 1986
+clause = "п. 2, таблица"
+amendment = 1
+
+[[fastener]]
+id = "gost13943-a14"
+name = "Кольцо А14 ГОСТ 13943-86"
+dimensions_mm = { d = 14.0, d2 = 15.1, s = 1.0, b = 1.9, d1 = 14.8, m = 1.2, h = 1.2 }
+[fastener.source]
+verified = true
+note = "d — диаметр отверстия, d2, s, b — кольцо, d1, m, h — канавка. Класс точности A. Копия текста: meganorm.ru, ред. 01.06.1988."
+[fastener.source.reference]
+standard = "ГОСТ 13943"
+year = 1986
+clause = "п. 2, таблица"
+amendment = 1
+
+[[fastener]]
+id = "gost13943-a15"
+name = "Кольцо А15 ГОСТ 13943-86"
+dimensions_mm = { d = 15.0, d2 = 16.2, s = 1.0, b = 2.0, d1 = 15.9, m = 1.2, h = 1.4 }
+[fastener.source]
+verified = true
+note = "d — диаметр отверстия, d2, s, b — кольцо, d1, m, h — канавка. Класс точности A. Копия текста: meganorm.ru, ред. 01.06.1988."
+[fastener.source.reference]
+standard = "ГОСТ 13943"
+year = 1986
+clause = "п. 2, таблица"
+amendment = 1
+
+[[fastener]]
+id = "gost13943-a16"
+name = "Кольцо А16 ГОСТ 13943-86"
+dimensions_mm = { d = 16.0, d2 = 17.3, s = 1.0, b = 2.0, d1 = 17.0, m = 1.2, h = 1.5 }
+[fastener.source]
+verified = true
+note = "d — диаметр отверстия, d2, s, b — кольцо, d1, m, h — канавка. Класс точности A. Копия текста: meganorm.ru, ред. 01.06.1988."
+[fastener.source.reference]
+standard = "ГОСТ 13943"
+year = 1986
+clause = "п. 2, таблица"
+amendment = 1
+
+[[fastener]]
+id = "gost13943-a17"
+name = "Кольцо А17 ГОСТ 13943-86"
+dimensions_mm = { d = 17.0, d2 = 18.4, s = 1.0, b = 2.1, d1 = 18.0, m = 1.2, h = 1.5 }
+[fastener.source]
+verified = true
+note = "d — диаметр отверстия, d2, s, b — кольцо, d1, m, h — канавка. Класс точности A. Копия текста: meganorm.ru, ред. 01.06.1988."
+[fastener.source.reference]
+standard = "ГОСТ 13943"
+year = 1986
+clause = "п. 2, таблица"
+amendment = 1
+
+[[fastener]]
+id = "gost13943-a18"
+name = "Кольцо А18 ГОСТ 13943-86"
+dimensions_mm = { d = 18.0, d2 = 19.6, s = 1.0, b = 2.2, d1 = 19.2, m = 1.2, h = 1.8 }
+[fastener.source]
+verified = true
+note = "d — диаметр отверстия, d2, s, b — кольцо, d1, m, h — канавка. Класс точности A. Копия текста: meganorm.ru, ред. 01.06.1988."
+[fastener.source.reference]
+standard = "ГОСТ 13943"
+year = 1986
+clause = "п. 2, таблица"
+amendment = 1
+
+[[fastener]]
+id = "gost13943-a19"
+name = "Кольцо А19 ГОСТ 13943-86"
+dimensions_mm = { d = 19.0, d2 = 20.6, s = 1.0, b = 2.2, d1 = 20.2, m = 1.2, h = 1.8 }
+[fastener.source]
+verified = true
+note = "d — диаметр отверстия, d2, s, b — кольцо, d1, m, h — канавка. Класс точности A. Копия текста: meganorm.ru, ред. 01.06.1988."
+[fastener.source.reference]
+standard = "ГОСТ 13943"
+year = 1986
+clause = "п. 2, таблица"
+amendment = 1
+
+[[fastener]]
+id = "gost13943-a20"
+name = "Кольцо А20 ГОСТ 13943-86"
+dimensions_mm = { d = 20.0, d2 = 21.8, s = 1.0, b = 2.3, d1 = 21.4, m = 1.2, h = 2.1 }
+[fastener.source]
+verified = true
+note = "d — диаметр отверстия, d2, s, b — кольцо, d1, m, h — канавка. Класс точности A. Копия текста: meganorm.ru, ред. 01.06.1988."
+[fastener.source.reference]
+standard = "ГОСТ 13943"
+year = 1986
+clause = "п. 2, таблица"
+amendment = 1
+
+[[fastener]]
+id = "gost13943-a21"
+name = "Кольцо А21 ГОСТ 13943-86"
+dimensions_mm = { d = 21.0, d2 = 22.8, s = 1.0, b = 2.4, d1 = 22.4, m = 1.2, h = 2.1 }
+[fastener.source]
+verified = true
+note = "d — диаметр отверстия, d2, s, b — кольцо, d1, m, h — канавка. Класс точности A. Копия текста: meganorm.ru, ред. 01.06.1988."
+[fastener.source.reference]
+standard = "ГОСТ 13943"
+year = 1986
+clause = "п. 2, таблица"
+amendment = 1
+
+[[fastener]]
+id = "gost13943-a22"
+name = "Кольцо А22 ГОСТ 13943-86"
+dimensions_mm = { d = 22.0, d2 = 23.8, s = 1.0, b = 2.5, d1 = 23.4, m = 1.2, h = 2.1 }
+[fastener.source]
+verified = true
+note = "d — диаметр отверстия, d2, s, b — кольцо, d1, m, h — канавка. Класс точности A. Копия текста: meganorm.ru, ред. 01.06.1988."
+[fastener.source.reference]
+standard = "ГОСТ 13943"
+year = 1986
+clause = "п. 2, таблица"
+amendment = 1
+
+[[fastener]]
+id = "gost13943-a23"
+name = "Кольцо А23 ГОСТ 13943-86"
+dimensions_mm = { d = 23.0, d2 = 24.9, s = 1.2, b = 2.5, d1 = 24.5, m = 1.4, h = 2.3 }
+[fastener.source]
+verified = true
+note = "d — диаметр отверстия, d2, s, b — кольцо, d1, m, h — канавка. Класс точности A. Копия текста: meganorm.ru, ред. 01.06.1988."
+[fastener.source.reference]
+standard = "ГОСТ 13943"
+year = 1986
+clause = "п. 2, таблица"
+amendment = 1
+
+[[fastener]]
+id = "gost13943-a24"
+name = "Кольцо А24 ГОСТ 13943-86"
+dimensions_mm = { d = 24.0, d2 = 25.9, s = 1.2, b = 2.6, d1 = 25.5, m = 1.4, h = 2.3 }
+[fastener.source]
+verified = true
+note = "d — диаметр отверстия, d2, s, b — кольцо, d1, m, h — канавка. Класс точности A. Копия текста: meganorm.ru, ред. 01.06.1988."
+[fastener.source.reference]
+standard = "ГОСТ 13943"
+year = 1986
+clause = "п. 2, таблица"
+amendment = 1
+
+[[fastener]]
+id = "gost13943-a25"
+name = "Кольцо А25 ГОСТ 13943-86"
+dimensions_mm = { d = 25.0, d2 = 26.9, s = 1.2, b = 2.7, d1 = 26.5, m = 1.4, h = 2.3 }
+[fastener.source]
+verified = true
+note = "d — диаметр отверстия, d2, s, b — кольцо, d1, m, h — канавка. Класс точности A. Копия текста: meganorm.ru, ред. 01.06.1988."
+[fastener.source.reference]
+standard = "ГОСТ 13943"
+year = 1986
+clause = "п. 2, таблица"
+amendment = 1
+
+[[fastener]]
+id = "gost13943-a26"
+name = "Кольцо А26 ГОСТ 13943-86"
+dimensions_mm = { d = 26.0, d2 = 28.0, s = 1.2, b = 2.8, d1 = 27.5, m = 1.4, h = 2.3 }
+[fastener.source]
+verified = true
+note = "d — диаметр отверстия, d2, s, b — кольцо, d1, m, h — канавка. Класс точности A. Копия текста: meganorm.ru, ред. 01.06.1988."
+[fastener.source.reference]
+standard = "ГОСТ 13943"
+year = 1986
+clause = "п. 2, таблица"
+amendment = 1
+
+[[fastener]]
+id = "gost13943-a28"
+name = "Кольцо А28 ГОСТ 13943-86"
+dimensions_mm = { d = 28.0, d2 = 30.2, s = 1.2, b = 2.9, d1 = 29.5, m = 1.4, h = 2.3 }
+[fastener.source]
+verified = true
+note = "d — диаметр отверстия, d2, s, b — кольцо, d1, m, h — канавка. Класс точности A. Копия текста: meganorm.ru, ред. 01.06.1988."
+[fastener.source.reference]
+standard = "ГОСТ 13943"
+year = 1986
+clause = "п. 2, таблица"
+amendment = 1
+
+[[fastener]]
+id = "gost13943-a29"
+name = "Кольцо А29 ГОСТ 13943-86"
+dimensions_mm = { d = 29.0, d2 = 31.2, s = 1.2, b = 2.9, d1 = 30.5, m = 1.4, h = 2.3 }
+[fastener.source]
+verified = true
+note = "d — диаметр отверстия, d2, s, b — кольцо, d1, m, h — канавка. Класс точности A. Копия текста: meganorm.ru, ред. 01.06.1988."
+[fastener.source.reference]
+standard = "ГОСТ 13943"
+year = 1986
+clause = "п. 2, таблица"
+amendment = 1
+
+[[fastener]]
+id = "gost13943-a30"
+name = "Кольцо А30 ГОСТ 13943-86"
+dimensions_mm = { d = 30.0, d2 = 32.2, s = 1.2, b = 3.0, d1 = 31.5, m = 1.4, h = 2.3 }
+[fastener.source]
+verified = true
+note = "d — диаметр отверстия, d2, s, b — кольцо, d1, m, h — канавка. Класс точности A. Копия текста: meganorm.ru, ред. 01.06.1988."
+[fastener.source.reference]
+standard = "ГОСТ 13943"
+year = 1986
+clause = "п. 2, таблица"
+amendment = 1
+

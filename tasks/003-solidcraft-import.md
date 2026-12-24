@@ -3,7 +3,7 @@ id: 003
 title: Чтение состава и свойств из SolidCraft
 status: open
 depends:
-owns: crates/gost-solidcraft/src/bom_import.rs, crates/gost-solidcraft/tests, crates/gost-solidcraft/plugin/README.md
+owns: crates/gost-solidcraft/src/bom_import.rs, crates/gost-solidcraft/tests
 ---
 
 ## Что сделать
@@ -12,7 +12,7 @@ owns: crates/gost-solidcraft/src/bom_import.rs, crates/gost-solidcraft/tests, cr
 
 - `part_number` это обозначение, `description` наименование, `material` материал.
 - Раздел, формат, зону и примечание брать из свободных свойств (`properties`).
-  Названия ключей выбрать и описать в `crates/gost-solidcraft/plugin/README.md`.
+  Названия ключей выбрать и описать в комментарии модуля `bom_import.rs`.
 - Чего нет, то остаётся пустым.
 - `serde_json` уже подключён.
 

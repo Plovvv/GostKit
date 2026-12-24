@@ -1,9 +1,9 @@
 ---
 id: 007
 title: Первые данные: материалы и крепёж
-status: taken
+status: done
 depends: 
 owns: data/materials.toml, data/fasteners.toml
 ---
 
-Делается сейчас (Claude, по просьбе автора проекта). Не берите, пока статус `taken`.
+Сделано: первый набор в `data/`, что в нём и чего нет, написано в `data/README.md`.
