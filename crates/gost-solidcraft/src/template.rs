@@ -10,9 +10,9 @@ use serde_json::{Value, json};
 const LEFT: f64 = 20.0;
 const MARGIN: f64 = 5.0;
 const SHEET_ID: &str = "0000000000001";
-/// Шрифт типа Б с наклоном около 75° по ГОСТ 2.304, п. 2.1: `fonts/`, сделан из свободного
+/// Шрифт типа А с наклоном около 75° по ГОСТ 2.304, п. 2.1: `fonts/`, сделан из свободного
 /// OpenGost (SIL OFL 1.1). Должен быть установлен: иначе SolidCraft молча берёт свой встроенный.
-const FONT: &str = "GostKit Type B Slanted";
+const FONT: &str = "GostKit Type A 75";
 
 /// Лист, для которого делается шаблон.
 #[derive(Clone, Copy, Debug)]
@@ -89,11 +89,37 @@ fn content(fill: Fill) -> Value {
     }
 }
 
+/// SolidCraft центрирует по высоте только одну строку, а перенесённые пишет от верха графы.
+/// Пустая подпись (неразрывный пробел) высотой `cap` опускает начало текста на `cap + 1` мм:
+/// две строки встают ближе к середине, одна опускается на половину этого. Значения: наименование
+/// (высота графы 25) и материал (15).
+fn top_space(fill: Fill) -> Value {
+    let cap = match fill {
+        Fill::Name => 2.0,
+        Fill::Material => 0.3,
+        _ => return Value::Null,
+    };
+    json!({"text": "\u{a0}", "cap_mm": cap})
+}
+
+/// Значение, которое значок берёт сам: у него нет отступов клетки, и помещается 3,5.
+fn symbol_value(fill: Fill) -> Option<Value> {
+    match fill {
+        Fill::Author => Some(json!([field("drawing", "author")])),
+        Fill::SheetCount => Some(json!([{"text": "Листов "}, field("sheet", "count")])),
+        Fill::SheetNumber => Some(json!([field("sheet", "number")])),
+        Fill::SheetTotal => Some(json!([field("sheet", "count")])),
+        _ => None,
+    }
+}
+
 fn title_block(kind: Form, thick: f64) -> Value {
     let form = kind.block();
     let cells: Vec<Value> = form
         .graphs
         .iter()
+        // Значения в строке 5 мм клетка SolidCraft не даёт набрать выше 2,6: они идут значками.
+        .filter(|graph| symbol_value(graph.fill).is_none())
         .map(|graph| {
             let [x0, y0, x1, y1] = graph.rect;
             // Нижняя строка граничит с рамкой: снизу у неё половина основной линии, сверху
@@ -109,7 +135,7 @@ fn title_block(kind: Form, thick: f64) -> Value {
                 "name": graph.id,
                 // SolidCraft считает от правого нижнего угла надписи.
                 "rect_mm": [x0 - tb::WIDTH, y0, x1 - tb::WIDTH, y1],
-                "label": null,
+                "label": top_space(graph.fill),
                 "kind": {"text": {
                     "content": content(graph.fill),
                     "cap_mm": cap,
@@ -162,11 +188,24 @@ fn symbols(paper: Paper, kind: Form) -> Vec<Placed> {
     let corner = [paper.width - MARGIN - tb::WIDTH, MARGIN];
 
     let mut main = pieces(&form);
+    for graph in &form.graphs {
+        let Some(content) = symbol_value(graph.fill) else {
+            continue;
+        };
+        let [x0, y0, x1, y1] = graph.rect;
+        let y = (y0 + y1) / 2.0;
+        main.push(if graph.left {
+            json!({"text": {"at": [x0 + tb::INDENT, y], "cap_mm": graph.cap, "align": "left",
+                "content": content}})
+        } else {
+            text([(x0 + x1) / 2.0, y], graph.cap, content)
+        });
+    }
     // Графы 31 и 32 в полосе под рамкой.
-    main.push(text([90.0, -2.5], 2.5, json!([{"text": "Копировал"}])));
+    main.push(text([90.0, -2.5], 3.5, json!([{"text": "Копировал"}])));
     main.push(text(
         [160.0, -2.5],
-        2.5,
+        3.5,
         json!([{"text": format!("Формат {}", paper.title)}]),
     ));
 

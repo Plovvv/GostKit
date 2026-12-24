@@ -16,6 +16,8 @@ const SIDE_VALUE: f64 = 7.0;
 /// Высота букв даты: наименьший размер ГОСТ 2.304 (п. 2.2), допустимый для типа Б. Набранная
 /// дата при нём в графу SolidCraft не помещается, дату вписывают от руки вместе с подписью.
 const DATE_CAP: f64 = 1.8;
+/// Высота букв подписей и значений в строках.
+const LABEL_CAP: f64 = 3.5;
 /// Размеры графы 26.
 pub const GRAPH_26: (f64, f64) = (70.0, 14.0);
 
@@ -114,7 +116,7 @@ impl Block {
             at,
             left: false,
             text,
-            cap: 2.5,
+            cap: LABEL_CAP,
         });
     }
 
@@ -124,7 +126,7 @@ impl Block {
             at: [x0 + INDENT, (y0 + y1) / 2.0],
             left: true,
             text,
-            cap: 2.5,
+            cap: LABEL_CAP,
         });
     }
 
@@ -194,7 +196,7 @@ impl Form {
 }
 
 /// Отступ строки от левого края графы в левой части.
-const INDENT: f64 = 1.0;
+pub const INDENT: f64 = 1.0;
 
 const SIGNATURES: [(&str, &str, Fill); 6] = [
     ("developer", "Разраб.", Fill::Author),
@@ -227,7 +229,7 @@ fn left(b: &mut Block, height: f64, signatures: &[(&str, &'static str, Fill)]) {
         (40.0, 55.0, "Подп."),
         (55.0, 65.0, "Дата"),
     ] {
-        b.left_label([x0, header, x1, header + 5.0], text);
+        b.label([x0, header, x1, header + 5.0], text);
     }
     for (row, &(id, text, fill)) in signatures.iter().enumerate() {
         let y1 = header - 5.0 * row as f64;
@@ -235,7 +237,14 @@ fn left(b: &mut Block, height: f64, signatures: &[(&str, &'static str, Fill)]) {
         if !text.is_empty() {
             b.left_label([0.0, y0, 17.0, y1], text);
         }
-        b.graph(id, 11, "Фамилия", [17.0, y0, 40.0, y1], fill, 2.5);
+        b.graph(
+            id,
+            11,
+            "Фамилия",
+            [17.0, y0, 40.0, y1],
+            fill,
+            if fill == Fill::Author { LABEL_CAP } else { 2.5 },
+        );
         b.graph(
             format!("{id}_date"),
             13,
@@ -330,7 +339,7 @@ pub fn form1() -> Block {
         "Масса",
         [150.0, 20.0, 167.0, 35.0],
         Fill::Mass,
-        3.5,
+        5.0,
     );
     b.graph(
         "scale",
@@ -346,7 +355,7 @@ pub fn form1() -> Block {
         "Листов",
         [155.0, 15.0, 185.0, 20.0],
         Fill::SheetCount,
-        2.5,
+        3.5,
     );
     b.graph(
         "organization",
@@ -429,7 +438,7 @@ pub fn form2() -> Block {
         "Лист",
         [150.0, 15.0, 165.0, 20.0],
         Fill::SheetNumber,
-        2.5,
+        3.5,
     );
     b.graph(
         "sheets",
@@ -437,7 +446,7 @@ pub fn form2() -> Block {
         "Листов",
         [165.0, 15.0, 185.0, 20.0],
         Fill::SheetTotal,
-        2.5,
+        3.5,
     );
     b.graph(
         "organization",
