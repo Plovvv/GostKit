@@ -1,0 +1,23 @@
+{
+  "language": "ru",
+  "profile": {
+    "angle_decimals": 2,
+    "edition": "ГОСТ 2.307-2011",
+    "general_tolerance": "none",
+    "id": "gost_2_307_2011",
+    "length_decimals": 2,
+    "name": "ГОСТ 2.307-2011",
+    "number": {
+      "groups": false,
+      "leading_zero": true,
+      "marker": "comma",
+      "ties": "half_away_from_zero",
+      "trailing_zeros": false
+    },
+    "repeat": "times",
+    "tolerance_decimals": 3,
+    "version": 1
+  },
+  "projection": "first",
+  "text_height": 3.5
+}
