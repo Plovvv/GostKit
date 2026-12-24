@@ -1080,3 +1080,374 @@ year = 1986
 clause = "п. 2, таблица"
 amendment = 1
 
+[[fastener]]
+id = "iso10511-m3"
+name = "Гайка М3 ГОСТ ISO 10511-2016"
+dimensions_mm = { d = 3.0, P = 0.5, e = 6.01, h = 3.9, m = 1.55, s = 5.5 }
+[fastener.source]
+verified = false
+note = "Низкая самостопорящаяся гайка. h и s: наибольшие, e и m: наименьшие значения. Копия текста: meganorm.ru. Близка к DIN 985, но это другой стандарт."
+[fastener.source.reference]
+standard = "ГОСТ ISO 10511"
+year = 2016
+clause = "таблица 1"
+
+[[fastener]]
+id = "iso10511-m4"
+name = "Гайка М4 ГОСТ ISO 10511-2016"
+dimensions_mm = { d = 4.0, P = 0.7, e = 7.66, h = 5.0, m = 1.95, s = 7.0 }
+[fastener.source]
+verified = false
+note = "Низкая самостопорящаяся гайка. h и s: наибольшие, e и m: наименьшие значения. Копия текста: meganorm.ru. Близка к DIN 985, но это другой стандарт."
+[fastener.source.reference]
+standard = "ГОСТ ISO 10511"
+year = 2016
+clause = "таблица 1"
+
+[[fastener]]
+id = "iso10511-m5"
+name = "Гайка М5 ГОСТ ISO 10511-2016"
+dimensions_mm = { d = 5.0, P = 0.8, e = 8.79, h = 5.0, m = 2.45, s = 8.0 }
+[fastener.source]
+verified = false
+note = "Низкая самостопорящаяся гайка. h и s: наибольшие, e и m: наименьшие значения. Копия текста: meganorm.ru. Близка к DIN 985, но это другой стандарт."
+[fastener.source.reference]
+standard = "ГОСТ ISO 10511"
+year = 2016
+clause = "таблица 1"
+
+[[fastener]]
+id = "iso10511-m6"
+name = "Гайка М6 ГОСТ ISO 10511-2016"
+dimensions_mm = { d = 6.0, P = 1.0, e = 11.05, h = 6.0, m = 2.9, s = 10.0 }
+[fastener.source]
+verified = false
+note = "Низкая самостопорящаяся гайка. h и s: наибольшие, e и m: наименьшие значения. Копия текста: meganorm.ru. Близка к DIN 985, но это другой стандарт."
+[fastener.source.reference]
+standard = "ГОСТ ISO 10511"
+year = 2016
+clause = "таблица 1"
+
+[[fastener]]
+id = "iso10511-m8"
+name = "Гайка М8 ГОСТ ISO 10511-2016"
+dimensions_mm = { d = 8.0, P = 1.25, e = 14.38, h = 6.76, m = 3.7, s = 13.0 }
+[fastener.source]
+verified = false
+note = "Низкая самостопорящаяся гайка. h и s: наибольшие, e и m: наименьшие значения. Копия текста: meganorm.ru. Близка к DIN 985, но это другой стандарт."
+[fastener.source.reference]
+standard = "ГОСТ ISO 10511"
+year = 2016
+clause = "таблица 1"
+
+[[fastener]]
+id = "iso10511-m10"
+name = "Гайка М10 ГОСТ ISO 10511-2016"
+dimensions_mm = { d = 10.0, P = 1.5, e = 17.77, h = 8.56, m = 4.7, s = 16.0 }
+[fastener.source]
+verified = false
+note = "Низкая самостопорящаяся гайка. h и s: наибольшие, e и m: наименьшие значения. Копия текста: meganorm.ru. Близка к DIN 985, но это другой стандарт."
+[fastener.source.reference]
+standard = "ГОСТ ISO 10511"
+year = 2016
+clause = "таблица 1"
+
+[[fastener]]
+id = "iso10511-m12"
+name = "Гайка М12 ГОСТ ISO 10511-2016"
+dimensions_mm = { d = 12.0, P = 1.75, e = 20.03, h = 10.23, m = 5.7, s = 18.0 }
+[fastener.source]
+verified = false
+note = "Низкая самостопорящаяся гайка. h и s: наибольшие, e и m: наименьшие значения. Копия текста: meganorm.ru. Близка к DIN 985, но это другой стандарт."
+[fastener.source.reference]
+standard = "ГОСТ ISO 10511"
+year = 2016
+clause = "таблица 1"
+
+[[fastener]]
+id = "iso10511-m14"
+name = "Гайка М14 ГОСТ ISO 10511-2016"
+dimensions_mm = { d = 14.0, P = 2.0, e = 23.36, h = 11.32, m = 6.42, s = 21.0 }
+[fastener.source]
+verified = false
+note = "Низкая самостопорящаяся гайка. h и s: наибольшие, e и m: наименьшие значения. Копия текста: meganorm.ru. Близка к DIN 985, но это другой стандарт."
+[fastener.source.reference]
+standard = "ГОСТ ISO 10511"
+year = 2016
+clause = "таблица 1"
+
+[[fastener]]
+id = "iso10511-m16"
+name = "Гайка М16 ГОСТ ISO 10511-2016"
+dimensions_mm = { d = 16.0, P = 2.0, e = 26.75, h = 12.42, m = 7.42, s = 24.0 }
+[fastener.source]
+verified = false
+note = "Низкая самостопорящаяся гайка. h и s: наибольшие, e и m: наименьшие значения. Копия текста: meganorm.ru. Близка к DIN 985, но это другой стандарт."
+[fastener.source.reference]
+standard = "ГОСТ ISO 10511"
+year = 2016
+clause = "таблица 1"
+
+[[fastener]]
+id = "iso10511-m20"
+name = "Гайка М20 ГОСТ ISO 10511-2016"
+dimensions_mm = { d = 20.0, P = 2.5, e = 32.95, h = 14.9, m = 9.1, s = 30.0 }
+[fastener.source]
+verified = false
+note = "Низкая самостопорящаяся гайка. h и s: наибольшие, e и m: наименьшие значения. Копия текста: meganorm.ru. Близка к DIN 985, но это другой стандарт."
+[fastener.source.reference]
+standard = "ГОСТ ISO 10511"
+year = 2016
+clause = "таблица 1"
+
+[[fastener]]
+id = "iso10511-m24"
+name = "Гайка М24 ГОСТ ISO 10511-2016"
+dimensions_mm = { d = 24.0, P = 3.0, e = 39.55, h = 17.8, m = 10.9, s = 36.0 }
+[fastener.source]
+verified = false
+note = "Низкая самостопорящаяся гайка. h и s: наибольшие, e и m: наименьшие значения. Копия текста: meganorm.ru. Близка к DIN 985, но это другой стандарт."
+[fastener.source.reference]
+standard = "ГОСТ ISO 10511"
+year = 2016
+clause = "таблица 1"
+
+[[fastener]]
+id = "iso10511-m30"
+name = "Гайка М30 ГОСТ ISO 10511-2016"
+dimensions_mm = { d = 30.0, P = 3.5, e = 50.85, h = 22.2, m = 13.9, s = 46.0 }
+[fastener.source]
+verified = false
+note = "Низкая самостопорящаяся гайка. h и s: наибольшие, e и m: наименьшие значения. Копия текста: meganorm.ru. Близка к DIN 985, но это другой стандарт."
+[fastener.source.reference]
+standard = "ГОСТ ISO 10511"
+year = 2016
+clause = "таблица 1"
+
+[[fastener]]
+id = "iso10511-m36"
+name = "Гайка М36 ГОСТ ISO 10511-2016"
+dimensions_mm = { d = 36.0, P = 4.0, e = 60.79, h = 25.5, m = 16.9, s = 55.0 }
+[fastener.source]
+verified = false
+note = "Низкая самостопорящаяся гайка. h и s: наибольшие, e и m: наименьшие значения. Копия текста: meganorm.ru. Близка к DIN 985, но это другой стандарт."
+[fastener.source.reference]
+standard = "ГОСТ ISO 10511"
+year = 2016
+clause = "таблица 1"
+
+[[fastener]]
+id = "din912-m2_5x12"
+name = "Винт М2,5×12 DIN 912"
+dimensions_mm = { d = 2.5, l = 12.0 }
+[fastener.source]
+verified = false
+note = "Год редакции не установлен (0). Открытого источника размеров DIN нет: записаны только номинальные размеры из обозначения."
+[fastener.source.reference]
+standard = "DIN 912"
+year = 0
+clause = "не сверено"
+
+[[fastener]]
+id = "din912-m3x16"
+name = "Винт М3×16 DIN 912"
+dimensions_mm = { d = 3.0, l = 16.0 }
+[fastener.source]
+verified = false
+note = "Год редакции не установлен (0). Открытого источника размеров DIN нет: записаны только номинальные размеры из обозначения."
+[fastener.source.reference]
+standard = "DIN 912"
+year = 0
+clause = "не сверено"
+
+[[fastener]]
+id = "din912-m8x25"
+name = "Винт М8×25 DIN 912"
+dimensions_mm = { d = 8.0, l = 25.0 }
+[fastener.source]
+verified = false
+note = "Год редакции не установлен (0). Открытого источника размеров DIN нет: записаны только номинальные размеры из обозначения."
+[fastener.source.reference]
+standard = "DIN 912"
+year = 0
+clause = "не сверено"
+
+[[fastener]]
+id = "din7991-m6x16"
+name = "Винт М6×16 DIN 7991"
+dimensions_mm = { d = 6.0, l = 16.0 }
+[fastener.source]
+verified = false
+note = "Год редакции не установлен (0). Открытого источника размеров DIN нет: записаны только номинальные размеры из обозначения."
+[fastener.source.reference]
+standard = "DIN 7991"
+year = 0
+clause = "не сверено"
+
+[[fastener]]
+id = "din934-m2_5"
+name = "Гайка М2,5 DIN 934"
+dimensions_mm = { d = 2.5 }
+[fastener.source]
+verified = false
+note = "Год редакции не установлен (0). Открытого источника размеров DIN нет: записаны только номинальные размеры из обозначения."
+[fastener.source.reference]
+standard = "DIN 934"
+year = 0
+clause = "не сверено"
+
+[[fastener]]
+id = "din934-m3"
+name = "Гайка М3 DIN 934"
+dimensions_mm = { d = 3.0 }
+[fastener.source]
+verified = false
+note = "Год редакции не установлен (0). Открытого источника размеров DIN нет: записаны только номинальные размеры из обозначения."
+[fastener.source.reference]
+standard = "DIN 934"
+year = 0
+clause = "не сверено"
+
+[[fastener]]
+id = "din934-m5"
+name = "Гайка М5 DIN 934"
+dimensions_mm = { d = 5.0 }
+[fastener.source]
+verified = false
+note = "Год редакции не установлен (0). Открытого источника размеров DIN нет: записаны только номинальные размеры из обозначения."
+[fastener.source.reference]
+standard = "DIN 934"
+year = 0
+clause = "не сверено"
+
+[[fastener]]
+id = "din934-m6"
+name = "Гайка М6 DIN 934"
+dimensions_mm = { d = 6.0 }
+[fastener.source]
+verified = false
+note = "Год редакции не установлен (0). Открытого источника размеров DIN нет: записаны только номинальные размеры из обозначения."
+[fastener.source.reference]
+standard = "DIN 934"
+year = 0
+clause = "не сверено"
+
+[[fastener]]
+id = "din934-m10"
+name = "Гайка М10 DIN 934"
+dimensions_mm = { d = 10.0 }
+[fastener.source]
+verified = false
+note = "Год редакции не установлен (0). Открытого источника размеров DIN нет: записаны только номинальные размеры из обозначения."
+[fastener.source.reference]
+standard = "DIN 934"
+year = 0
+clause = "не сверено"
+
+[[fastener]]
+id = "din985-m5"
+name = "Гайка М5 DIN 985"
+dimensions_mm = { d = 5.0 }
+[fastener.source]
+verified = false
+note = "Год редакции не установлен (0). Открытого источника размеров DIN нет: записаны только номинальные размеры из обозначения."
+[fastener.source.reference]
+standard = "DIN 985"
+year = 0
+clause = "не сверено"
+
+[[fastener]]
+id = "din985-m10"
+name = "Гайка М10 DIN 985"
+dimensions_mm = { d = 10.0 }
+[fastener.source]
+verified = false
+note = "Год редакции не установлен (0). Открытого источника размеров DIN нет: записаны только номинальные размеры из обозначения."
+[fastener.source.reference]
+standard = "DIN 985"
+year = 0
+clause = "не сверено"
+
+[[fastener]]
+id = "din125-m5"
+name = "Шайба 5 DIN 125"
+dimensions_mm = { d = 5.0 }
+[fastener.source]
+verified = false
+note = "Год редакции не установлен (0). Открытого источника размеров DIN нет: записаны только номинальные размеры из обозначения."
+[fastener.source.reference]
+standard = "DIN 125"
+year = 0
+clause = "не сверено"
+
+[[fastener]]
+id = "din125-m6"
+name = "Шайба 6 DIN 125"
+dimensions_mm = { d = 6.0 }
+[fastener.source]
+verified = false
+note = "Год редакции не установлен (0). Открытого источника размеров DIN нет: записаны только номинальные размеры из обозначения."
+[fastener.source.reference]
+standard = "DIN 125"
+year = 0
+clause = "не сверено"
+
+[[fastener]]
+id = "din125-m8"
+name = "Шайба 8 DIN 125"
+dimensions_mm = { d = 8.0 }
+[fastener.source]
+verified = false
+note = "Год редакции не установлен (0). Открытого источника размеров DIN нет: записаны только номинальные размеры из обозначения."
+[fastener.source.reference]
+standard = "DIN 125"
+year = 0
+clause = "не сверено"
+
+[[fastener]]
+id = "din125-m10"
+name = "Шайба 10 DIN 125"
+dimensions_mm = { d = 10.0 }
+[fastener.source]
+verified = false
+note = "Год редакции не установлен (0). Открытого источника размеров DIN нет: записаны только номинальные размеры из обозначения."
+[fastener.source.reference]
+standard = "DIN 125"
+year = 0
+clause = "не сверено"
+
+[[fastener]]
+id = "din127-m5"
+name = "Шайба 5 DIN 127"
+dimensions_mm = { d = 5.0 }
+[fastener.source]
+verified = false
+note = "Год редакции не установлен (0). Открытого источника размеров DIN нет: записаны только номинальные размеры из обозначения."
+[fastener.source.reference]
+standard = "DIN 127"
+year = 0
+clause = "не сверено"
+
+[[fastener]]
+id = "din127-m6"
+name = "Шайба 6 DIN 127"
+dimensions_mm = { d = 6.0 }
+[fastener.source]
+verified = false
+note = "Год редакции не установлен (0). Открытого источника размеров DIN нет: записаны только номинальные размеры из обозначения."
+[fastener.source.reference]
+standard = "DIN 127"
+year = 0
+clause = "не сверено"
+
+[[fastener]]
+id = "din127-m8"
+name = "Шайба 8 DIN 127"
+dimensions_mm = { d = 8.0 }
+[fastener.source]
+verified = false
+note = "Год редакции не установлен (0). Открытого источника размеров DIN нет: записаны только номинальные размеры из обозначения."
+[fastener.source.reference]
+standard = "DIN 127"
+year = 0
+clause = "не сверено"
