@@ -16,11 +16,12 @@
 
 ## Рамка и основная надпись
 
-Сначала поставьте шрифт **OpenGost Type B** (чертёжный шрифт типа Б по ГОСТ 2.304, лицензия
-SIL OFL 1.1): возьмите `OpenGostTypeB-Regular.ttf` из
-[выпуска v0.4.0](https://codeberg.org/nadevko/opengostfonts/releases), правый щелчок, «Установить»,
-и перезапустите SolidCraft. Без него SolidCraft молча возьмёт свой встроенный шрифт.
-В PDF шрифт внедряется, получателю ставить его не нужно.
+Сначала поставьте шрифт `fonts/GostKitTypeBSlanted-Regular.ttf` (тип Б с наклоном около 75°
+по ГОСТ 2.304): правый щелчок, «Установить», и перезапустите SolidCraft. Без него SolidCraft
+молча возьмёт свой встроенный шрифт. В PDF шрифт внедряется, получателю ставить его не нужно.
+
+Шрифт сделан из [OpenGost Type B 0.4.0](https://codeberg.org/nadevko/opengostfonts) скриптом
+`fonts/slant.py` и распространяется по SIL OFL 1.1 (`fonts/OFL.txt`), а не по лицензии кода.
 
 Линии по ГОСТ 2.303: на A4–A2 основная 0,5 мм и тонкая 0,25 мм, на A1 и A0 0,7 и 0,35 мм
 (тонкая там не может быть меньше 0,3 мм). Линии видов получаются такими же.
@@ -62,7 +63,7 @@ cargo test
 
 ## Авторы и лицензия
 
-MIT или Apache-2.0, на выбор (`LICENSE-MIT`, `LICENSE-APACHE`).
+MIT или Apache-2.0, на выбор (`LICENSE-MIT`, `LICENSE-APACHE`). Шрифт в `fonts/`: SIL OFL 1.1.
 
 При разработке основной надписи образцом раскладки служил черновик
 [tangency-labs/solidcraft#21171](https://github.com/tangency-labs/solidcraft/pull/21171)

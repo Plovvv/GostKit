@@ -1,5 +1,5 @@
 {
-  "font": "OpenGost Type B",
+  "font": "GostKit Type B Slanted",
   "format": "solidcraft-drawing/32",
   "id": "0000000000002",
   "language": "ru",
@@ -429,9 +429,9 @@
         },
         {
           "text": {
-            "align": "centre",
+            "align": "left",
             "at": [
-              3.5,
+              1.0,
               2.5
             ],
             "cap_mm": 2.5,
@@ -444,9 +444,9 @@
         },
         {
           "text": {
-            "align": "centre",
+            "align": "left",
             "at": [
-              12.0,
+              8.0,
               2.5
             ],
             "cap_mm": 2.5,
@@ -459,9 +459,9 @@
         },
         {
           "text": {
-            "align": "centre",
+            "align": "left",
             "at": [
-              28.5,
+              18.0,
               2.5
             ],
             "cap_mm": 2.5,
@@ -474,9 +474,9 @@
         },
         {
           "text": {
-            "align": "centre",
+            "align": "left",
             "at": [
-              47.5,
+              41.0,
               2.5
             ],
             "cap_mm": 2.5,
@@ -489,9 +489,9 @@
         },
         {
           "text": {
-            "align": "centre",
+            "align": "left",
             "at": [
-              60.0,
+              56.0,
               2.5
             ],
             "cap_mm": 2.5,

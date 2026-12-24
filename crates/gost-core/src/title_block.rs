@@ -30,8 +30,10 @@ pub struct Line {
 /// Постоянная подпись, например «Разраб.».
 #[derive(Clone, Debug, PartialEq)]
 pub struct Label {
-    /// Центр клетки с подписью.
-    pub centre: [f64; 2],
+    /// Середина клетки по высоте; по ширине середина клетки, а при `left` начало строки.
+    pub at: [f64; 2],
+    /// Подпись прижата к левому краю графы, иначе стоит по центру.
+    pub left: bool,
     pub text: &'static str,
     /// Высота прописных букв.
     pub cap: f64,
@@ -77,6 +79,8 @@ pub struct Graph {
     pub rect: [f64; 4],
     pub fill: Fill,
     pub cap: f64,
+    /// Значение прижато к левому краю графы, иначе стоит по центру.
+    pub left: bool,
 }
 
 /// Часть оформления: линии, подписи и графы в своих координатах.
@@ -105,9 +109,20 @@ impl Block {
     }
 
     fn label(&mut self, [x0, y0, x1, y1]: [f64; 4], text: &'static str) {
-        let centre = [(x0 + x1) / 2.0, (y0 + y1) / 2.0];
+        let at = [(x0 + x1) / 2.0, (y0 + y1) / 2.0];
         self.labels.push(Label {
-            centre,
+            at,
+            left: false,
+            text,
+            cap: 2.5,
+        });
+    }
+
+    /// Подпись, прижатая к левому краю графы.
+    fn left_label(&mut self, [x0, y0, _, y1]: [f64; 4], text: &'static str) {
+        self.labels.push(Label {
+            at: [x0 + INDENT, (y0 + y1) / 2.0],
+            left: true,
             text,
             cap: 2.5,
         });
@@ -129,6 +144,7 @@ impl Block {
             rect,
             fill,
             cap,
+            left: false,
         });
     }
 }
@@ -177,6 +193,9 @@ impl Form {
     }
 }
 
+/// Отступ строки от левого края графы в левой части.
+const INDENT: f64 = 1.0;
+
 const SIGNATURES: [(&str, &str, Fill); 6] = [
     ("developer", "Разраб.", Fill::Author),
     ("checker", "Пров.", Fill::Manual),
@@ -208,13 +227,13 @@ fn left(b: &mut Block, height: f64, signatures: &[(&str, &'static str, Fill)]) {
         (40.0, 55.0, "Подп."),
         (55.0, 65.0, "Дата"),
     ] {
-        b.label([x0, header, x1, header + 5.0], text);
+        b.left_label([x0, header, x1, header + 5.0], text);
     }
     for (row, &(id, text, fill)) in signatures.iter().enumerate() {
         let y1 = header - 5.0 * row as f64;
         let y0 = y1 - 5.0;
         if !text.is_empty() {
-            b.label([0.0, y0, 17.0, y1], text);
+            b.left_label([0.0, y0, 17.0, y1], text);
         }
         b.graph(id, 11, "Фамилия", [17.0, y0, 40.0, y1], fill, 2.5);
         b.graph(
@@ -225,6 +244,10 @@ fn left(b: &mut Block, height: f64, signatures: &[(&str, &'static str, Fill)]) {
             Fill::Manual,
             DATE_CAP,
         );
+    }
+    // Значения в левой части тоже прижаты к левому краю графы.
+    for graph in &mut b.graphs {
+        graph.left = true;
     }
 }
 

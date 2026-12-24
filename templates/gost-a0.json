@@ -1,5 +1,5 @@
 {
-  "font": "OpenGost Type B",
+  "font": "GostKit Type B Slanted",
   "format": "solidcraft-drawing/32",
   "id": "0000000000002",
   "language": "ru",
@@ -101,7 +101,7 @@
           {
             "kind": {
               "text": {
-                "align": "centre",
+                "align": "left",
                 "cap_mm": 2.5,
                 "content": [
                   {
@@ -128,7 +128,7 @@
           {
             "kind": {
               "text": {
-                "align": "centre",
+                "align": "left",
                 "cap_mm": 1.8,
                 "content": [],
                 "fit": {
@@ -148,7 +148,7 @@
           {
             "kind": {
               "text": {
-                "align": "centre",
+                "align": "left",
                 "cap_mm": 2.5,
                 "content": [],
                 "fit": {
@@ -168,7 +168,7 @@
           {
             "kind": {
               "text": {
-                "align": "centre",
+                "align": "left",
                 "cap_mm": 1.8,
                 "content": [],
                 "fit": {
@@ -188,7 +188,7 @@
           {
             "kind": {
               "text": {
-                "align": "centre",
+                "align": "left",
                 "cap_mm": 2.5,
                 "content": [],
                 "fit": {
@@ -208,7 +208,7 @@
           {
             "kind": {
               "text": {
-                "align": "centre",
+                "align": "left",
                 "cap_mm": 1.8,
                 "content": [],
                 "fit": {
@@ -228,7 +228,7 @@
           {
             "kind": {
               "text": {
-                "align": "centre",
+                "align": "left",
                 "cap_mm": 2.5,
                 "content": [],
                 "fit": {
@@ -248,7 +248,7 @@
           {
             "kind": {
               "text": {
-                "align": "centre",
+                "align": "left",
                 "cap_mm": 1.8,
                 "content": [],
                 "fit": {
@@ -268,7 +268,7 @@
           {
             "kind": {
               "text": {
-                "align": "centre",
+                "align": "left",
                 "cap_mm": 2.5,
                 "content": [],
                 "fit": {
@@ -288,7 +288,7 @@
           {
             "kind": {
               "text": {
-                "align": "centre",
+                "align": "left",
                 "cap_mm": 1.8,
                 "content": [],
                 "fit": {
@@ -308,7 +308,7 @@
           {
             "kind": {
               "text": {
-                "align": "centre",
+                "align": "left",
                 "cap_mm": 2.45,
                 "content": [],
                 "fit": {
@@ -328,7 +328,7 @@
           {
             "kind": {
               "text": {
-                "align": "centre",
+                "align": "left",
                 "cap_mm": 1.8,
                 "content": [],
                 "fit": {
@@ -1204,9 +1204,9 @@
         },
         {
           "text": {
-            "align": "centre",
+            "align": "left",
             "at": [
-              3.5,
+              1.0,
               32.5
             ],
             "cap_mm": 2.5,
@@ -1219,9 +1219,9 @@
         },
         {
           "text": {
-            "align": "centre",
+            "align": "left",
             "at": [
-              12.0,
+              8.0,
               32.5
             ],
             "cap_mm": 2.5,
@@ -1234,9 +1234,9 @@
         },
         {
           "text": {
-            "align": "centre",
+            "align": "left",
             "at": [
-              28.5,
+              18.0,
               32.5
             ],
             "cap_mm": 2.5,
@@ -1249,9 +1249,9 @@
         },
         {
           "text": {
-            "align": "centre",
+            "align": "left",
             "at": [
-              47.5,
+              41.0,
               32.5
             ],
             "cap_mm": 2.5,
@@ -1264,9 +1264,9 @@
         },
         {
           "text": {
-            "align": "centre",
+            "align": "left",
             "at": [
-              60.0,
+              56.0,
               32.5
             ],
             "cap_mm": 2.5,
@@ -1279,9 +1279,9 @@
         },
         {
           "text": {
-            "align": "centre",
+            "align": "left",
             "at": [
-              8.5,
+              1.0,
               27.5
             ],
             "cap_mm": 2.5,
@@ -1294,9 +1294,9 @@
         },
         {
           "text": {
-            "align": "centre",
+            "align": "left",
             "at": [
-              8.5,
+              1.0,
               22.5
             ],
             "cap_mm": 2.5,
@@ -1309,9 +1309,9 @@
         },
         {
           "text": {
-            "align": "centre",
+            "align": "left",
             "at": [
-              8.5,
+              1.0,
               17.5
             ],
             "cap_mm": 2.5,
@@ -1324,9 +1324,9 @@
         },
         {
           "text": {
-            "align": "centre",
+            "align": "left",
             "at": [
-              8.5,
+              1.0,
               7.5
             ],
             "cap_mm": 2.5,
@@ -1339,9 +1339,9 @@
         },
         {
           "text": {
-            "align": "centre",
+            "align": "left",
             "at": [
-              8.5,
+              1.0,
               2.5
             ],
             "cap_mm": 2.5,

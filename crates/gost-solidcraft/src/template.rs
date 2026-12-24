@@ -10,9 +10,9 @@ use serde_json::{Value, json};
 const LEFT: f64 = 20.0;
 const MARGIN: f64 = 5.0;
 const SHEET_ID: &str = "0000000000001";
-/// Шрифт типа Б по ГОСТ 2.304 (толщина линий букв h/10) из свободного семейства OpenGost
-/// (SIL OFL 1.1). Должен быть установлен: иначе SolidCraft молча берёт свой встроенный.
-const FONT: &str = "OpenGost Type B";
+/// Шрифт типа Б с наклоном около 75° по ГОСТ 2.304, п. 2.1: `fonts/`, сделан из свободного
+/// OpenGost (SIL OFL 1.1). Должен быть установлен: иначе SolidCraft молча берёт свой встроенный.
+const FONT: &str = "GostKit Type B Slanted";
 
 /// Лист, для которого делается шаблон.
 #[derive(Clone, Copy, Debug)]
@@ -110,7 +110,7 @@ fn title_block(kind: Form, thick: f64) -> Value {
                 "kind": {"text": {
                     "content": content(graph.fill),
                     "cap_mm": cap,
-                    "align": "centre",
+                    "align": if graph.left { "left" } else { "centre" },
                     "fit": {"wrap": false},
                 }},
             })
@@ -133,8 +133,9 @@ fn pieces(block: &Block) -> Vec<Value> {
             "path": [{"type": "line", "a": line.from, "b": line.to}]}})
     });
     let labels = block.labels.iter().map(|label| {
-        let [x, y] = label.centre;
-        json!({"text": {"at": [x, y], "cap_mm": label.cap, "align": "centre",
+        let [x, y] = label.at;
+        let align = if label.left { "left" } else { "centre" };
+        json!({"text": {"at": [x, y], "cap_mm": label.cap, "align": align,
             "content": [{"text": label.text}]}})
     });
     lines.chain(labels).collect()
