@@ -113,28 +113,8 @@
             "rect_mm": [
               -120.0,
               0.0,
-              -20.0,
-              15.0
-            ]
-          },
-          {
-            "kind": {
-              "text": {
-                "align": "centre",
-                "cap_mm": 2.5,
-                "content": [],
-                "fit": {
-                  "wrap": false
-                }
-              }
-            },
-            "label": null,
-            "name": "version",
-            "rect_mm": [
-              -20.0,
-              0.0,
               -10.0,
-              10.0
+              15.0
             ]
           }
         ],
@@ -326,25 +306,6 @@
         {
           "stroke": {
             "closed": false,
-            "line": "thin",
-            "path": [
-              {
-                "a": [
-                  165.0,
-                  10.0
-                ],
-                "b": [
-                  175.0,
-                  10.0
-                ],
-                "type": "line"
-              }
-            ]
-          }
-        },
-        {
-          "stroke": {
-            "closed": false,
             "line": "visible",
             "path": [
               {
@@ -355,25 +316,6 @@
                 "b": [
                   185.0,
                   10.0
-                ],
-                "type": "line"
-              }
-            ]
-          }
-        },
-        {
-          "stroke": {
-            "closed": false,
-            "line": "visible",
-            "path": [
-              {
-                "a": [
-                  165.0,
-                  0.0
-                ],
-                "b": [
-                  165.0,
-                  15.0
                 ],
                 "type": "line"
               }
@@ -489,21 +431,6 @@
             "content": [
               {
                 "text": "Дата"
-              }
-            ]
-          }
-        },
-        {
-          "text": {
-            "align": "centre",
-            "at": [
-              170.0,
-              12.5
-            ],
-            "cap_mm": 3.5,
-            "content": [
-              {
-                "text": "Вер."
               }
             ]
           }
