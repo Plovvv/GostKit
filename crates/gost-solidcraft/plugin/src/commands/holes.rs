@@ -4,6 +4,7 @@
 //! значок с одной тонкой линией: он продолжает площадку выноски и делает из неё полку. Значок
 //! называется по номеру заметки, по этому имени подпись потом находят и обновляют.
 
+use super::FONT;
 use crate::craft::plugin::types::PluginError;
 use crate::host;
 use gost_core::hole_label::{Hole, Thread};
@@ -11,8 +12,6 @@ use serde_json::{Value, json};
 
 const SHELF: &str = "gostkit-shelf ";
 const CAP: f64 = 5.0;
-/// Чертёжный шрифт GostKit: шаблоны называют его, но `drawing.template.apply` его не переносит.
-const FONT: &str = "GostKit Type A 75";
 const NO_FONT: &str =
     "Текст стоит без полки: установите шрифт GostKit и нажмите «Обновить подписи».";
 

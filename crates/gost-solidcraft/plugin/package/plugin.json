@@ -42,6 +42,36 @@
       },
       "slots": [{"kind": "ribbon", "name": "Model", "label": "Основная надпись"}]
     }, {
+      "name": "requirements",
+      "title": "Технические требования",
+      "effect": "edit",
+      "dialog_hook": true,
+      "input_schema": {
+        "type": "object",
+        "title": "Технические требования",
+        "x-solidcraft-field-order": "declared",
+        "x-solidcraft-submit-label": "Записать",
+        "x-solidcraft-preview": false,
+        "properties": {
+        "component": {"type": "string", "title": "Деталь", "default": "0", "x-solidcraft-choices": "hook"},
+        "hardness": {"type": "string", "title": "Твёрдость", "default": ""},
+        "reference_sizes": {"type": "boolean", "title": "* Размеры для справок", "default": false},
+        "sizes_from_model": {"type": "boolean", "title": "Размеры по 3D-модели", "default": false},
+        "tolerances": {"type": "string", "title": "Отклонения", "default": "", "oneOf": [{"const": "", "title": "Не писать"}, {"const": "14", "title": "H14, h14, ±IT14/2"}, {"const": "12", "title": "H12, h12, ±IT12/2"}, {"const": "m", "title": "ГОСТ 30893.1-m"}]},
+        "radius": {"type": "string", "title": "Радиусы скруглений, мм", "default": ""},
+        "through_holes": {"type": "boolean", "title": "Все отверстия сквозные", "default": false},
+        "sharp_edges": {"type": "boolean", "title": "Острые кромки притупить", "default": false},
+        "coating": {"type": "string", "title": "Покрытие", "default": ""},
+        "custom1": {"type": "string", "title": "Свой пункт 1", "default": ""},
+        "custom2": {"type": "string", "title": "Свой пункт 2", "default": ""},
+        "custom3": {"type": "string", "title": "Свой пункт 3", "default": ""},
+        "custom4": {"type": "string", "title": "Свой пункт 4", "default": ""},
+        "custom5": {"type": "string", "title": "Свой пункт 5", "default": ""},
+        "custom6": {"type": "string", "title": "Свой пункт 6", "default": ""}
+        }
+      },
+      "slots": [{"kind": "ribbon", "name": "Model", "label": "Технические требования"}]
+    }, {
       "name": "mass",
       "effect": "edit",
       "input_schema": {
@@ -92,7 +122,7 @@
       },
       "slots": [{"kind": "ribbon", "name": "Model", "label": "О GostKit"}]
     }],
-    "ribbon_groups": [{"label": "ГОСТ", "entries": ["title-block", "mass", "mass-check", "hole-label", "hole-label-update", "about"]}],
+    "ribbon_groups": [{"label": "ГОСТ", "entries": ["title-block", "requirements", "mass", "mass-check", "hole-label", "hole-label-update", "about"]}],
     "limits": {"fuel": 1000000000, "memory_mib": 32, "deadline_ms": 5000}
   }
 }
