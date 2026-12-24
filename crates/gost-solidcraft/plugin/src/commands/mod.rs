@@ -1,6 +1,7 @@
 //! Команды плагина, по модулю на команду.
 
 mod about;
+mod holes;
 mod mass;
 mod title;
 
@@ -15,6 +16,8 @@ pub fn run(entry: &str, params: &Value) -> Result<Value, PluginError> {
         "title-block" => title::run(params),
         "mass" => mass::run(true),
         "mass-check" => mass::run(false),
+        "hole-label" => holes::add(),
+        "hole-label-update" => holes::update(),
         _ => Err(crate::host::invalid(
             "entry",
             format!("нет команды `{entry}`"),
