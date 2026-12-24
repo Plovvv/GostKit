@@ -12,7 +12,7 @@ use serde_json::{Map, Value, json};
 
 const MATERIALS: &str = include_str!("../../../../../data/materials.toml");
 /// Свои данные плагина в свойствах детали.
-const STORE: &str = "ru.gostkit";
+pub(super) const STORE: &str = "ru.gostkit";
 /// Так SolidCraft называет «материал не задан».
 const NO_MATERIAL: &str = "Default";
 /// Поле окна и свойство SolidCraft.
@@ -54,9 +54,9 @@ fn materials() -> Vec<(&'static str, f64)> {
     list
 }
 
-struct Part {
-    id: u64,
-    metadata: Value,
+pub(super) struct Part {
+    pub(super) id: u64,
+    pub(super) metadata: Value,
     /// Имена собственных тел.
     bodies: Vec<String>,
     /// Материал на чертеже: вписанный в свойства или общий для тел. `None`, если не задан.
@@ -65,13 +65,13 @@ struct Part {
 
 /// Измеренные тела всей модели и список деталей. Обе команды только читают, поэтому годятся
 /// и для заполнения окна.
-struct Model {
+pub(super) struct Model {
     components: Vec<Value>,
     bodies: Vec<Value>,
 }
 
 impl Model {
-    fn read() -> Result<Self, PluginError> {
+    pub(super) fn read() -> Result<Self, PluginError> {
         let components = host::run("component.list", json!({}))?;
         let measured = host::run("inspect.measure", json!({}))?;
         Ok(Self {
@@ -81,6 +81,22 @@ impl Model {
                 .unwrap_or_default(),
             bodies: measured["bodies"].as_array().cloned().unwrap_or_default(),
         })
+    }
+
+    /// Варианты поля «Деталь».
+    pub(super) fn parts(&self) -> Vec<Value> {
+        self.components
+            .iter()
+            .filter_map(|component| {
+                let id = component["id"].as_u64()?;
+                let title = if id == 0 {
+                    "Вся модель".to_string()
+                } else {
+                    format!("Деталь «{}»", component["name"].as_str().unwrap_or(""))
+                };
+                Some(json!({ "const": id.to_string(), "title": title }))
+            })
+            .collect()
     }
 
     fn component(&self, id: u64) -> Option<&Value> {
@@ -127,7 +143,7 @@ impl Model {
 }
 
 impl Part {
-    fn read(model: &Model, id: u64) -> Result<Self, PluginError> {
+    pub(super) fn read(model: &Model, id: u64) -> Result<Self, PluginError> {
         let metadata = host::run("component.metadata", json!({ "component": id }))?;
         let mut bodies = Vec::new();
         let mut names: Vec<String> = Vec::new();
@@ -162,7 +178,12 @@ impl Part {
         self.metadata[STORE][field].as_str().unwrap_or("")
     }
 
-    fn set_metadata(&self, values: Map<String, Value>) -> Result<(), PluginError> {
+    /// Значение под `ru.gostkit` целиком.
+    pub(super) fn stored_value(&self, field: &str) -> Value {
+        self.metadata[STORE][field].clone()
+    }
+
+    pub(super) fn set_metadata(&self, values: Map<String, Value>) -> Result<(), PluginError> {
         if self.id == 0 {
             host::run("document.metadata.set", json!({ "values": values }))?;
         } else {
@@ -175,7 +196,7 @@ impl Part {
     }
 }
 
-fn chosen(values: &Value) -> u64 {
+pub(super) fn chosen(values: &Value) -> u64 {
     values["component"]
         .as_str()
         .and_then(|id| id.parse().ok())
@@ -185,19 +206,6 @@ fn chosen(values: &Value) -> u64 {
 /// Заполняет окно тем, что уже есть в модели.
 pub fn fields(values: &Value) -> Result<Value, PluginError> {
     let model = Model::read()?;
-    let mut parts = Vec::new();
-    for component in &model.components {
-        let Some(id) = component["id"].as_u64() else {
-            continue;
-        };
-        let name = component["name"].as_str().unwrap_or("");
-        let title = if id == 0 {
-            "Вся модель".to_string()
-        } else {
-            format!("Деталь «{name}»")
-        };
-        parts.push(json!({ "const": id.to_string(), "title": title }));
-    }
     let part = Part::read(&model, chosen(values))?;
 
     let keep = match &part.material {
@@ -212,7 +220,7 @@ pub fn fields(values: &Value) -> Result<Value, PluginError> {
     );
 
     let mut reply = Map::new();
-    reply.insert("component".into(), json!({ "choices": parts }));
+    reply.insert("component".into(), json!({ "choices": model.parts() }));
     reply.insert(
         "material".into(),
         json!({ "choices": choices, "default": "" }),
@@ -355,6 +363,17 @@ fn signatures(part: &Part, params: &Value, filled: bool, sheet: &Value) -> Resul
     Ok(())
 }
 
+/// Показывает ли лист эту деталь этой же модели.
+pub(super) fn documents(inspected: &Value, sheet: &Value, part: u64) -> bool {
+    let documents = &sheet["documents"];
+    let external = inspected["sources"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .any(|s| s["id"] == documents["source"] && s["path"].is_string());
+    !external && documents["component"].as_u64() == Some(part)
+}
+
 /// Вписывает подписи в листы этой детали. Возвращает число листов.
 fn sheets(part: &Part, params: &Value, filled: bool, material: bool) -> Result<u32, PluginError> {
     let list = host::run("drawing.list", json!({}))?;
@@ -372,13 +391,7 @@ fn sheets(part: &Part, params: &Value, filled: bool, material: bool) -> Result<u
         }
         let inspected = host::run("drawing.inspect", json!({}))?;
         for sheet in inspected["sheets"].as_array().into_iter().flatten() {
-            let documents = &sheet["documents"];
-            let external = inspected["sources"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .any(|s| s["id"] == documents["source"] && s["path"].is_string());
-            if external || documents["component"].as_u64() != Some(part.id) {
+            if !documents(&inspected, sheet, part.id) {
                 continue;
             }
             count += 1;

@@ -21,9 +21,9 @@ impl Guest for Plugin {
 }
 
 impl Dialog for Plugin {
-    fn update_fields(_entry: String, values: String) -> Result<String, PluginError> {
+    fn update_fields(entry: String, values: String) -> Result<String, PluginError> {
         let values = serde_json::from_str(&values).map_err(|e| host::invalid("values", e))?;
-        commands::fields(&values).map(|reply| reply.to_string())
+        commands::fields(&entry, &values).map(|reply| reply.to_string())
     }
 }
 

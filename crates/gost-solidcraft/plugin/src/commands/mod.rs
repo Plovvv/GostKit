@@ -3,17 +3,28 @@
 mod about;
 mod holes;
 mod mass;
+mod requirements;
 mod title;
 
 use crate::craft::plugin::types::PluginError;
 use serde_json::Value;
 
-pub use title::fields;
+/// Чертёжный шрифт GostKit: шаблоны называют его, но `drawing.template.apply` его не переносит.
+const FONT: &str = "GostKit Type A 75";
+
+/// Заполняет окно команды тем, что уже есть в модели.
+pub fn fields(entry: &str, values: &Value) -> Result<Value, PluginError> {
+    match entry {
+        "requirements" => requirements::fields(values),
+        _ => title::fields(values),
+    }
+}
 
 pub fn run(entry: &str, params: &Value) -> Result<Value, PluginError> {
     match entry {
         "about" => Ok(about::run()),
         "title-block" => title::run(params),
+        "requirements" => requirements::run(params),
         "mass" => mass::run(true),
         "mass-check" => mass::run(false),
         "hole-label" => holes::add(),
