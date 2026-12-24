@@ -7,6 +7,7 @@
 use crate::craft::plugin::types::PluginError;
 use crate::host;
 use gost_core::mass;
+use gost_core::title_block::{self as tb, Form};
 use serde_json::{Map, Value, json};
 
 const MATERIALS: &str = include_str!("../../../../../data/materials.toml");
@@ -29,6 +30,13 @@ const CELLS: [(&str, &str); 5] = [
     ("approver", "approver"),
     ("litera", "litera_1"),
 ];
+/// Эти графы заполняются надписями поверх листа: клетка SolidCraft в строке 5 мм
+/// набирает фамилию мельче, чем «Разраб.».
+const SIGNATURES: [&str; 4] = ["checker", "technical_control", "norm_control", "approver"];
+/// Высота фамилии, как в графе «Разраб.», мм.
+const SIGNATURE_CAP: f64 = 3.5;
+/// Поле листа справа и снизу от основной надписи, как в шаблонах рамки, мм.
+const FRAME: f64 = 5.0;
 
 /// Марки из таблицы GostKit: обозначение и плотность, г/см³.
 fn materials() -> Vec<(&'static str, f64)> {
@@ -255,7 +263,13 @@ fn overrides(part: &Part, params: &Value, material: bool, sheet: &Value) -> Map<
         let Some(text) = params[field].as_str().filter(|_| has(cell)) else {
             continue;
         };
-        if !text.is_empty() {
+        if SIGNATURES.contains(&field) {
+            // Клетка остаётся пустой: фамилия стоит надписью. Свой текст человека не трогаем.
+            let ours = !text.is_empty() || !part.stored(field).is_empty();
+            if ours && !sheet["title_block_overrides"][cell].is_null() {
+                changes.insert(cell.into(), Value::Null);
+            }
+        } else if !text.is_empty() {
             changes.insert(cell.into(), text.into());
         } else if !part.stored(field).is_empty() {
             changes.insert(cell.into(), Value::Null);
@@ -276,8 +290,73 @@ fn overrides(part: &Part, params: &Value, material: bool, sheet: &Value) -> Map<
     changes
 }
 
+/// Ставит фамилии надписями на свои места. Прежняя надпись на том же месте заменяется,
+/// после очистки поля удаляется.
+fn signatures(part: &Part, params: &Value, filled: bool, sheet: &Value) -> Result<(), PluginError> {
+    let cells = sheet["title_block_cells"].as_array();
+    let has = |name: &str| cells.into_iter().flatten().any(|c| c["name"] == name);
+    let form = if has("technical_control") {
+        Form::First
+    } else if has("checker") {
+        Form::Text
+    } else {
+        return Ok(());
+    };
+    let Some(width) = sheet["size_mm"][0].as_f64() else {
+        return Ok(());
+    };
+    let mut notes = Vec::new();
+    for id in sheet["notes"].as_array().into_iter().flatten() {
+        notes.push(host::run("drawing.note.inspect", json!({ "note": id }))?);
+    }
+    for graph in form.block().graphs {
+        let Some(field) = SIGNATURES.iter().find(|s| **s == graph.id) else {
+            continue;
+        };
+        let Some(text) = params[*field].as_str() else {
+            continue;
+        };
+        if text.is_empty() && (!filled || part.stored(field).is_empty()) {
+            continue;
+        }
+        let [x0, y0, _, y1] = graph.rect;
+        let at = [
+            width - FRAME - tb::WIDTH + x0 + tb::INDENT,
+            FRAME + (y0 + y1) / 2.0,
+        ];
+        let near = |note: &Value| {
+            (0..2).all(|i| {
+                note["record"]["at"][i]
+                    .as_f64()
+                    .is_some_and(|v| (v - at[i]).abs() < 0.01)
+            })
+        };
+        let mut kept = false;
+        for note in notes.iter().filter(|n| near(n)) {
+            if !kept && note["text"] == text {
+                kept = true;
+            } else {
+                host::run("drawing.note.delete", json!({ "note": note["note"] }))?;
+            }
+        }
+        if !kept && !text.is_empty() {
+            host::run(
+                "drawing.note.add",
+                json!({
+                    "anchor": { "sheet": sheet["id"] },
+                    "at": at,
+                    "content": [{ "text": text }],
+                    "cap_mm": SIGNATURE_CAP,
+                    "align": "left",
+                }),
+            )?;
+        }
+    }
+    Ok(())
+}
+
 /// Вписывает подписи в листы этой детали. Возвращает число листов.
-fn sheets(part: &Part, params: &Value, material: bool) -> Result<u32, PluginError> {
+fn sheets(part: &Part, params: &Value, filled: bool, material: bool) -> Result<u32, PluginError> {
     let list = host::run("drawing.list", json!({}))?;
     let drawings = list["drawings"].as_array().cloned().unwrap_or_default();
     let before = drawings
@@ -303,6 +382,7 @@ fn sheets(part: &Part, params: &Value, material: bool) -> Result<u32, PluginErro
                 continue;
             }
             count += 1;
+            signatures(part, params, filled, sheet)?;
             let changes = overrides(part, params, material, sheet);
             if !changes.is_empty() {
                 host::run(
@@ -373,7 +453,7 @@ pub fn run(params: &Value) -> Result<Value, PluginError> {
         part.set_metadata(values)?;
     }
 
-    let count = sheets(&part, params, material)?;
+    let count = sheets(&part, params, filled, material)?;
     if count > 0 {
         // Вторую кнопку нажимать не нужно: графа «Масса» обновляется сразу.
         super::mass::run(true)?;
