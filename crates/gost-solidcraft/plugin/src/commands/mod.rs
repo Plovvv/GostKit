@@ -3,6 +3,7 @@
 mod about;
 mod holes;
 mod mass;
+mod phrases;
 mod requirements;
 mod title;
 
@@ -16,6 +17,7 @@ const FONT: &str = "GostKit Type A 75";
 pub fn fields(entry: &str, values: &Value) -> Result<Value, PluginError> {
     match entry {
         "requirements" => requirements::fields(values),
+        "phrases" => phrases::fields(values),
         _ => title::fields(values),
     }
 }
@@ -25,6 +27,7 @@ pub fn run(entry: &str, params: &Value) -> Result<Value, PluginError> {
         "about" => Ok(about::run()),
         "title-block" => title::run(params),
         "requirements" => requirements::run(params),
+        "phrases" => phrases::run(params),
         "mass" => mass::run(true),
         "mass-check" => mass::run(false),
         "hole-label" => holes::add(),

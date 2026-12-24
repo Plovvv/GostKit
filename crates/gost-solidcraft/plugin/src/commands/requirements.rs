@@ -4,6 +4,7 @@
 //! Выбор хранится в свойствах детали под `ru.gostkit`, там же номер поставленной заметки:
 //! повторная запись переписывает её, а не добавляет вторую.
 
+use super::phrases;
 use super::title::{self, Model, Part};
 use crate::craft::plugin::types::PluginError;
 use crate::host;
@@ -60,6 +61,18 @@ fn choices(values: &Value) -> Requirements {
     }
 }
 
+/// Свои пункты с подставленным типовым текстом: пустое поле берёт фразу из списка.
+fn picked(chosen: &mut Map<String, Value>, params: &Value) {
+    for i in 1..=6 {
+        let name = format!("custom{i}");
+        let typed = params[&name].as_str().is_some_and(|t| !t.trim().is_empty());
+        let phrase = params[format!("phrase{i}")].as_str().unwrap_or("");
+        if !typed && !phrase.is_empty() {
+            chosen.insert(name, phrase.into());
+        }
+    }
+}
+
 /// Заполняет окно тем, что записано в прошлый раз.
 pub fn fields(values: &Value) -> Result<Value, PluginError> {
     let model = Model::read()?;
@@ -73,6 +86,17 @@ pub fn fields(values: &Value) -> Result<Value, PluginError> {
     for name in TEXTS {
         let text = stored[name].as_str().unwrap_or("");
         reply.insert(name.into(), json!({ "default": text }));
+    }
+    // Выбранная из списка фраза сразу видна в поле пункта, там её можно поправить.
+    let library = phrases::load()?;
+    let choices = phrases::choices(&library, "—");
+    for i in 1..=6 {
+        let list = format!("phrase{i}");
+        let phrase = values[&list].as_str().unwrap_or("");
+        if !phrase.is_empty() {
+            reply.insert(format!("custom{i}"), json!({ "default": phrase }));
+        }
+        reply.insert(list, json!({ "choices": choices }));
     }
     Ok(Value::Object(reply))
 }
@@ -201,6 +225,15 @@ pub fn run(params: &Value) -> Result<Value, PluginError> {
         if !params[*name].is_null() {
             chosen.insert((*name).into(), params[*name].clone());
         }
+    }
+    picked(&mut chosen, params);
+    if params["remember"] == true {
+        let mut library = phrases::load()?;
+        let own = (1..=6).filter_map(|i| chosen.get(&format!("custom{i}")));
+        for text in own.filter_map(Value::as_str) {
+            library.add(text);
+        }
+        phrases::save(&library)?;
     }
     let text = choices(&Value::Object(chosen.clone())).text();
     let mut notes = part
