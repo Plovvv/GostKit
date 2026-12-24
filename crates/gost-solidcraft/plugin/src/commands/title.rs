@@ -6,6 +6,7 @@
 
 use crate::craft::plugin::types::PluginError;
 use crate::host;
+use gost_core::mass;
 use serde_json::{Map, Value, json};
 
 const MATERIALS: &str = include_str!("../../../../../data/materials.toml");
@@ -109,15 +110,11 @@ impl Model {
             return "нужен материал".to_string();
         }
         let grams: f64 = bodies.iter().filter_map(|b| b["mass_g"].as_f64()).sum();
-        if grams <= 0.0 {
-            return "нет тел".to_string();
+        // Тем же видом, что в графе листа: килограммы с запятой.
+        match mass::for_title_block("0.00 kg", Some(grams)) {
+            Some(kg) => format!("{kg} кг"),
+            None => "нет тел".to_string(),
         }
-        let text = if grams < 1000.0 {
-            format!("{grams:.1} г")
-        } else {
-            format!("{:.2} кг", grams / 1000.0)
-        };
-        text.replace('.', ",")
     }
 }
 
@@ -264,12 +261,16 @@ fn overrides(part: &Part, params: &Value, material: bool, sheet: &Value) -> Map<
             changes.insert(cell.into(), Value::Null);
         }
     }
-    if has("material") {
-        // Без материала SolidCraft печатает в графе «Default»; графа должна быть пустой.
+    // Без материала SolidCraft печатает в графе «Default» и считает массу по условной
+    // плотности: обе графы должны быть пустыми.
+    for cell in ["material", "mass"] {
+        if !has(cell) {
+            continue;
+        }
         if !material {
-            changes.insert("material".into(), "".into());
-        } else if sheet["title_block_overrides"]["material"] == "" {
-            changes.insert("material".into(), Value::Null);
+            changes.insert(cell.into(), "".into());
+        } else if sheet["title_block_overrides"][cell] == "" {
+            changes.insert(cell.into(), Value::Null);
         }
     }
     changes
@@ -373,6 +374,10 @@ pub fn run(params: &Value) -> Result<Value, PluginError> {
     }
 
     let count = sheets(&part, params, material)?;
+    if count > 0 {
+        // Вторую кнопку нажимать не нужно: графа «Масса» обновляется сразу.
+        super::mass::run(true)?;
+    }
     let message = if count == 0 {
         format!(
             "Свойства записаны. Листов этой детали пока нет: после создания чертежа откройте окно и нажмите «Записать» ещё раз.{note}"
