@@ -61,6 +61,7 @@ name = "gost-core"
 version = "0.1.0"
 dependencies = [
  "gost-model",
+ "serde",
 ]
 
 [[package]]

@@ -57,6 +57,46 @@ fn main() -> Result<(), Box<dyn Error>> {
         archive.write_all(data)?;
     }
     archive.finish()?;
+    if cfg!(windows) {
+        setup(root, &dist)?;
+    }
     println!("{}", dist.display());
+    Ok(())
+}
+
+/// Папка `target/dist/GostKit-setup/`: программа установки для Windows и всё, что она ставит.
+fn setup(root: &Path, dist: &Path) -> Result<(), Box<dyn Error>> {
+    let repo = root.join("../../..");
+    let target = root.join("target/setup");
+    let status = Command::new(env!("CARGO"))
+        .current_dir(&repo)
+        .args(["build", "--release", "-p", "gost-setup", "--target-dir"])
+        .arg(&target)
+        // Программе не нужна установленная библиотека Visual C++.
+        .env("RUSTFLAGS", "-C target-feature=+crt-static")
+        .status()?;
+    if !status.success() {
+        return Err("программа установки не собралась".into());
+    }
+    let out = dist.join("GostKit-setup");
+    if out.exists() {
+        fs::remove_dir_all(&out)?;
+    }
+    fs::create_dir_all(out.join("templates"))?;
+    fs::create_dir_all(out.join("fonts"))?;
+    fs::copy(
+        target.join("release/gostkit-setup.exe"),
+        out.join("gostkit-setup.exe"),
+    )?;
+    fs::copy(dist.join("gostkit.zip"), out.join("gostkit.zip"))?;
+    for name in ["GostKitTypeA75-Regular.ttf", "OFL.txt"] {
+        fs::copy(repo.join("fonts").join(name), out.join("fonts").join(name))?;
+    }
+    for entry in fs::read_dir(repo.join("templates"))? {
+        let entry = entry?;
+        if entry.file_name().to_string_lossy().starts_with("gost-") {
+            fs::copy(entry.path(), out.join("templates").join(entry.file_name()))?;
+        }
+    }
     Ok(())
 }

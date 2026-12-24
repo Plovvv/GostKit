@@ -316,6 +316,7 @@ pub fn template(paper: Paper, kind: Form) -> Value {
         "font": FONT,
         "line_group": group,
         "projection": "first",
+        "drafting_profile": crate::profile::settings()["profile"].clone(),
         "text_height": 3.5,
         "units": "follow_model",
         "sources": [],
