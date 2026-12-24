@@ -1,7 +1,7 @@
 ---
 id: 005
 title: Основная надпись: данные граф
-status: open
+status: done
 depends: 
 owns: crates/gost-core/src/title_block.rs, crates/gost-core/tests/title_block.rs
 ---
@@ -41,4 +41,4 @@ owns: crates/gost-core/src/title_block.rs, crates/gost-core/tests/title_block.rs
 У каждой графы есть номер, название, размер и `StandardRef`; тесты проходят.
 
 ## Сделано
-Форма 1 и графы 19-32 (кроме 27-29, 33, 34). Осталось: формы 2 и 2а.
+Форма 1 и графы 19-32 (кроме 27-29, 33, 34). Формы 2 и 2а тоже описаны. Графы 27-29, 33, 34 и форма 2б не нужны спецификации и не делались.

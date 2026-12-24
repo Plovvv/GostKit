@@ -4,7 +4,7 @@
 //! штатная основная надпись SolidCraft. Линии двух толщин, подписи и повёрнутые графы это значки
 //! (symbols) на листе: у них есть толстые и тонкие линии и поворот.
 
-use gost_core::title_block::{self as tb, Block, Fill};
+use gost_core::title_block::{self as tb, Block, Fill, Form};
 use serde_json::{Value, json};
 
 /// Толщина основной линии s (ГОСТ 2.303, п. 5: от 0,5 до 1,4). Тонкая SolidCraft берёт s/2.
@@ -13,6 +13,9 @@ const THIN: f64 = 0.25;
 const LEFT: f64 = 20.0;
 const MARGIN: f64 = 5.0;
 const SHEET_ID: &str = "0000000000001";
+/// Узкий шрифт Windows: в нём дата помещается в графу. Это не шрифт по ГОСТ 2.304.
+/// Если его нет, SolidCraft берёт свой встроенный.
+const FONT: &str = "Arial Narrow";
 
 /// Лист, для которого делается шаблон.
 #[derive(Clone, Copy, Debug)]
@@ -68,17 +71,19 @@ fn content(fill: Fill) -> Value {
         Fill::SheetCount => json!([{"text": "Листов "}, field("sheet", "count")]),
         Fill::Organization => json!([field("drawing", "organization")]),
         Fill::Author => json!([field("drawing", "author")]),
+        Fill::SheetNumber => json!([field("sheet", "number")]),
+        Fill::SheetTotal => json!([field("sheet", "count")]),
         Fill::Manual => json!([]),
     }
 }
 
-fn title_block(form: &Block) -> Value {
+fn title_block(kind: Form) -> Value {
+    let form = kind.block();
     let cells: Vec<Value> = form
         .graphs
         .iter()
         .map(|graph| {
             let [x0, y0, x1, y1] = graph.rect;
-            let wrap = matches!(graph.fill, Fill::Name | Fill::Material);
             json!({
                 "name": graph.id,
                 // SolidCraft считает от правого нижнего угла надписи.
@@ -88,13 +93,13 @@ fn title_block(form: &Block) -> Value {
                     "content": content(graph.fill),
                     "cap_mm": graph.cap,
                     "align": "centre",
-                    "fit": {"wrap": wrap},
+                    "fit": {"wrap": false},
                 }},
             })
         })
         .collect();
     json!({
-        "size_mm": [tb::WIDTH, tb::FORM1_HEIGHT],
+        "size_mm": [tb::WIDTH, kind.height()],
         "outline_line_mm": THICK,
         "cell_line_mm": THIN,
         "cells": cells,
@@ -128,8 +133,8 @@ struct Placed {
 }
 
 /// Значки листа и их места.
-fn symbols(paper: Paper) -> Vec<Placed> {
-    let form = tb::form1();
+fn symbols(paper: Paper, kind: Form) -> Vec<Placed> {
+    let form = kind.block();
     let corner = [paper.width - MARGIN - tb::WIDTH, MARGIN];
 
     let mut main = pieces(&form);
@@ -149,9 +154,9 @@ fn symbols(paper: Paper) -> Vec<Placed> {
         json!([field("drawing", "number")]),
     ));
 
-    vec![
+    let mut placed = vec![
         Placed {
-            name: "gost_form_1",
+            name: "gost_title_block",
             pieces: main,
             at: corner,
             degrees: 0.0,
@@ -162,20 +167,45 @@ fn symbols(paper: Paper) -> Vec<Placed> {
             at: [LEFT, MARGIN],
             degrees: 90.0,
         },
-        Placed {
+    ];
+    // Графы 24 и 25 бывают на первом листе.
+    if kind != Form::Next {
+        placed.push(Placed {
             name: "gost_graphs_24_25",
             pieces: pieces(&tb::side_top()),
             at: [LEFT, paper.height - MARGIN - 120.0],
             degrees: 90.0,
-        },
-        // Повёрнута на 180°: начало значка в его правом верхнем углу на листе.
-        Placed {
+        });
+    }
+    // Графа 26 только у чертежей (п. Б.3). Повёрнута на 180°: начало значка в его правом
+    // верхнем углу на листе.
+    if kind == Form::First {
+        placed.push(Placed {
             name: "gost_graph_26",
             pieces: graph26,
             at: [LEFT + w26, paper.height - MARGIN],
             degrees: 180.0,
-        },
-    ]
+        });
+    }
+    placed
+}
+
+/// Имя файла шаблона без расширения.
+pub fn file_name(paper: Paper, kind: Form) -> String {
+    let suffix = match kind {
+        Form::First => "",
+        Form::Text => "-text",
+        Form::Next => "-next",
+    };
+    format!("gost-{}{suffix}", paper.code)
+}
+
+/// Все шаблоны: чертёжный лист каждого формата и листы текстового документа на A4.
+pub fn all() -> Vec<(Paper, Form)> {
+    let mut all: Vec<_> = PAPERS.into_iter().map(|p| (p, Form::First)).collect();
+    let [a4, ..] = PAPERS;
+    all.extend([(a4, Form::Text), (a4, Form::Next)]);
+    all
 }
 
 /// Идентификатор SolidCraft: 13 знаков, не повторяется внутри чертежа.
@@ -184,8 +214,8 @@ fn id(n: usize) -> String {
 }
 
 /// Файл шаблона (`.json`) для одного формата.
-pub fn template(paper: Paper) -> Value {
-    let symbols = symbols(paper);
+pub fn template(paper: Paper, kind: Form) -> Value {
+    let symbols = symbols(paper, kind);
     let definitions: Vec<Value> = symbols
         .iter()
         .enumerate()
@@ -210,6 +240,7 @@ pub fn template(paper: Paper) -> Value {
         "id": id(2),
         "name": format!("ГОСТ {}", paper.title),
         "language": "ru",
+        "font": FONT,
         "line_group": "0.5",
         "projection": "first",
         "text_height": 3.5,
@@ -238,7 +269,7 @@ pub fn template(paper: Paper) -> Value {
                 "centring_mark_start": "sheet_edge",
                 "trimming_mark_mm": null,
             },
-            "title_block": title_block(&tb::form1()),
+            "title_block": title_block(kind),
         }],
     })
 }

@@ -1,6 +1,6 @@
 //! Записывает шаблоны чертежей ГОСТ в папку: `cargo run --bin gost-templates -- <папка>`.
 
-use gost_solidcraft::template::{PAPERS, template};
+use gost_solidcraft::template::{all, file_name, template};
 use std::path::PathBuf;
 
 fn main() -> std::io::Result<()> {
@@ -10,9 +10,9 @@ fn main() -> std::io::Result<()> {
             .unwrap_or_else(|| "templates".into()),
     );
     std::fs::create_dir_all(&folder)?;
-    for paper in PAPERS {
-        let file = folder.join(format!("gost-{}.json", paper.code));
-        let text = serde_json::to_string_pretty(&template(paper))? + "\n";
+    for (paper, kind) in all() {
+        let file = folder.join(format!("{}.json", file_name(paper, kind)));
+        let text = serde_json::to_string_pretty(&template(paper, kind))? + "\n";
         std::fs::write(&file, text)?;
         println!("{}", file.display());
     }

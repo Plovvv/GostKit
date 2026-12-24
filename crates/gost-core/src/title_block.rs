@@ -15,6 +15,9 @@ pub const FORM1_HEIGHT: f64 = 55.0;
 /// Ширина полосы дополнительных граф на поле подшивки: 5 (название) + 7 (значение).
 pub const SIDE_WIDTH: f64 = 12.0;
 const SIDE_VALUE: f64 = 7.0;
+/// Высота букв даты. Меньше самого мелкого размера ГОСТ 2.304 (1,8): иначе полная дата
+/// ДД.ММ.ГГГГ (п. 5.8) не помещается в графу 10 мм шрифтом Arial Narrow.
+const DATE_CAP: f64 = 1.3;
 /// Размеры графы 26.
 pub const GRAPH_26: (f64, f64) = (70.0, 14.0);
 
@@ -49,8 +52,12 @@ pub enum Fill {
     Mass,
     /// Масштаб листа.
     Scale,
-    /// Общее количество листов.
+    /// «Листов N» одной клеткой (форма 1).
     SheetCount,
+    /// Номер листа.
+    SheetNumber,
+    /// Число листов без слова «Листов».
+    SheetTotal,
     /// Организация-разработчик.
     Organization,
     /// Фамилия разработчика.
@@ -128,30 +135,73 @@ impl Block {
     }
 }
 
-/// Откуда взяты размеры и графы.
-pub fn reference() -> StandardRef {
+/// Откуда взяты размеры и графы: пункт приложения Б для формы 1, 2 или 2а.
+pub fn reference(form: Form) -> StandardRef {
+    let clause = match form {
+        Form::First => "приложение Б, п. Б.1",
+        Form::Text => "приложение Б, п. Б.2",
+        Form::Next => "приложение Б, п. Б.3",
+    };
     StandardRef {
         standard: "ГОСТ Р 2.104".into(),
         year: 2023,
-        clause: "приложение Б, п. Б.1".into(),
+        clause: clause.into(),
         amendment: None,
     }
 }
 
-/// Основная надпись по форме 1. Начало координат: её левый нижний угол.
-pub fn form1() -> Block {
-    let mut b = Block::default();
-    // Левая часть: таблица изменений и подписи.
-    b.across(FORM1_HEIGHT, 0.0, WIDTH, true);
-    for y in [5.0, 10.0, 15.0, 20.0, 25.0, 40.0, 45.0, 50.0] {
-        b.across(y, 0.0, 65.0, false);
+/// Какая основная надпись нужна листу (п. 5.1).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Form {
+    /// Форма 1: первый лист чертежа.
+    First,
+    /// Форма 2: первый лист текстового документа.
+    Text,
+    /// Форма 2а: следующие листы.
+    Next,
+}
+
+impl Form {
+    pub fn height(self) -> f64 {
+        match self {
+            Form::First => FORM1_HEIGHT,
+            Form::Text => 40.0,
+            Form::Next => 15.0,
+        }
     }
-    b.across(30.0, 0.0, 65.0, true);
-    b.across(35.0, 0.0, 65.0, true);
-    b.up(0.0, 0.0, FORM1_HEIGHT);
-    b.up(7.0, 30.0, FORM1_HEIGHT);
+
+    pub fn block(self) -> Block {
+        match self {
+            Form::First => form1(),
+            Form::Text => form2(),
+            Form::Next => form2a(),
+        }
+    }
+}
+
+const SIGNATURES: [(&str, &str, Fill); 6] = [
+    ("developer", "Разраб.", Fill::Author),
+    ("checker", "Пров.", Fill::Manual),
+    ("technical_control", "Т. контр.", Fill::Manual),
+    ("extra", "", Fill::Manual),
+    ("norm_control", "Н. контр.", Fill::Manual),
+    ("approver", "Утв.", Fill::Manual),
+];
+
+/// Левая часть, общая для всех форм: таблица изменений и под ней строки подписей.
+fn left(b: &mut Block, height: f64, signatures: &[(&str, &'static str, Fill)]) {
+    // Низ строки заголовков «Изм, Лист, ...».
+    let header = 5.0 * signatures.len() as f64;
+    let mut y = 5.0;
+    while y < height {
+        let thick = y == header || y == header + 5.0;
+        b.across(y, 0.0, 65.0, thick);
+        y += 5.0;
+    }
+    b.up(0.0, 0.0, height);
+    b.up(7.0, header, height);
     for x in [17.0, 40.0, 55.0, 65.0] {
-        b.up(x, 0.0, FORM1_HEIGHT);
+        b.up(x, 0.0, height);
     }
     for (x0, x1, text) in [
         (0.0, 7.0, "Изм"),
@@ -160,19 +210,11 @@ pub fn form1() -> Block {
         (40.0, 55.0, "Подп."),
         (55.0, 65.0, "Дата"),
     ] {
-        b.label([x0, 30.0, x1, 35.0], text);
+        b.label([x0, header, x1, header + 5.0], text);
     }
-    let signatures = [
-        ("developer", "Разраб.", Fill::Author),
-        ("checker", "Пров.", Fill::Manual),
-        ("technical_control", "Т. контр.", Fill::Manual),
-        ("extra", "", Fill::Manual),
-        ("norm_control", "Н. контр.", Fill::Manual),
-        ("approver", "Утв.", Fill::Manual),
-    ];
-    for (row, (id, text, fill)) in signatures.into_iter().enumerate() {
-        let y0 = 25.0 - 5.0 * row as f64;
-        let y1 = y0 + 5.0;
+    for (row, &(id, text, fill)) in signatures.iter().enumerate() {
+        let y1 = header - 5.0 * row as f64;
+        let y0 = y1 - 5.0;
         if !text.is_empty() {
             b.label([0.0, y0, 17.0, y1], text);
         }
@@ -183,9 +225,16 @@ pub fn form1() -> Block {
             "Дата",
             [55.0, y0, 65.0, y1],
             Fill::Manual,
-            1.8,
+            DATE_CAP,
         );
     }
+}
+
+/// Основная надпись по форме 1. Начало координат: её левый нижний угол.
+pub fn form1() -> Block {
+    let mut b = Block::default();
+    left(&mut b, FORM1_HEIGHT, &SIGNATURES);
+    b.across(FORM1_HEIGHT, 0.0, WIDTH, true);
 
     // Правая часть.
     b.across(40.0, 65.0, WIDTH, true);
@@ -284,6 +333,139 @@ pub fn form1() -> Block {
         "Организация",
         [135.0, 0.0, 185.0, 15.0],
         Fill::Organization,
+        3.5,
+    );
+    b
+}
+
+/// Форма 2 (п. Б.2): первый лист текстового документа.
+pub fn form2() -> Block {
+    let mut b = Block::default();
+    let height = Form::Text.height();
+    // Без «Т. контр.»: пять строк подписей.
+    let [developer, checker, _, extra, norm, approver] = SIGNATURES;
+    left(&mut b, height, &[developer, checker, extra, norm, approver]);
+    b.across(height, 0.0, WIDTH, true);
+    b.across(25.0, 65.0, WIDTH, true);
+    b.across(20.0, 135.0, WIDTH, true);
+    b.across(15.0, 135.0, WIDTH, true);
+    b.across(35.0, 175.0, WIDTH, false);
+    b.up(135.0, 0.0, 25.0);
+    b.up(175.0, 25.0, height);
+    b.up(WIDTH, 0.0, height);
+    for x in [150.0, 165.0] {
+        b.up(x, 15.0, 25.0);
+    }
+    for x in [140.0, 145.0] {
+        b.up(x, 15.0, 20.0);
+    }
+    b.label([175.0, 35.0, 185.0, 40.0], "Вер.");
+    b.label([135.0, 20.0, 150.0, 25.0], "Лит.");
+    b.label([150.0, 20.0, 165.0, 25.0], "Лист");
+    b.label([165.0, 20.0, 185.0, 25.0], "Листов");
+
+    b.graph(
+        "designation",
+        2,
+        "Обозначение",
+        [65.0, 25.0, 175.0, 40.0],
+        Fill::Designation,
+        7.0,
+    );
+    b.graph(
+        "version",
+        35,
+        "Версия",
+        [175.0, 25.0, 185.0, 35.0],
+        Fill::Manual,
+        2.5,
+    );
+    b.graph(
+        "name",
+        1,
+        "Наименование изделия",
+        [65.0, 0.0, 135.0, 25.0],
+        Fill::Name,
+        5.0,
+    );
+    for (id, x0) in [
+        ("litera_1", 135.0),
+        ("litera_2", 140.0),
+        ("litera_3", 145.0),
+    ] {
+        b.graph(
+            id,
+            4,
+            "Литера",
+            [x0, 15.0, x0 + 5.0, 20.0],
+            Fill::Manual,
+            2.5,
+        );
+    }
+    b.graph(
+        "sheet",
+        7,
+        "Лист",
+        [150.0, 15.0, 165.0, 20.0],
+        Fill::SheetNumber,
+        2.5,
+    );
+    b.graph(
+        "sheets",
+        8,
+        "Листов",
+        [165.0, 15.0, 185.0, 20.0],
+        Fill::SheetTotal,
+        2.5,
+    );
+    b.graph(
+        "organization",
+        9,
+        "Организация",
+        [135.0, 0.0, 185.0, 15.0],
+        Fill::Organization,
+        3.5,
+    );
+    b
+}
+
+/// Форма 2а (п. Б.3): следующие листы.
+pub fn form2a() -> Block {
+    let mut b = Block::default();
+    let height = Form::Next.height();
+    left(&mut b, height, &[]);
+    // Строка заголовков здесь нижняя.
+    b.across(height, 0.0, WIDTH, true);
+    b.across(10.0, 165.0, 175.0, false);
+    b.across(10.0, 175.0, WIDTH, true);
+    for x in [165.0, 175.0, WIDTH] {
+        b.up(x, 0.0, height);
+    }
+    b.label([165.0, 10.0, 175.0, 15.0], "Вер.");
+    b.label([175.0, 10.0, 185.0, 15.0], "Лист");
+
+    b.graph(
+        "designation",
+        2,
+        "Обозначение",
+        [65.0, 0.0, 165.0, 15.0],
+        Fill::Designation,
+        7.0,
+    );
+    b.graph(
+        "version",
+        35,
+        "Версия",
+        [165.0, 0.0, 175.0, 10.0],
+        Fill::Manual,
+        2.5,
+    );
+    b.graph(
+        "sheet",
+        7,
+        "Лист",
+        [175.0, 0.0, 185.0, 10.0],
+        Fill::SheetNumber,
         3.5,
     );
     b
