@@ -34,17 +34,17 @@ fn the_example_is_valid_and_round_trips() {
 fn sections_sort_in_the_order_of_the_standard() {
     let mut sections = vec![
         Section::Kits,
+        Section::StandardProducts,
+        Section::SoftwareAndDatabases,
         Section::Parts,
-        Section::Documentation,
-        Section::Materials,
     ];
     sections.sort();
     assert_eq!(
         sections,
         [
-            Section::Documentation,
             Section::Parts,
-            Section::Materials,
+            Section::SoftwareAndDatabases,
+            Section::StandardProducts,
             Section::Kits
         ]
     );
