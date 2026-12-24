@@ -41,7 +41,6 @@ fn shape(hole: &Value) -> Option<Hole> {
         blind_depth: hole["depth"].as_f64().filter(|_| hole["through"] == false),
         thread: hole["thread"]["designation"].as_str().map(|name| Thread {
             designation: name.into(),
-            class: hole["thread"]["class"].as_str().map(Into::into),
             left: hole["thread"]["hand"] == "left",
         }),
         counterbore: pair(&hole["counterbore"], "depth"),

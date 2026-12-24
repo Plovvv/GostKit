@@ -5,10 +5,8 @@
 /// Резьба отверстия, как её называет модель.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Thread {
-    /// Обозначение без поля допуска, например `M6` или `M8x1`.
+    /// Обозначение, например `M6` или `M8x1`. Поле допуска в подпись не пишется.
     pub designation: String,
-    /// Поле допуска, если задано в модели.
-    pub class: Option<String>,
     pub left: bool,
 }
 
@@ -41,10 +39,6 @@ impl Hole {
                 let mut text = thread.designation.replace('x', "×").replace('.', ",");
                 if thread.left {
                     text.push_str("LH");
-                }
-                if let Some(class) = &thread.class {
-                    text.push('-');
-                    text.push_str(class);
                 }
                 text
             }

@@ -10,10 +10,9 @@ fn plain(diameter: f64) -> Hole {
     }
 }
 
-fn thread(designation: &str, class: Option<&str>, left: bool) -> Option<Thread> {
+fn thread(designation: &str, left: bool) -> Option<Thread> {
     Some(Thread {
         designation: designation.into(),
-        class: class.map(Into::into),
         left,
     })
 }
@@ -31,15 +30,13 @@ fn plain_holes() {
 #[test]
 fn threads_show_only_what_the_model_has() {
     let mut hole = Hole {
-        thread: thread("M6", None, false),
+        thread: thread("M6", false),
         blind_depth: Some(14.0),
         ..plain(4.92)
     };
     assert_eq!(hole.above(), "M6");
-    hole.thread = thread("M6", Some("6H"), false);
-    assert_eq!(hole.above(), "M6-6H");
-    hole.thread = thread("M8x1.25", Some("6H"), true);
-    assert_eq!(hole.above(), "M8×1,25LH-6H");
+    hole.thread = thread("M8x1.25", true);
+    assert_eq!(hole.above(), "M8×1,25LH");
 }
 
 #[test]
