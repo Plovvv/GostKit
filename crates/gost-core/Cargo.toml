@@ -1,0 +1,16 @@
+[package]
+name = "gost-core"
+description = "Правила ГОСТ, не зависящие от САПР"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+gost-model.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

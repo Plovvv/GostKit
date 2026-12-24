@@ -1,0 +1,29 @@
+{
+  "format_version": 1,
+  "root": "stand",
+  "items": [
+    {
+      "id": "stand",
+      "properties": { "designation": "АБВГ.000001.001", "name": "Подставка", "section": "assembly_units" },
+      "children": [
+        { "item": "drawing" },
+        { "item": "plate", "quantity": { "value": 1 } },
+        { "item": "screw", "quantity": { "value": 4 } },
+        { "item": "grease", "quantity": { "value": 0.05, "unit": "кг" } }
+      ]
+    },
+    {
+      "id": "drawing",
+      "properties": { "designation": "АБВГ.000001.001 СБ", "name": "Сборочный чертеж", "section": "documentation", "format": "A3" }
+    },
+    {
+      "id": "plate",
+      "properties": { "designation": "АБВГ.000001.002", "name": "Плита", "section": "parts", "format": "A4", "mass_g": 240.0 }
+    },
+    {
+      "id": "screw",
+      "properties": { "name": "Винт (пример, не настоящее обозначение)", "section": "standard_products" }
+    },
+    { "id": "grease", "properties": { "name": "Смазка (пример)", "section": "materials" } }
+  ]
+}

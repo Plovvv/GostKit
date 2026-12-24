@@ -1,0 +1,12 @@
+# Материалы. Формат: crates/gost-model/src/tables.rs. Значение без источника не добавлять.
+#
+# [[material]]
+# id = "пример"
+# designation = "Обозначение материала и стандарт"
+# density_kg_m3 = 0.0
+# [material.source]
+# verified = false
+# [material.source.reference]
+# standard = "ГОСТ ..."
+# year = 2000
+# clause = "таблица ..."
