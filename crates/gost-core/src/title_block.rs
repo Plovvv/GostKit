@@ -13,9 +13,11 @@ pub const FORM1_HEIGHT: f64 = 55.0;
 /// Ширина полосы дополнительных граф на поле подшивки: 5 (название) + 7 (значение).
 pub const SIDE_WIDTH: f64 = 12.0;
 const SIDE_VALUE: f64 = 7.0;
-/// Высота букв даты. Меньше самого мелкого размера ГОСТ 2.304 (1,8): иначе полная дата
-/// ДД.ММ.ГГГГ (п. 5.8) не помещается в графу 10 мм шрифтом Arial Narrow.
-const DATE_CAP: f64 = 1.3;
+/// Высота букв даты: наименьший размер ГОСТ 2.304 (п. 2.2), допустимый для типа Б. Набранная
+/// дата при нём в графу SolidCraft не помещается, дату вписывают от руки вместе с подписью.
+const DATE_CAP: f64 = 1.8;
+/// Высота букв подписей и значений в строках.
+const LABEL_CAP: f64 = 3.5;
 /// Размеры графы 26.
 pub const GRAPH_26: (f64, f64) = (70.0, 14.0);
 
@@ -30,8 +32,10 @@ pub struct Line {
 /// Постоянная подпись, например «Разраб.».
 #[derive(Clone, Debug, PartialEq)]
 pub struct Label {
-    /// Центр клетки с подписью.
-    pub centre: [f64; 2],
+    /// Середина клетки по высоте; по ширине середина клетки, а при `left` начало строки.
+    pub at: [f64; 2],
+    /// Подпись прижата к левому краю графы, иначе стоит по центру.
+    pub left: bool,
     pub text: &'static str,
     /// Высота прописных букв.
     pub cap: f64,
@@ -77,6 +81,8 @@ pub struct Graph {
     pub rect: [f64; 4],
     pub fill: Fill,
     pub cap: f64,
+    /// Значение прижато к левому краю графы, иначе стоит по центру.
+    pub left: bool,
 }
 
 /// Часть оформления: линии, подписи и графы в своих координатах.
@@ -105,11 +111,22 @@ impl Block {
     }
 
     fn label(&mut self, [x0, y0, x1, y1]: [f64; 4], text: &'static str) {
-        let centre = [(x0 + x1) / 2.0, (y0 + y1) / 2.0];
+        let at = [(x0 + x1) / 2.0, (y0 + y1) / 2.0];
         self.labels.push(Label {
-            centre,
+            at,
+            left: false,
             text,
-            cap: 2.5,
+            cap: LABEL_CAP,
+        });
+    }
+
+    /// Подпись, прижатая к левому краю графы.
+    fn left_label(&mut self, [x0, y0, _, y1]: [f64; 4], text: &'static str) {
+        self.labels.push(Label {
+            at: [x0 + INDENT, (y0 + y1) / 2.0],
+            left: true,
+            text,
+            cap: LABEL_CAP,
         });
     }
 
@@ -129,6 +146,7 @@ impl Block {
             rect,
             fill,
             cap,
+            left: false,
         });
     }
 }
@@ -177,6 +195,9 @@ impl Form {
     }
 }
 
+/// Отступ строки от левого края графы в левой части.
+pub const INDENT: f64 = 1.0;
+
 const SIGNATURES: [(&str, &str, Fill); 6] = [
     ("developer", "Разраб.", Fill::Author),
     ("checker", "Пров.", Fill::Manual),
@@ -214,9 +235,16 @@ fn left(b: &mut Block, height: f64, signatures: &[(&str, &'static str, Fill)]) {
         let y1 = header - 5.0 * row as f64;
         let y0 = y1 - 5.0;
         if !text.is_empty() {
-            b.label([0.0, y0, 17.0, y1], text);
+            b.left_label([0.0, y0, 17.0, y1], text);
         }
-        b.graph(id, 11, "Фамилия", [17.0, y0, 40.0, y1], fill, 2.5);
+        b.graph(
+            id,
+            11,
+            "Фамилия",
+            [17.0, y0, 40.0, y1],
+            fill,
+            if fill == Fill::Author { LABEL_CAP } else { 2.5 },
+        );
         b.graph(
             format!("{id}_date"),
             13,
@@ -225,6 +253,10 @@ fn left(b: &mut Block, height: f64, signatures: &[(&str, &'static str, Fill)]) {
             Fill::Manual,
             DATE_CAP,
         );
+    }
+    // Значения в левой части тоже прижаты к левому краю графы.
+    for graph in &mut b.graphs {
+        graph.left = true;
     }
 }
 
@@ -277,7 +309,7 @@ pub fn form1() -> Block {
         "Наименование изделия",
         [65.0, 15.0, 135.0, 40.0],
         Fill::Name,
-        5.0,
+        7.0,
     );
     b.graph(
         "material",
@@ -285,7 +317,7 @@ pub fn form1() -> Block {
         "Материал",
         [65.0, 0.0, 135.0, 15.0],
         Fill::Material,
-        3.5,
+        5.0,
     );
     for (id, x0) in [
         ("litera_1", 135.0),
@@ -307,7 +339,7 @@ pub fn form1() -> Block {
         "Масса",
         [150.0, 20.0, 167.0, 35.0],
         Fill::Mass,
-        3.5,
+        5.0,
     );
     b.graph(
         "scale",
@@ -315,7 +347,7 @@ pub fn form1() -> Block {
         "Масштаб",
         [167.0, 20.0, 185.0, 35.0],
         Fill::Scale,
-        3.5,
+        5.0,
     );
     b.graph(
         "sheets",
@@ -323,7 +355,7 @@ pub fn form1() -> Block {
         "Листов",
         [155.0, 15.0, 185.0, 20.0],
         Fill::SheetCount,
-        2.5,
+        3.5,
     );
     b.graph(
         "organization",
@@ -331,7 +363,7 @@ pub fn form1() -> Block {
         "Организация",
         [135.0, 0.0, 185.0, 15.0],
         Fill::Organization,
-        3.5,
+        5.0,
     );
     b
 }
@@ -384,7 +416,7 @@ pub fn form2() -> Block {
         "Наименование изделия",
         [65.0, 0.0, 135.0, 25.0],
         Fill::Name,
-        5.0,
+        7.0,
     );
     for (id, x0) in [
         ("litera_1", 135.0),
@@ -406,7 +438,7 @@ pub fn form2() -> Block {
         "Лист",
         [150.0, 15.0, 165.0, 20.0],
         Fill::SheetNumber,
-        2.5,
+        3.5,
     );
     b.graph(
         "sheets",
@@ -414,7 +446,7 @@ pub fn form2() -> Block {
         "Листов",
         [165.0, 15.0, 185.0, 20.0],
         Fill::SheetTotal,
-        2.5,
+        3.5,
     );
     b.graph(
         "organization",
@@ -422,7 +454,7 @@ pub fn form2() -> Block {
         "Организация",
         [135.0, 0.0, 185.0, 15.0],
         Fill::Organization,
-        3.5,
+        5.0,
     );
     b
 }
