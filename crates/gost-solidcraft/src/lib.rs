@@ -2,3 +2,4 @@
 //! Здесь нет правил ГОСТ. Сам плагин (WebAssembly) будет в папке `plugin/`.
 
 pub mod bom_import;
+pub mod template;

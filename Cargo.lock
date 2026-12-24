@@ -29,6 +29,7 @@ dependencies = [
 name = "gost-solidcraft"
 version = "0.1.0"
 dependencies = [
+ "gost-core",
  "gost-model",
  "serde_json",
 ]
