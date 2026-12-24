@@ -7,15 +7,12 @@
 use gost_core::title_block::{self as tb, Block, Fill, Form};
 use serde_json::{Value, json};
 
-/// Толщина основной линии s (ГОСТ 2.303, п. 5: от 0,5 до 1,4). Тонкая SolidCraft берёт s/2.
-const THICK: f64 = 0.5;
-const THIN: f64 = 0.25;
 const LEFT: f64 = 20.0;
 const MARGIN: f64 = 5.0;
 const SHEET_ID: &str = "0000000000001";
-/// Узкий шрифт Windows: в нём дата помещается в графу. Это не шрифт по ГОСТ 2.304.
-/// Если его нет, SolidCraft берёт свой встроенный.
-const FONT: &str = "Arial Narrow";
+/// Шрифт типа Б по ГОСТ 2.304 (толщина линий букв h/10) из свободного семейства OpenGost
+/// (SIL OFL 1.1). Должен быть установлен: иначе SolidCraft молча берёт свой встроенный.
+const FONT: &str = "OpenGost Type B";
 
 /// Лист, для которого делается шаблон.
 #[derive(Clone, Copy, Debug)]
@@ -29,6 +26,18 @@ pub struct Paper {
 }
 
 impl Paper {
+    /// Толщина основной линии s, мм (ГОСТ 2.303, п. 5: от 0,5 до 1,4). Тонкая равна s/2.
+    /// У листов с большей стороной 841 мм и больше тонкая не может быть тоньше 0,3 мм
+    /// (п. 6, табл. 2), поэтому у них s = 0,7. Та же пара идёт в группу линий чертежа:
+    /// линии видов получаются такой же толщины, как линии рамки.
+    pub fn line(&self) -> (f64, &'static str) {
+        if self.width.max(self.height) >= 841.0 {
+            (0.7, "0.7")
+        } else {
+            (0.5, "0.5")
+        }
+    }
+
     fn orientation(&self) -> &'static str {
         if self.width > self.height {
             "landscape"
@@ -77,13 +86,22 @@ fn content(fill: Fill) -> Value {
     }
 }
 
-fn title_block(kind: Form) -> Value {
+fn title_block(kind: Form, thick: f64) -> Value {
     let form = kind.block();
     let cells: Vec<Value> = form
         .graphs
         .iter()
         .map(|graph| {
             let [x0, y0, x1, y1] = graph.rect;
+            // Нижняя строка граничит с рамкой: снизу у неё половина основной линии, сверху
+            // половина тонкой, и по 1 мм отступа SolidCraft. При s = 0,7 в строке 5 мм
+            // остаётся 2,475 мм, поэтому шрифт там 2,45 вместо 2,5 (допуск ГОСТ 2.304).
+            let room = y1 - y0 - thick * 0.75 - 2.0;
+            let cap = if y0 == 0.0 {
+                graph.cap.min((room * 20.0).floor() / 20.0)
+            } else {
+                graph.cap
+            };
             json!({
                 "name": graph.id,
                 // SolidCraft считает от правого нижнего угла надписи.
@@ -91,7 +109,7 @@ fn title_block(kind: Form) -> Value {
                 "label": null,
                 "kind": {"text": {
                     "content": content(graph.fill),
-                    "cap_mm": graph.cap,
+                    "cap_mm": cap,
                     "align": "centre",
                     "fit": {"wrap": false},
                 }},
@@ -100,8 +118,10 @@ fn title_block(kind: Form) -> Value {
         .collect();
     json!({
         "size_mm": [tb::WIDTH, kind.height()],
-        "outline_line_mm": THICK,
-        "cell_line_mm": THIN,
+        // Контур надписи весь закрыт основными линиями значка и рамки. Сам SolidCraft
+        // чертит его тонким: с основной 0,7 в строке 5 мм не помещался бы текст 2,5.
+        "outline_line_mm": thick / 2.0,
+        "cell_line_mm": thick / 2.0,
         "cells": cells,
     })
 }
@@ -216,6 +236,7 @@ fn id(n: usize) -> String {
 /// Файл шаблона (`.json`) для одного формата.
 pub fn template(paper: Paper, kind: Form) -> Value {
     let symbols = symbols(paper, kind);
+    let (thick, group) = paper.line();
     let definitions: Vec<Value> = symbols
         .iter()
         .enumerate()
@@ -241,7 +262,7 @@ pub fn template(paper: Paper, kind: Form) -> Value {
         "name": format!("ГОСТ {}", paper.title),
         "language": "ru",
         "font": FONT,
-        "line_group": "0.5",
+        "line_group": group,
         "projection": "first",
         "text_height": 3.5,
         "units": "follow_model",
@@ -259,7 +280,7 @@ pub fn template(paper: Paper, kind: Form) -> Value {
             "border": {
                 "margins": {"left_mm": LEFT, "right_mm": MARGIN, "top_mm": MARGIN, "bottom_mm": MARGIN},
                 "filing_margin": false,
-                "drawing_border_line_mm": THICK,
+                "drawing_border_line_mm": thick,
                 "grid": "none",
                 "grid_border_mm": MARGIN,
                 "label_sides": "iso",
@@ -269,7 +290,7 @@ pub fn template(paper: Paper, kind: Form) -> Value {
                 "centring_mark_start": "sheet_edge",
                 "trimming_mark_mm": null,
             },
-            "title_block": title_block(kind),
+            "title_block": title_block(kind, thick),
         }],
     })
 }

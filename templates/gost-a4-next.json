@@ -1,5 +1,5 @@
 {
-  "font": "Arial Narrow",
+  "font": "OpenGost Type B",
   "format": "solidcraft-drawing/32",
   "id": "0000000000002",
   "language": "ru",
@@ -147,7 +147,7 @@
             ]
           }
         ],
-        "outline_line_mm": 0.5,
+        "outline_line_mm": 0.25,
         "size_mm": [
           185.0,
           15.0
