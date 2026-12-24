@@ -1,0 +1,16 @@
+{
+  "entry": "title-block",
+  "design": "plate.sc",
+  "params": {
+    "component": "0",
+    "mass": "есть",
+    "designation": "АБВГ.745212.001",
+    "material": "Ст3сп ГОСТ 380-2005",
+    "checker": "Петров"
+  },
+  "expect": {
+    "reply": {
+      "result": {"sheets": 1, "message": "Записано. Листов обновлено: 1."}
+    }
+  }
+}

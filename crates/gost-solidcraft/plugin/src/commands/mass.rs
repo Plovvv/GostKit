@@ -81,7 +81,7 @@ fn drawing_sheets(name: &Value, write: bool, totals: &mut Totals) -> Result<(), 
     Ok(())
 }
 
-fn open(drawing: &Value) -> Result<(), PluginError> {
+pub(super) fn open(drawing: &Value) -> Result<(), PluginError> {
     host::run(
         "drawing.open",
         json!({ "drawing": drawing, "reply": "short" }),
