@@ -1,0 +1,35 @@
+name: Плагин
+on:
+  pull_request:
+    paths: ['crates/gost-solidcraft/plugin/**', 'rust-toolchain.toml', '.github/workflows/plugin.yml']
+  push:
+    branches: [main, task/8-plugin-ci]
+    paths: ['crates/gost-solidcraft/plugin/**', 'rust-toolchain.toml', '.github/workflows/plugin.yml']
+permissions:
+  contents: read
+env:
+  SOLIDCRAFT: 0.70.0
+  # SHA-256 архива из релиза tangency-labs/solidcraft, чтобы проверка не взяла подменённый файл.
+  SOLIDCRAFT_SHA256: 673912e367351a49bf4f58559508be53e22372fbb785bbdb9a438c5c567003ff
+jobs:
+  plugin:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: crates/gost-solidcraft/plugin
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup show
+      - run: cargo fmt --all --check
+      - run: cargo clippy -p gostkit-plugin --target wasm32-unknown-unknown -- -D warnings
+      - run: cargo clippy -p pack -- -D warnings
+      - run: cargo run -p pack
+      - name: solidcraft-cli
+        run: |
+          file=solidcraft-cli-$SOLIDCRAFT-linux-x86_64.tar.gz
+          curl -sSfL -o "$RUNNER_TEMP/$file" "https://github.com/tangency-labs/solidcraft/releases/download/v$SOLIDCRAFT/$file"
+          echo "$SOLIDCRAFT_SHA256  $RUNNER_TEMP/$file" | sha256sum -c
+          mkdir "$RUNNER_TEMP/sc" && tar -xzf "$RUNNER_TEMP/$file" -C "$RUNNER_TEMP/sc"
+          dirname "$(find "$RUNNER_TEMP/sc" -type f -name solidcraft-cli | head -1)" >> "$GITHUB_PATH"
+      - run: solidcraft-cli plugin check target/dist/gostkit
+      - run: solidcraft-cli plugin test target/dist/gostkit --require-cases
