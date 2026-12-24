@@ -1,3 +1,29 @@
 target/
 *.pdf
 /standards/
+
+# Ключи и пароли
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+credentials*.json
+secrets.*
+
+# Чертежи и модели (в репозиторий не попадают)
+*.sc
+*.dwg
+*.dxf
+*.step
+*.stp
+*.iges
+*.igs
+*.stl
+*.3mf
+*.cdw
+*.frw
+*.spw
+*.m3d
+*.a3d
