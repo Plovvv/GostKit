@@ -1,0 +1,24 @@
+{
+  "id": "gostkit",
+  "name": "GostKit",
+  "version": "0.1.0",
+  "description": "Оформление по ГОСТ (ЕСКД).",
+  "capabilities": ["commands@0.2"],
+  "runtime": {
+    "module": "gostkit.wasm",
+    "commands": [],
+    "entries": [{
+      "name": "about",
+      "effect": "edit",
+      "input_schema": {
+        "type": "object",
+        "title": "О GostKit",
+        "properties": {},
+        "x-solidcraft-dialog": false
+      },
+      "slots": [{"kind": "ribbon", "name": "Model", "label": "О GostKit"}]
+    }],
+    "ribbon_groups": [{"label": "ГОСТ", "entries": ["about"]}],
+    "limits": {"fuel": 1000000000, "memory_mib": 32, "deadline_ms": 5000}
+  }
+}

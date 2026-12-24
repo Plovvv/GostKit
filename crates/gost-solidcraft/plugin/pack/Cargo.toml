@@ -1,0 +1,15 @@
+[package]
+name = "pack"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[dependencies]
+wit-component = "0.254"
+zip = { version = "8", default-features = false, features = ["deflate"] }
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"

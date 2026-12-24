@@ -1,0 +1,6 @@
+{
+  "entry": "about",
+  "expect": {
+    "reply": {"result": {"version": "0.1.0", "message": "GostKit 0.1.0 работает. Команды ЕСКД появятся в кнопке «ГОСТ»."}}
+  }
+}

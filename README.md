@@ -26,7 +26,7 @@
 |---|---|
 | `crates/gost-model` | общий формат: изделия, состав, ссылки на ГОСТ, таблицы |
 | `crates/gost-core` | правила ГОСТ, без привязки к САПР |
-| `crates/gost-solidcraft` | переходник к SolidCraft и будущий плагин |
+| `crates/gost-solidcraft` | переходник к SolidCraft и [плагин](crates/gost-solidcraft/plugin/README.md) с кнопкой «ГОСТ» |
 | `data` | материалы и крепёж с источниками |
 
 ## Как помочь
