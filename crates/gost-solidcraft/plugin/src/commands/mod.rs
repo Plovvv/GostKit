@@ -1,6 +1,7 @@
 //! Команды плагина, по модулю на команду.
 
 mod about;
+mod mass;
 
 use crate::craft::plugin::types::PluginError;
 use serde_json::Value;
@@ -8,6 +9,8 @@ use serde_json::Value;
 pub fn run(entry: &str, _params: &Value) -> Result<Value, PluginError> {
     match entry {
         "about" => Ok(about::run()),
+        "mass" => mass::run(true),
+        "mass-check" => mass::run(false),
         _ => Err(crate::host::invalid(
             "entry",
             format!("нет команды `{entry}`"),
