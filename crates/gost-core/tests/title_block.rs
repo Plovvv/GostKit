@@ -28,8 +28,9 @@ fn main_graph_sizes_match_form_1() {
         let graph = form.graphs.iter().find(|g| g.id == id);
         graph.map(|g| (g.rect[2] - g.rect[0], g.rect[3] - g.rect[1]))
     };
-    assert_eq!(size("designation"), Some((110.0, 15.0)));
-    assert_eq!(size("version"), Some((10.0, 10.0)));
+    assert_eq!(size("designation"), Some((120.0, 15.0)));
+    // Графы «Вер.» нет: обозначение занимает всю ширину.
+    assert_eq!(size("version"), None);
     assert_eq!(size("name"), Some((70.0, 25.0)));
     assert_eq!(size("material"), Some((70.0, 15.0)));
     assert_eq!(size("mass"), Some((17.0, 15.0)));
@@ -43,10 +44,10 @@ fn text_forms_sizes_match_the_standard() {
         let graph = form.graphs.iter().find(|g| g.id == id);
         graph.map(|g| g.rect[2] - g.rect[0])
     };
-    assert_eq!(width(Form::Text, "designation"), Some(110.0));
+    assert_eq!(width(Form::Text, "designation"), Some(120.0));
     assert_eq!(width(Form::Text, "sheet"), Some(15.0));
     assert_eq!(width(Form::Text, "sheets"), Some(20.0));
-    assert_eq!(width(Form::Next, "designation"), Some(100.0));
+    assert_eq!(width(Form::Next, "designation"), Some(110.0));
     assert_eq!(width(Form::Next, "sheet"), Some(10.0));
 }
 
