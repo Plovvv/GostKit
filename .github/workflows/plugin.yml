@@ -8,9 +8,9 @@ on:
 permissions:
   contents: read
 env:
-  SOLIDCRAFT: 0.70.0
+  SOLIDCRAFT: 0.71.0
   # SHA-256 архива из релиза tangency-labs/solidcraft, чтобы проверка не взяла подменённый файл.
-  SOLIDCRAFT_SHA256: 673912e367351a49bf4f58559508be53e22372fbb785bbdb9a438c5c567003ff
+  SOLIDCRAFT_SHA256: f0d35775bcb71321a9b9ea1978905bcc5fafa956afed0b1846c94b04cee793ff
 jobs:
   plugin:
     runs-on: ubuntu-latest
