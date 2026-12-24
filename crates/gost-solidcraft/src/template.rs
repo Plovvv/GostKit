@@ -77,7 +77,7 @@ fn content(fill: Fill) -> Value {
     }
 }
 
-fn title_block(kind: Form) -> Value {
+pub fn title_block(kind: Form) -> Value {
     let form = kind.block();
     let cells: Vec<Value> = form
         .graphs
@@ -125,15 +125,16 @@ fn text(at: [f64; 2], cap: f64, content: Value) -> Value {
     json!({"text": {"at": at, "cap_mm": cap, "align": "centre", "content": content}})
 }
 
-struct Placed {
-    name: &'static str,
-    pieces: Vec<Value>,
-    at: [f64; 2],
-    degrees: f64,
+/// Значок рамки и его место на листе.
+pub struct Placed {
+    pub name: &'static str,
+    pub pieces: Vec<Value>,
+    pub at: [f64; 2],
+    pub degrees: f64,
 }
 
 /// Значки листа и их места.
-fn symbols(paper: Paper, kind: Form) -> Vec<Placed> {
+pub fn symbols(paper: Paper, kind: Form) -> Vec<Placed> {
     let form = kind.block();
     let corner = [paper.width - MARGIN - tb::WIDTH, MARGIN];
 

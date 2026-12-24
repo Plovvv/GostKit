@@ -4,5 +4,6 @@
 
 pub mod checks;
 pub mod export;
+pub mod sheet;
 pub mod spec;
 pub mod title_block;
