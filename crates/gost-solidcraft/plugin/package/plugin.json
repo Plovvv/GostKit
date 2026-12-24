@@ -6,8 +6,31 @@
   "capabilities": ["commands@0.2"],
   "runtime": {
     "module": "gostkit.wasm",
-    "commands": [],
+    "commands": [
+      "drawing.list", "drawing.open", "drawing.close", "drawing.inspect", "drawing.sheet.set",
+      "component.properties"
+    ],
     "entries": [{
+      "name": "mass",
+      "effect": "edit",
+      "input_schema": {
+        "type": "object",
+        "title": "Обновить массу",
+        "properties": {},
+        "x-solidcraft-dialog": false
+      },
+      "slots": [{"kind": "ribbon", "name": "Model", "label": "Обновить массу"}]
+    }, {
+      "name": "mass-check",
+      "effect": "edit",
+      "input_schema": {
+        "type": "object",
+        "title": "Проверить массу",
+        "properties": {},
+        "x-solidcraft-dialog": false
+      },
+      "slots": [{"kind": "ribbon", "name": "Model", "label": "Проверить массу"}]
+    }, {
       "name": "about",
       "effect": "edit",
       "input_schema": {
@@ -18,7 +41,7 @@
       },
       "slots": [{"kind": "ribbon", "name": "Model", "label": "О GostKit"}]
     }],
-    "ribbon_groups": [{"label": "ГОСТ", "entries": ["about"]}],
+    "ribbon_groups": [{"label": "ГОСТ", "entries": ["mass", "mass-check", "about"]}],
     "limits": {"fuel": 1000000000, "memory_mib": 32, "deadline_ms": 5000}
   }
 }

@@ -1,0 +1,20 @@
+{
+  "entry": "mass-check",
+  "design": "plate.sc",
+  "expect": {
+    "reply": {
+      "result": {
+        "sheets": [
+          {
+            "drawing": "n",
+            "sheet": 1,
+            "state": "stale",
+            "was": "0.13 kg",
+            "mass": "0,13"
+          }
+        ],
+        "message": "Масса устарела или не оформлена на листах 1. Нажмите «Обновить массу»."
+      }
+    }
+  }
+}

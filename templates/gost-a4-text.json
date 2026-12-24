@@ -1,5 +1,5 @@
 {
-  "font": "Arial Narrow",
+  "font": "GostKit Type A 75",
   "format": "solidcraft-drawing/32",
   "id": "0000000000002",
   "language": "ru",
@@ -88,35 +88,8 @@
           {
             "kind": {
               "text": {
-                "align": "centre",
-                "cap_mm": 2.5,
-                "content": [
-                  {
-                    "field": {
-                      "key": "author",
-                      "source": "drawing"
-                    }
-                  }
-                ],
-                "fit": {
-                  "wrap": false
-                }
-              }
-            },
-            "label": null,
-            "name": "developer",
-            "rect_mm": [
-              -168.0,
-              20.0,
-              -145.0,
-              25.0
-            ]
-          },
-          {
-            "kind": {
-              "text": {
-                "align": "centre",
-                "cap_mm": 1.3,
+                "align": "left",
+                "cap_mm": 1.8,
                 "content": [],
                 "fit": {
                   "wrap": false
@@ -135,7 +108,7 @@
           {
             "kind": {
               "text": {
-                "align": "centre",
+                "align": "left",
                 "cap_mm": 2.5,
                 "content": [],
                 "fit": {
@@ -155,8 +128,8 @@
           {
             "kind": {
               "text": {
-                "align": "centre",
-                "cap_mm": 1.3,
+                "align": "left",
+                "cap_mm": 1.8,
                 "content": [],
                 "fit": {
                   "wrap": false
@@ -175,7 +148,7 @@
           {
             "kind": {
               "text": {
-                "align": "centre",
+                "align": "left",
                 "cap_mm": 2.5,
                 "content": [],
                 "fit": {
@@ -195,8 +168,8 @@
           {
             "kind": {
               "text": {
-                "align": "centre",
-                "cap_mm": 1.3,
+                "align": "left",
+                "cap_mm": 1.8,
                 "content": [],
                 "fit": {
                   "wrap": false
@@ -215,7 +188,7 @@
           {
             "kind": {
               "text": {
-                "align": "centre",
+                "align": "left",
                 "cap_mm": 2.5,
                 "content": [],
                 "fit": {
@@ -235,8 +208,8 @@
           {
             "kind": {
               "text": {
-                "align": "centre",
-                "cap_mm": 1.3,
+                "align": "left",
+                "cap_mm": 1.8,
                 "content": [],
                 "fit": {
                   "wrap": false
@@ -255,7 +228,7 @@
           {
             "kind": {
               "text": {
-                "align": "centre",
+                "align": "left",
                 "cap_mm": 2.5,
                 "content": [],
                 "fit": {
@@ -275,8 +248,8 @@
           {
             "kind": {
               "text": {
-                "align": "centre",
-                "cap_mm": 1.3,
+                "align": "left",
+                "cap_mm": 1.8,
                 "content": [],
                 "fit": {
                   "wrap": false
@@ -343,7 +316,7 @@
             "kind": {
               "text": {
                 "align": "centre",
-                "cap_mm": 5.0,
+                "cap_mm": 7.0,
                 "content": [
                   {
                     "field": {
@@ -357,7 +330,10 @@
                 }
               }
             },
-            "label": null,
+            "label": {
+              "cap_mm": 2.0,
+              "text": " "
+            },
             "name": "name",
             "rect_mm": [
               -120.0,
@@ -430,61 +406,7 @@
             "kind": {
               "text": {
                 "align": "centre",
-                "cap_mm": 2.5,
-                "content": [
-                  {
-                    "field": {
-                      "key": "number",
-                      "source": "sheet"
-                    }
-                  }
-                ],
-                "fit": {
-                  "wrap": false
-                }
-              }
-            },
-            "label": null,
-            "name": "sheet",
-            "rect_mm": [
-              -35.0,
-              15.0,
-              -20.0,
-              20.0
-            ]
-          },
-          {
-            "kind": {
-              "text": {
-                "align": "centre",
-                "cap_mm": 2.5,
-                "content": [
-                  {
-                    "field": {
-                      "key": "count",
-                      "source": "sheet"
-                    }
-                  }
-                ],
-                "fit": {
-                  "wrap": false
-                }
-              }
-            },
-            "label": null,
-            "name": "sheets",
-            "rect_mm": [
-              -20.0,
-              15.0,
-              0.0,
-              20.0
-            ]
-          },
-          {
-            "kind": {
-              "text": {
-                "align": "centre",
-                "cap_mm": 3.5,
+                "cap_mm": 5.0,
                 "content": [
                   {
                     "field": {
@@ -508,7 +430,7 @@
             ]
           }
         ],
-        "outline_line_mm": 0.5,
+        "outline_line_mm": 0.25,
         "size_mm": [
           185.0,
           40.0
@@ -1004,7 +926,7 @@
               3.5,
               27.5
             ],
-            "cap_mm": 2.5,
+            "cap_mm": 3.5,
             "content": [
               {
                 "text": "Изм"
@@ -1019,7 +941,7 @@
               12.0,
               27.5
             ],
-            "cap_mm": 2.5,
+            "cap_mm": 3.5,
             "content": [
               {
                 "text": "Лист"
@@ -1034,7 +956,7 @@
               28.5,
               27.5
             ],
-            "cap_mm": 2.5,
+            "cap_mm": 3.5,
             "content": [
               {
                 "text": "№ докум."
@@ -1049,7 +971,7 @@
               47.5,
               27.5
             ],
-            "cap_mm": 2.5,
+            "cap_mm": 3.5,
             "content": [
               {
                 "text": "Подп."
@@ -1064,7 +986,7 @@
               60.0,
               27.5
             ],
-            "cap_mm": 2.5,
+            "cap_mm": 3.5,
             "content": [
               {
                 "text": "Дата"
@@ -1074,12 +996,12 @@
         },
         {
           "text": {
-            "align": "centre",
+            "align": "left",
             "at": [
-              8.5,
+              1.0,
               22.5
             ],
-            "cap_mm": 2.5,
+            "cap_mm": 3.5,
             "content": [
               {
                 "text": "Разраб."
@@ -1089,12 +1011,12 @@
         },
         {
           "text": {
-            "align": "centre",
+            "align": "left",
             "at": [
-              8.5,
+              1.0,
               17.5
             ],
-            "cap_mm": 2.5,
+            "cap_mm": 3.5,
             "content": [
               {
                 "text": "Пров."
@@ -1104,12 +1026,12 @@
         },
         {
           "text": {
-            "align": "centre",
+            "align": "left",
             "at": [
-              8.5,
+              1.0,
               7.5
             ],
-            "cap_mm": 2.5,
+            "cap_mm": 3.5,
             "content": [
               {
                 "text": "Н. контр."
@@ -1119,12 +1041,12 @@
         },
         {
           "text": {
-            "align": "centre",
+            "align": "left",
             "at": [
-              8.5,
+              1.0,
               2.5
             ],
-            "cap_mm": 2.5,
+            "cap_mm": 3.5,
             "content": [
               {
                 "text": "Утв."
@@ -1139,7 +1061,7 @@
               180.0,
               37.5
             ],
-            "cap_mm": 2.5,
+            "cap_mm": 3.5,
             "content": [
               {
                 "text": "Вер."
@@ -1154,7 +1076,7 @@
               142.5,
               22.5
             ],
-            "cap_mm": 2.5,
+            "cap_mm": 3.5,
             "content": [
               {
                 "text": "Лит."
@@ -1169,7 +1091,7 @@
               157.5,
               22.5
             ],
-            "cap_mm": 2.5,
+            "cap_mm": 3.5,
             "content": [
               {
                 "text": "Лист"
@@ -1184,10 +1106,64 @@
               175.0,
               22.5
             ],
-            "cap_mm": 2.5,
+            "cap_mm": 3.5,
             "content": [
               {
                 "text": "Листов"
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "align": "left",
+            "at": [
+              18.0,
+              22.5
+            ],
+            "cap_mm": 3.5,
+            "content": [
+              {
+                "field": {
+                  "key": "author",
+                  "source": "drawing"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "align": "centre",
+            "at": [
+              157.5,
+              17.5
+            ],
+            "cap_mm": 3.5,
+            "content": [
+              {
+                "field": {
+                  "key": "number",
+                  "source": "sheet"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "align": "centre",
+            "at": [
+              175.0,
+              17.5
+            ],
+            "cap_mm": 3.5,
+            "content": [
+              {
+                "field": {
+                  "key": "count",
+                  "source": "sheet"
+                }
               }
             ]
           }
@@ -1199,7 +1175,7 @@
               90.0,
               -2.5
             ],
-            "cap_mm": 2.5,
+            "cap_mm": 3.5,
             "content": [
               {
                 "text": "Копировал"
@@ -1214,7 +1190,7 @@
               160.0,
               -2.5
             ],
-            "cap_mm": 2.5,
+            "cap_mm": 3.5,
             "content": [
               {
                 "text": "Формат А4"
@@ -1406,7 +1382,7 @@
               12.5,
               9.5
             ],
-            "cap_mm": 2.5,
+            "cap_mm": 3.5,
             "content": [
               {
                 "text": "Инв. № подл."
@@ -1421,7 +1397,7 @@
               42.5,
               9.5
             ],
-            "cap_mm": 2.5,
+            "cap_mm": 3.5,
             "content": [
               {
                 "text": "Подп. и дата"
@@ -1436,7 +1412,7 @@
               72.5,
               9.5
             ],
-            "cap_mm": 2.5,
+            "cap_mm": 3.5,
             "content": [
               {
                 "text": "Взам. инв. №"
@@ -1451,7 +1427,7 @@
               97.5,
               9.5
             ],
-            "cap_mm": 2.5,
+            "cap_mm": 3.5,
             "content": [
               {
                 "text": "Инв. № дубл."
@@ -1466,7 +1442,7 @@
               127.5,
               9.5
             ],
-            "cap_mm": 2.5,
+            "cap_mm": 3.5,
             "content": [
               {
                 "text": "Подп. и дата"
@@ -1601,7 +1577,7 @@
               30.0,
               9.5
             ],
-            "cap_mm": 2.5,
+            "cap_mm": 3.5,
             "content": [
               {
                 "text": "Справ. №"
@@ -1616,7 +1592,7 @@
               90.0,
               9.5
             ],
-            "cap_mm": 2.5,
+            "cap_mm": 3.5,
             "content": [
               {
                 "text": "Перв. примен."
