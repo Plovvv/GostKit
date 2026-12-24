@@ -343,7 +343,7 @@
             "kind": {
               "text": {
                 "align": "centre",
-                "cap_mm": 5.0,
+                "cap_mm": 7.0,
                 "content": [
                   {
                     "field": {
@@ -484,7 +484,7 @@
             "kind": {
               "text": {
                 "align": "centre",
-                "cap_mm": 3.5,
+                "cap_mm": 5.0,
                 "content": [
                   {
                     "field": {

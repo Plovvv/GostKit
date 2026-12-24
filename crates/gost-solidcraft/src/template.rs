@@ -65,6 +65,9 @@ pub const PAPERS: [Paper; 5] = [
     paper("a0", "А0", 1189.0, 841.0),
 ];
 
+/// Следующие листы чертежа бывают и на вертикальном A3.
+const A3_PORTRAIT: Paper = paper("a3", "А3", 297.0, 420.0);
+
 fn field(source: &str, key: &str) -> Value {
     json!({"field": {"source": source, "key": key}})
 }
@@ -218,6 +221,11 @@ pub fn file_name(paper: Paper, kind: Form) -> String {
         Form::Text => "-text",
         Form::Next => "-next",
     };
+    // У A3 два положения: вертикальный называется отдельно.
+    let suffix = match (paper.code, paper.orientation()) {
+        ("a3", "portrait") => format!("-portrait{suffix}"),
+        _ => suffix.to_string(),
+    };
     format!("gost-{}{suffix}", paper.code)
 }
 
@@ -225,7 +233,11 @@ pub fn file_name(paper: Paper, kind: Form) -> String {
 pub fn all() -> Vec<(Paper, Form)> {
     let mut all: Vec<_> = PAPERS.into_iter().map(|p| (p, Form::First)).collect();
     let [a4, ..] = PAPERS;
-    all.extend([(a4, Form::Text), (a4, Form::Next)]);
+    all.extend([
+        (a4, Form::Text),
+        (a4, Form::Next),
+        (A3_PORTRAIT, Form::Next),
+    ]);
     all
 }
 
