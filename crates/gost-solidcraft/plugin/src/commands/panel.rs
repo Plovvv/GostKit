@@ -16,8 +16,8 @@ pub fn open(entry: &str) -> Result<Value, PluginError> {
 /// обновить массу, фамилии и подписи отверстий.
 pub fn apply() -> Result<Value, PluginError> {
     // Сначала набранное: новая основная надпись его уже не покажет.
-    accept_all()?;
-    let framed = format::run(&json!({}))?;
+    let taken = host::quiet(accept_all)?;
+    let framed = host::quiet(|| format::run(&json!({})))?;
     if framed["sheets"] == 0 {
         let message =
             "Нет чертежа в рамке ГОСТ. Создайте чертёж (Файл, «Новый чертёж») и нажмите ещё раз.";
@@ -25,21 +25,44 @@ pub fn apply() -> Result<Value, PluginError> {
         return Ok(json!({ "sheets": 0, "message": message }));
     }
     // Ещё раз: на новой рамке обновить массу и фамилии.
-    accept_all()?;
-    holes::update()?;
-    let message = format!("Оформлено по ГОСТ, листов: {}.", framed["sheets"]);
+    host::quiet(accept_all)?;
+    let holes = host::quiet(holes::update)?;
+    let mut message = format!("Оформлено по ГОСТ, листов: {}.", framed["sheets"]);
+    if !taken.is_empty() {
+        message += &format!(" Перенесено с листа в модель: {}.", taken.join(", "));
+    }
+    // Из сообщений шагов остаётся только то, что человеку надо поправить самому.
+    for (step, signs) in [
+        (&framed, ["Нестандартный размер", "не помещается"]),
+        (&holes, ["Не найдено отверстие", "шрифт"]),
+    ] {
+        if let Some(text) = step["message"].as_str()
+            && signs.iter().any(|sign| text.contains(sign))
+        {
+            message = format!("{message} {text}");
+        }
+    }
     host::say(&message);
     Ok(json!({ "sheets": framed["sheets"], "message": message }))
 }
 
-/// «Забрать с листа» по всем чертежам модели, с возвратом к открытому.
-fn accept_all() -> Result<(), PluginError> {
+/// «Забрать с листа» по всем чертежам модели, с возвратом к открытому. Возвращает названия
+/// перенесённых граф.
+fn accept_all() -> Result<Vec<String>, PluginError> {
+    let mut taken = Vec::new();
     let list = host::run("drawing.list", json!({}))?;
     let drawings = list["drawings"].as_array().cloned().unwrap_or_default();
     let before = drawings.iter().find(|d| d["open"] == true);
     for drawing in &drawings {
         mass::open(&drawing["id"])?;
-        title::accept()?;
+        let reply = title::accept()?;
+        for name in reply["taken"].as_array().into_iter().flatten() {
+            if let Some(name) = name.as_str().map(str::to_string)
+                && !taken.contains(&name)
+            {
+                taken.push(name);
+            }
+        }
     }
     match before {
         Some(drawing) => mass::open(&drawing["id"])?,
@@ -48,5 +71,5 @@ fn accept_all() -> Result<(), PluginError> {
         }
         None => {}
     }
-    Ok(())
+    Ok(taken)
 }
