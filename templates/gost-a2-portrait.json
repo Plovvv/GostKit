@@ -1,0 +1,1900 @@
+{
+  "drafting_profile": {
+    "angle_decimals": 2,
+    "edition": "ГОСТ 2.307-2011",
+    "general_tolerance": "none",
+    "id": "gost_2_307_2011",
+    "length_decimals": 2,
+    "name": "ГОСТ 2.307-2011",
+    "number": {
+      "groups": false,
+      "leading_zero": true,
+      "marker": "comma",
+      "ties": "half_away_from_zero",
+      "trailing_zeros": false
+    },
+    "repeat": "times",
+    "tolerance_decimals": 3,
+    "version": 1
+  },
+  "font": "GostKit Type A 75",
+  "format": "solidcraft-drawing/32",
+  "id": "0000000000002",
+  "language": "ru",
+  "line_group": "0.5",
+  "name": "ГОСТ А2",
+  "placed_symbols": [
+    {
+      "anchor": {
+        "sheet": "0000000000001"
+      },
+      "angle": 0.0,
+      "at": [
+        230.0,
+        5.0
+      ],
+      "id": "0000000000200",
+      "scale": 1.0,
+      "symbol": "0000000000100"
+    },
+    {
+      "anchor": {
+        "sheet": "0000000000001"
+      },
+      "angle": 1.5707963267948966,
+      "at": [
+        20.0,
+        5.0
+      ],
+      "id": "0000000000201",
+      "scale": 1.0,
+      "symbol": "0000000000101"
+    },
+    {
+      "anchor": {
+        "sheet": "0000000000001"
+      },
+      "angle": 1.5707963267948966,
+      "at": [
+        20.0,
+        469.0
+      ],
+      "id": "0000000000202",
+      "scale": 1.0,
+      "symbol": "0000000000102"
+    },
+    {
+      "anchor": {
+        "sheet": "0000000000001"
+      },
+      "angle": 1.5707963267948966,
+      "at": [
+        415.0,
+        519.0
+      ],
+      "id": "0000000000203",
+      "scale": 1.0,
+      "symbol": "0000000000103"
+    }
+  ],
+  "projection": "first",
+  "sheets": [
+    {
+      "border": {
+        "centring_mark_mm": null,
+        "centring_mark_start": "sheet_edge",
+        "drawing_border_line_mm": 0.5,
+        "filing_margin": false,
+        "grid": "none",
+        "grid_border_mm": 5.0,
+        "label_sides": "iso",
+        "margins": {
+          "bottom_mm": 5.0,
+          "left_mm": 20.0,
+          "right_mm": 5.0,
+          "top_mm": 5.0
+        },
+        "skip_i_and_o": true,
+        "trimming_mark_mm": null,
+        "zone_labels": false
+      },
+      "documents": null,
+      "dpi": 300.0,
+      "excluded": {
+        "count": false,
+        "print": false
+      },
+      "id": "0000000000001",
+      "name": "Лист 1",
+      "scale": null,
+      "sheet": {
+        "orientation": "portrait",
+        "size": {
+          "standard": "a2"
+        }
+      },
+      "title_block": {
+        "cell_line_mm": 0.25,
+        "cells": [
+          {
+            "kind": {
+              "text": {
+                "align": "left",
+                "cap_mm": 1.8,
+                "content": [],
+                "fit": {
+                  "wrap": false
+                }
+              }
+            },
+            "label": null,
+            "name": "developer_date",
+            "rect_mm": [
+              -130.0,
+              25.0,
+              -120.0,
+              30.0
+            ]
+          },
+          {
+            "kind": {
+              "text": {
+                "align": "left",
+                "cap_mm": 2.5,
+                "content": [],
+                "fit": {
+                  "wrap": false
+                }
+              }
+            },
+            "label": null,
+            "name": "checker",
+            "rect_mm": [
+              -168.0,
+              20.0,
+              -145.0,
+              25.0
+            ]
+          },
+          {
+            "kind": {
+              "text": {
+                "align": "left",
+                "cap_mm": 1.8,
+                "content": [],
+                "fit": {
+                  "wrap": false
+                }
+              }
+            },
+            "label": null,
+            "name": "checker_date",
+            "rect_mm": [
+              -130.0,
+              20.0,
+              -120.0,
+              25.0
+            ]
+          },
+          {
+            "kind": {
+              "text": {
+                "align": "left",
+                "cap_mm": 2.5,
+                "content": [],
+                "fit": {
+                  "wrap": false
+                }
+              }
+            },
+            "label": null,
+            "name": "technical_control",
+            "rect_mm": [
+              -168.0,
+              15.0,
+              -145.0,
+              20.0
+            ]
+          },
+          {
+            "kind": {
+              "text": {
+                "align": "left",
+                "cap_mm": 1.8,
+                "content": [],
+                "fit": {
+                  "wrap": false
+                }
+              }
+            },
+            "label": null,
+            "name": "technical_control_date",
+            "rect_mm": [
+              -130.0,
+              15.0,
+              -120.0,
+              20.0
+            ]
+          },
+          {
+            "kind": {
+              "text": {
+                "align": "left",
+                "cap_mm": 2.5,
+                "content": [],
+                "fit": {
+                  "wrap": false
+                }
+              }
+            },
+            "label": null,
+            "name": "extra",
+            "rect_mm": [
+              -168.0,
+              10.0,
+              -145.0,
+              15.0
+            ]
+          },
+          {
+            "kind": {
+              "text": {
+                "align": "left",
+                "cap_mm": 1.8,
+                "content": [],
+                "fit": {
+                  "wrap": false
+                }
+              }
+            },
+            "label": null,
+            "name": "extra_date",
+            "rect_mm": [
+              -130.0,
+              10.0,
+              -120.0,
+              15.0
+            ]
+          },
+          {
+            "kind": {
+              "text": {
+                "align": "left",
+                "cap_mm": 2.5,
+                "content": [],
+                "fit": {
+                  "wrap": false
+                }
+              }
+            },
+            "label": null,
+            "name": "norm_control",
+            "rect_mm": [
+              -168.0,
+              5.0,
+              -145.0,
+              10.0
+            ]
+          },
+          {
+            "kind": {
+              "text": {
+                "align": "left",
+                "cap_mm": 1.8,
+                "content": [],
+                "fit": {
+                  "wrap": false
+                }
+              }
+            },
+            "label": null,
+            "name": "norm_control_date",
+            "rect_mm": [
+              -130.0,
+              5.0,
+              -120.0,
+              10.0
+            ]
+          },
+          {
+            "kind": {
+              "text": {
+                "align": "left",
+                "cap_mm": 2.5,
+                "content": [],
+                "fit": {
+                  "wrap": false
+                }
+              }
+            },
+            "label": null,
+            "name": "approver",
+            "rect_mm": [
+              -168.0,
+              0.0,
+              -145.0,
+              5.0
+            ]
+          },
+          {
+            "kind": {
+              "text": {
+                "align": "left",
+                "cap_mm": 1.8,
+                "content": [],
+                "fit": {
+                  "wrap": false
+                }
+              }
+            },
+            "label": null,
+            "name": "approver_date",
+            "rect_mm": [
+              -130.0,
+              0.0,
+              -120.0,
+              5.0
+            ]
+          },
+          {
+            "kind": {
+              "text": {
+                "align": "centre",
+                "cap_mm": 7.0,
+                "content": [
+                  {
+                    "field": {
+                      "key": "part_number",
+                      "source": "component"
+                    }
+                  }
+                ],
+                "fit": {
+                  "wrap": false
+                }
+              }
+            },
+            "label": null,
+            "name": "designation",
+            "rect_mm": [
+              -120.0,
+              40.0,
+              0.0,
+              55.0
+            ]
+          },
+          {
+            "kind": {
+              "text": {
+                "align": "centre",
+                "cap_mm": 7.0,
+                "content": [
+                  {
+                    "field": {
+                      "key": "description",
+                      "source": "component"
+                    }
+                  }
+                ],
+                "fit": {
+                  "wrap": false
+                }
+              }
+            },
+            "label": {
+              "cap_mm": 2.0,
+              "text": " "
+            },
+            "name": "name",
+            "rect_mm": [
+              -120.0,
+              15.0,
+              -50.0,
+              40.0
+            ]
+          },
+          {
+            "kind": {
+              "text": {
+                "align": "centre",
+                "cap_mm": 5.0,
+                "content": [
+                  {
+                    "field": {
+                      "key": "material",
+                      "source": "component"
+                    }
+                  }
+                ],
+                "fit": {
+                  "wrap": false
+                }
+              }
+            },
+            "label": {
+              "cap_mm": 0.3,
+              "text": " "
+            },
+            "name": "material",
+            "rect_mm": [
+              -120.0,
+              0.0,
+              -50.0,
+              15.0
+            ]
+          },
+          {
+            "kind": {
+              "text": {
+                "align": "centre",
+                "cap_mm": 3.5,
+                "content": [],
+                "fit": {
+                  "wrap": false
+                }
+              }
+            },
+            "label": null,
+            "name": "litera_1",
+            "rect_mm": [
+              -50.0,
+              20.0,
+              -45.0,
+              35.0
+            ]
+          },
+          {
+            "kind": {
+              "text": {
+                "align": "centre",
+                "cap_mm": 3.5,
+                "content": [],
+                "fit": {
+                  "wrap": false
+                }
+              }
+            },
+            "label": null,
+            "name": "litera_2",
+            "rect_mm": [
+              -45.0,
+              20.0,
+              -40.0,
+              35.0
+            ]
+          },
+          {
+            "kind": {
+              "text": {
+                "align": "centre",
+                "cap_mm": 3.5,
+                "content": [],
+                "fit": {
+                  "wrap": false
+                }
+              }
+            },
+            "label": null,
+            "name": "litera_3",
+            "rect_mm": [
+              -40.0,
+              20.0,
+              -35.0,
+              35.0
+            ]
+          },
+          {
+            "kind": {
+              "text": {
+                "align": "centre",
+                "cap_mm": 5.0,
+                "content": [
+                  {
+                    "field": {
+                      "key": "mass",
+                      "source": "component"
+                    }
+                  }
+                ],
+                "fit": {
+                  "wrap": false
+                }
+              }
+            },
+            "label": null,
+            "name": "mass",
+            "rect_mm": [
+              -35.0,
+              20.0,
+              -18.0,
+              35.0
+            ]
+          },
+          {
+            "kind": {
+              "text": {
+                "align": "centre",
+                "cap_mm": 5.0,
+                "content": [
+                  {
+                    "field": {
+                      "key": "scale",
+                      "source": "sheet"
+                    }
+                  }
+                ],
+                "fit": {
+                  "wrap": false
+                }
+              }
+            },
+            "label": null,
+            "name": "scale",
+            "rect_mm": [
+              -18.0,
+              20.0,
+              0.0,
+              35.0
+            ]
+          },
+          {
+            "kind": {
+              "text": {
+                "align": "centre",
+                "cap_mm": 5.0,
+                "content": [
+                  {
+                    "field": {
+                      "key": "organization",
+                      "source": "drawing"
+                    }
+                  }
+                ],
+                "fit": {
+                  "wrap": false
+                }
+              }
+            },
+            "label": null,
+            "name": "organization",
+            "rect_mm": [
+              -50.0,
+              0.0,
+              0.0,
+              15.0
+            ]
+          }
+        ],
+        "outline_line_mm": 0.25,
+        "size_mm": [
+          185.0,
+          55.0
+        ]
+      }
+    }
+  ],
+  "sources": [],
+  "symbols": [
+    {
+      "id": "0000000000100",
+      "name": "gost_title_block",
+      "pieces": [
+        {
+          "stroke": {
+            "closed": false,
+            "line": "thin",
+            "path": [
+              {
+                "a": [
+                  0.0,
+                  5.0
+                ],
+                "b": [
+                  65.0,
+                  5.0
+                ],
+                "type": "line"
+              }
+            ]
+          }
+        },
+        {
+          "stroke": {
+            "closed": false,
+            "line": "thin",
+            "path": [
+              {
+                "a": [
+                  0.0,
+                  10.0
+                ],
+                "b": [
+                  65.0,
+                  10.0
+                ],
+                "type": "line"
+              }
+            ]
+          }
+        },
+        {
+          "stroke": {
+            "closed": false,
+            "line": "thin",
+            "path": [
+              {
+                "a": [
+                  0.0,
+                  15.0
+                ],
+                "b": [
+                  65.0,
+                  15.0
+                ],
+                "type": "line"
+              }
+            ]
+          }
+        },
+        {
+          "stroke": {
+            "closed": false,
+            "line": "thin",
+            "path": [
+              {
+                "a": [
+                  0.0,
+                  20.0
+                ],
+                "b": [
+                  65.0,
+                  20.0
+                ],
+                "type": "line"
+              }
+            ]
+          }
+        },
+        {
+          "stroke": {
+            "closed": false,
+            "line": "thin",
+            "path": [
+              {
+                "a": [
+                  0.0,
+                  25.0
+                ],
+                "b": [
+                  65.0,
+                  25.0
+                ],
+                "type": "line"
+              }
+            ]
+          }
+        },
+        {
+          "stroke": {
+            "closed": false,
+            "line": "visible",
+            "path": [
+              {
+                "a": [
+                  0.0,
+                  30.0
+                ],
+                "b": [
+                  65.0,
+                  30.0
+                ],
+                "type": "line"
+              }
+            ]
+          }
+        },
+        {
+          "stroke": {
+            "closed": false,
+            "line": "visible",
+            "path": [
+              {
+                "a": [
+                  0.0,
+                  35.0
+                ],
+                "b": [
+                  65.0,
+                  35.0
+                ],
+                "type": "line"
+              }
+            ]
+          }
+        },
+        {
+          "stroke": {
+            "closed": false,
+            "line": "thin",
+            "path": [
+              {
+                "a": [
+                  0.0,
+                  40.0
+                ],
+                "b": [
+                  65.0,
+                  40.0
+                ],
+                "type": "line"
+              }
+            ]
+          }
+        },
+        {
+          "stroke": {
+            "closed": false,
+            "line": "thin",
+            "path": [
+              {
+                "a": [
+                  0.0,
+                  45.0
+                ],
+                "b": [
+                  65.0,
+                  45.0
+                ],
+                "type": "line"
+              }
+            ]
+          }
+        },
+        {
+          "stroke": {
+            "closed": false,
+            "line": "thin",
+            "path": [
+              {
+                "a": [
+                  0.0,
+                  50.0
+                ],
+                "b": [
+                  65.0,
+                  50.0
+                ],
+                "type": "line"
+              }
+            ]
+          }
+        },
+        {
+          "stroke": {
+            "closed": false,
+            "line": "visible",
+            "path": [
+              {
+                "a": [
+                  0.0,
+                  0.0
+                ],
+                "b": [
+                  0.0,
+                  55.0
+                ],
+                "type": "line"
+              }
+            ]
+          }
+        },
+        {
+          "stroke": {
+            "closed": false,
+            "line": "visible",
+            "path": [
+              {
+                "a": [
+                  7.0,
+                  30.0
+                ],
+                "b": [
+                  7.0,
+                  55.0
+                ],
+                "type": "line"
+              }
+            ]
+          }
+        },
+        {
+          "stroke": {
+            "closed": false,
+            "line": "visible",
+            "path": [
+              {
+                "a": [
+                  17.0,
+                  0.0
+                ],
+                "b": [
+                  17.0,
+                  55.0
+                ],
+                "type": "line"
+              }
+            ]
+          }
+        },
+        {
+          "stroke": {
+            "closed": false,
+            "line": "visible",
+            "path": [
+              {
+                "a": [
+                  40.0,
+                  0.0
+                ],
+                "b": [
+                  40.0,
+                  55.0
+                ],
+                "type": "line"
+              }
+            ]
+          }
+        },
+        {
+          "stroke": {
+            "closed": false,
+            "line": "visible",
+            "path": [
+              {
+                "a": [
+                  55.0,
+                  0.0
+                ],
+                "b": [
+                  55.0,
+                  55.0
+                ],
+                "type": "line"
+              }
+            ]
+          }
+        },
+        {
+          "stroke": {
+            "closed": false,
+            "line": "visible",
+            "path": [
+              {
+                "a": [
+                  65.0,
+                  0.0
+                ],
+                "b": [
+                  65.0,
+                  55.0
+                ],
+                "type": "line"
+              }
+            ]
+          }
+        },
+        {
+          "stroke": {
+            "closed": false,
+            "line": "visible",
+            "path": [
+              {
+                "a": [
+                  0.0,
+                  55.0
+                ],
+                "b": [
+                  185.0,
+                  55.0
+                ],
+                "type": "line"
+              }
+            ]
+          }
+        },
+        {
+          "stroke": {
+            "closed": false,
+            "line": "visible",
+            "path": [
+              {
+                "a": [
+                  65.0,
+                  40.0
+                ],
+                "b": [
+                  185.0,
+                  40.0
+                ],
+                "type": "line"
+              }
+            ]
+          }
+        },
+        {
+          "stroke": {
+            "closed": false,
+            "line": "visible",
+            "path": [
+              {
+                "a": [
+                  65.0,
+                  15.0
+                ],
+                "b": [
+                  185.0,
+                  15.0
+                ],
+                "type": "line"
+              }
+            ]
+          }
+        },
+        {
+          "stroke": {
+            "closed": false,
+            "line": "visible",
+            "path": [
+              {
+                "a": [
+                  135.0,
+                  35.0
+                ],
+                "b": [
+                  185.0,
+                  35.0
+                ],
+                "type": "line"
+              }
+            ]
+          }
+        },
+        {
+          "stroke": {
+            "closed": false,
+            "line": "visible",
+            "path": [
+              {
+                "a": [
+                  135.0,
+                  20.0
+                ],
+                "b": [
+                  185.0,
+                  20.0
+                ],
+                "type": "line"
+              }
+            ]
+          }
+        },
+        {
+          "stroke": {
+            "closed": false,
+            "line": "visible",
+            "path": [
+              {
+                "a": [
+                  135.0,
+                  0.0
+                ],
+                "b": [
+                  135.0,
+                  40.0
+                ],
+                "type": "line"
+              }
+            ]
+          }
+        },
+        {
+          "stroke": {
+            "closed": false,
+            "line": "visible",
+            "path": [
+              {
+                "a": [
+                  185.0,
+                  0.0
+                ],
+                "b": [
+                  185.0,
+                  55.0
+                ],
+                "type": "line"
+              }
+            ]
+          }
+        },
+        {
+          "stroke": {
+            "closed": false,
+            "line": "visible",
+            "path": [
+              {
+                "a": [
+                  150.0,
+                  20.0
+                ],
+                "b": [
+                  150.0,
+                  40.0
+                ],
+                "type": "line"
+              }
+            ]
+          }
+        },
+        {
+          "stroke": {
+            "closed": false,
+            "line": "visible",
+            "path": [
+              {
+                "a": [
+                  167.0,
+                  20.0
+                ],
+                "b": [
+                  167.0,
+                  40.0
+                ],
+                "type": "line"
+              }
+            ]
+          }
+        },
+        {
+          "stroke": {
+            "closed": false,
+            "line": "visible",
+            "path": [
+              {
+                "a": [
+                  140.0,
+                  20.0
+                ],
+                "b": [
+                  140.0,
+                  35.0
+                ],
+                "type": "line"
+              }
+            ]
+          }
+        },
+        {
+          "stroke": {
+            "closed": false,
+            "line": "visible",
+            "path": [
+              {
+                "a": [
+                  145.0,
+                  20.0
+                ],
+                "b": [
+                  145.0,
+                  35.0
+                ],
+                "type": "line"
+              }
+            ]
+          }
+        },
+        {
+          "stroke": {
+            "closed": false,
+            "line": "visible",
+            "path": [
+              {
+                "a": [
+                  155.0,
+                  15.0
+                ],
+                "b": [
+                  155.0,
+                  20.0
+                ],
+                "type": "line"
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "align": "centre",
+            "at": [
+              3.5,
+              32.5
+            ],
+            "cap_mm": 3.5,
+            "content": [
+              {
+                "text": "Изм"
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "align": "centre",
+            "at": [
+              12.0,
+              32.5
+            ],
+            "cap_mm": 3.5,
+            "content": [
+              {
+                "text": "Лист"
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "align": "centre",
+            "at": [
+              28.5,
+              32.5
+            ],
+            "cap_mm": 3.5,
+            "content": [
+              {
+                "text": "№ докум."
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "align": "centre",
+            "at": [
+              47.5,
+              32.5
+            ],
+            "cap_mm": 3.5,
+            "content": [
+              {
+                "text": "Подп."
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "align": "centre",
+            "at": [
+              60.0,
+              32.5
+            ],
+            "cap_mm": 3.5,
+            "content": [
+              {
+                "text": "Дата"
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "align": "left",
+            "at": [
+              1.0,
+              27.5
+            ],
+            "cap_mm": 3.5,
+            "content": [
+              {
+                "text": "Разраб."
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "align": "left",
+            "at": [
+              1.0,
+              22.5
+            ],
+            "cap_mm": 3.5,
+            "content": [
+              {
+                "text": "Пров."
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "align": "left",
+            "at": [
+              1.0,
+              17.5
+            ],
+            "cap_mm": 3.5,
+            "content": [
+              {
+                "text": "Т. контр."
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "align": "left",
+            "at": [
+              1.0,
+              7.5
+            ],
+            "cap_mm": 3.5,
+            "content": [
+              {
+                "text": "Н. контр."
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "align": "left",
+            "at": [
+              1.0,
+              2.5
+            ],
+            "cap_mm": 3.5,
+            "content": [
+              {
+                "text": "Утв."
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "align": "centre",
+            "at": [
+              142.5,
+              37.5
+            ],
+            "cap_mm": 3.5,
+            "content": [
+              {
+                "text": "Лит."
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "align": "centre",
+            "at": [
+              158.5,
+              37.5
+            ],
+            "cap_mm": 3.5,
+            "content": [
+              {
+                "text": "Масса"
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "align": "centre",
+            "at": [
+              176.0,
+              37.5
+            ],
+            "cap_mm": 3.5,
+            "content": [
+              {
+                "text": "Масштаб"
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "align": "centre",
+            "at": [
+              145.0,
+              17.5
+            ],
+            "cap_mm": 3.5,
+            "content": [
+              {
+                "text": "Лист"
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "align": "left",
+            "at": [
+              18.0,
+              27.5
+            ],
+            "cap_mm": 3.5,
+            "content": [
+              {
+                "field": {
+                  "key": "author",
+                  "source": "drawing"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "align": "centre",
+            "at": [
+              170.0,
+              17.5
+            ],
+            "cap_mm": 3.5,
+            "content": [
+              {
+                "text": "Листов "
+              },
+              {
+                "field": {
+                  "key": "count",
+                  "source": "sheet"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "align": "centre",
+            "at": [
+              90.0,
+              -2.5
+            ],
+            "cap_mm": 3.5,
+            "content": [
+              {
+                "text": "Копировал"
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "align": "centre",
+            "at": [
+              160.0,
+              -2.5
+            ],
+            "cap_mm": 3.5,
+            "content": [
+              {
+                "text": "Формат А2"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "0000000000101",
+      "name": "gost_graphs_19_23",
+      "pieces": [
+        {
+          "stroke": {
+            "closed": false,
+            "line": "visible",
+            "path": [
+              {
+                "a": [
+                  0.0,
+                  0.0
+                ],
+                "b": [
+                  0.0,
+                  12.0
+                ],
+                "type": "line"
+              }
+            ]
+          }
+        },
+        {
+          "stroke": {
+            "closed": false,
+            "line": "visible",
+            "path": [
+              {
+                "a": [
+                  25.0,
+                  0.0
+                ],
+                "b": [
+                  25.0,
+                  12.0
+                ],
+                "type": "line"
+              }
+            ]
+          }
+        },
+        {
+          "stroke": {
+            "closed": false,
+            "line": "visible",
+            "path": [
+              {
+                "a": [
+                  60.0,
+                  0.0
+                ],
+                "b": [
+                  60.0,
+                  12.0
+                ],
+                "type": "line"
+              }
+            ]
+          }
+        },
+        {
+          "stroke": {
+            "closed": false,
+            "line": "visible",
+            "path": [
+              {
+                "a": [
+                  85.0,
+                  0.0
+                ],
+                "b": [
+                  85.0,
+                  12.0
+                ],
+                "type": "line"
+              }
+            ]
+          }
+        },
+        {
+          "stroke": {
+            "closed": false,
+            "line": "visible",
+            "path": [
+              {
+                "a": [
+                  110.0,
+                  0.0
+                ],
+                "b": [
+                  110.0,
+                  12.0
+                ],
+                "type": "line"
+              }
+            ]
+          }
+        },
+        {
+          "stroke": {
+            "closed": false,
+            "line": "visible",
+            "path": [
+              {
+                "a": [
+                  145.0,
+                  0.0
+                ],
+                "b": [
+                  145.0,
+                  12.0
+                ],
+                "type": "line"
+              }
+            ]
+          }
+        },
+        {
+          "stroke": {
+            "closed": false,
+            "line": "visible",
+            "path": [
+              {
+                "a": [
+                  0.0,
+                  0.0
+                ],
+                "b": [
+                  145.0,
+                  0.0
+                ],
+                "type": "line"
+              }
+            ]
+          }
+        },
+        {
+          "stroke": {
+            "closed": false,
+            "line": "visible",
+            "path": [
+              {
+                "a": [
+                  0.0,
+                  7.0
+                ],
+                "b": [
+                  145.0,
+                  7.0
+                ],
+                "type": "line"
+              }
+            ]
+          }
+        },
+        {
+          "stroke": {
+            "closed": false,
+            "line": "visible",
+            "path": [
+              {
+                "a": [
+                  0.0,
+                  12.0
+                ],
+                "b": [
+                  145.0,
+                  12.0
+                ],
+                "type": "line"
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "align": "centre",
+            "at": [
+              12.5,
+              9.5
+            ],
+            "cap_mm": 3.5,
+            "content": [
+              {
+                "text": "Инв. № подл."
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "align": "centre",
+            "at": [
+              42.5,
+              9.5
+            ],
+            "cap_mm": 3.5,
+            "content": [
+              {
+                "text": "Подп. и дата"
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "align": "centre",
+            "at": [
+              72.5,
+              9.5
+            ],
+            "cap_mm": 3.5,
+            "content": [
+              {
+                "text": "Взам. инв. №"
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "align": "centre",
+            "at": [
+              97.5,
+              9.5
+            ],
+            "cap_mm": 3.5,
+            "content": [
+              {
+                "text": "Инв. № дубл."
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "align": "centre",
+            "at": [
+              127.5,
+              9.5
+            ],
+            "cap_mm": 3.5,
+            "content": [
+              {
+                "text": "Подп. и дата"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "0000000000102",
+      "name": "gost_graphs_24_25",
+      "pieces": [
+        {
+          "stroke": {
+            "closed": false,
+            "line": "visible",
+            "path": [
+              {
+                "a": [
+                  0.0,
+                  0.0
+                ],
+                "b": [
+                  0.0,
+                  12.0
+                ],
+                "type": "line"
+              }
+            ]
+          }
+        },
+        {
+          "stroke": {
+            "closed": false,
+            "line": "visible",
+            "path": [
+              {
+                "a": [
+                  60.0,
+                  0.0
+                ],
+                "b": [
+                  60.0,
+                  12.0
+                ],
+                "type": "line"
+              }
+            ]
+          }
+        },
+        {
+          "stroke": {
+            "closed": false,
+            "line": "visible",
+            "path": [
+              {
+                "a": [
+                  120.0,
+                  0.0
+                ],
+                "b": [
+                  120.0,
+                  12.0
+                ],
+                "type": "line"
+              }
+            ]
+          }
+        },
+        {
+          "stroke": {
+            "closed": false,
+            "line": "visible",
+            "path": [
+              {
+                "a": [
+                  0.0,
+                  0.0
+                ],
+                "b": [
+                  120.0,
+                  0.0
+                ],
+                "type": "line"
+              }
+            ]
+          }
+        },
+        {
+          "stroke": {
+            "closed": false,
+            "line": "visible",
+            "path": [
+              {
+                "a": [
+                  0.0,
+                  7.0
+                ],
+                "b": [
+                  120.0,
+                  7.0
+                ],
+                "type": "line"
+              }
+            ]
+          }
+        },
+        {
+          "stroke": {
+            "closed": false,
+            "line": "visible",
+            "path": [
+              {
+                "a": [
+                  0.0,
+                  12.0
+                ],
+                "b": [
+                  120.0,
+                  12.0
+                ],
+                "type": "line"
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "align": "centre",
+            "at": [
+              30.0,
+              9.5
+            ],
+            "cap_mm": 3.5,
+            "content": [
+              {
+                "text": "Справ. №"
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "align": "centre",
+            "at": [
+              90.0,
+              9.5
+            ],
+            "cap_mm": 3.5,
+            "content": [
+              {
+                "text": "Перв. примен."
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "0000000000103",
+      "name": "gost_graph_26",
+      "pieces": [
+        {
+          "stroke": {
+            "closed": false,
+            "line": "visible",
+            "path": [
+              {
+                "a": [
+                  0.0,
+                  0.0
+                ],
+                "b": [
+                  70.0,
+                  0.0
+                ],
+                "type": "line"
+              }
+            ]
+          }
+        },
+        {
+          "stroke": {
+            "closed": false,
+            "line": "visible",
+            "path": [
+              {
+                "a": [
+                  0.0,
+                  14.0
+                ],
+                "b": [
+                  70.0,
+                  14.0
+                ],
+                "type": "line"
+              }
+            ]
+          }
+        },
+        {
+          "stroke": {
+            "closed": false,
+            "line": "visible",
+            "path": [
+              {
+                "a": [
+                  0.0,
+                  0.0
+                ],
+                "b": [
+                  0.0,
+                  14.0
+                ],
+                "type": "line"
+              }
+            ]
+          }
+        },
+        {
+          "stroke": {
+            "closed": false,
+            "line": "visible",
+            "path": [
+              {
+                "a": [
+                  70.0,
+                  0.0
+                ],
+                "b": [
+                  70.0,
+                  14.0
+                ],
+                "type": "line"
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "align": "centre",
+            "at": [
+              35.0,
+              7.0
+            ],
+            "cap_mm": 5.0,
+            "content": [
+              {
+                "field": {
+                  "key": "number",
+                  "source": "drawing"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "text_height": 3.5,
+  "units": "follow_model"
+}

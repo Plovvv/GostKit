@@ -38,6 +38,21 @@ impl Paper {
         }
     }
 
+    /// Тот же лист, повёрнутый другой стороной.
+    pub fn turned(self) -> Self {
+        Self {
+            width: self.height,
+            height: self.width,
+            ..self
+        }
+    }
+
+    /// Лист больше A4 в книжном положении: у него основная надпись идёт вдоль короткой стороны,
+    /// а графа 26 стоит вертикально справа вверху (ГОСТ Р 2.104-2023, приложение В, рис. В.3).
+    pub fn large_portrait(&self) -> bool {
+        self.height > self.width && self.code != "a4"
+    }
+
     fn orientation(&self) -> &'static str {
         if self.width > self.height {
             "landscape"
@@ -56,7 +71,8 @@ const fn paper(code: &'static str, title: &'static str, width: f64, height: f64)
     }
 }
 
-/// A4 только вертикально (ГОСТ Р 2.104, п. Б.5), остальные горизонтально.
+/// A4 только вертикально (ГОСТ Р 2.104, п. Б.5). Остальные здесь горизонтальные; книжными их
+/// делает [`Paper::turned`].
 pub const PAPERS: [Paper; 5] = [
     paper("a4", "А4", 210.0, 297.0),
     paper("a3", "А3", 420.0, 297.0),
@@ -64,9 +80,6 @@ pub const PAPERS: [Paper; 5] = [
     paper("a1", "А1", 841.0, 594.0),
     paper("a0", "А0", 1189.0, 841.0),
 ];
-
-/// Следующие листы чертежа бывают и на вертикальном A3.
-const A3_PORTRAIT: Paper = paper("a3", "А3", 297.0, 420.0);
 
 fn field(source: &str, key: &str) -> Value {
     json!({"field": {"source": source, "key": key}})
@@ -240,14 +253,20 @@ fn symbols(paper: Paper, kind: Form) -> Vec<Placed> {
             degrees: 90.0,
         });
     }
-    // Графа 26 только у чертежей (п. Б.3). Повёрнута на 180°: начало значка в его правом
-    // верхнем углу на листе.
+    // Графа 26 только у чертежей (п. Б.3). Слева вверху она повёрнута на 180°: начало значка в
+    // его правом верхнем углу на листе. У книжных листов больше A4 она справа вверху и
+    // повёрнута на 90°: начало значка в его правом нижнем углу.
     if kind == Form::First {
+        let (at, degrees) = if paper.large_portrait() {
+            ([paper.width - MARGIN, paper.height - MARGIN - w26], 90.0)
+        } else {
+            ([LEFT + w26, paper.height - MARGIN], 180.0)
+        };
         placed.push(Placed {
             name: "gost_graph_26",
             pieces: graph26,
-            at: [LEFT + w26, paper.height - MARGIN],
-            degrees: 180.0,
+            at,
+            degrees,
         });
     }
     placed
@@ -260,22 +279,30 @@ pub fn file_name(paper: Paper, kind: Form) -> String {
         Form::Text => "-text",
         Form::Next => "-next",
     };
-    // У A3 два положения: вертикальный называется отдельно.
-    let suffix = match (paper.code, paper.orientation()) {
-        ("a3", "portrait") => format!("-portrait{suffix}"),
-        _ => suffix.to_string(),
+    // У листов больше A4 два положения: книжный называется отдельно.
+    let suffix = if paper.large_portrait() {
+        format!("-portrait{suffix}")
+    } else {
+        suffix.to_string()
     };
     format!("gost-{}{suffix}", paper.code)
 }
 
-/// Все шаблоны: чертёжный лист каждого формата и листы текстового документа на A4.
+/// Все шаблоны: чертёжный лист каждого формата в обоих положениях, листы текстового документа
+/// на A4 и следующий лист на A3.
 pub fn all() -> Vec<(Paper, Form)> {
     let mut all: Vec<_> = PAPERS.into_iter().map(|p| (p, Form::First)).collect();
-    let [a4, ..] = PAPERS;
+    let [a4, a3, ..] = PAPERS;
+    all.extend(
+        PAPERS
+            .into_iter()
+            .skip(1)
+            .map(|p| (p.turned(), Form::First)),
+    );
     all.extend([
         (a4, Form::Text),
         (a4, Form::Next),
-        (A3_PORTRAIT, Form::Next),
+        (a3.turned(), Form::Next),
     ]);
     all
 }
