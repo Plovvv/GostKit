@@ -606,7 +606,98 @@
             "value": {
               "type": "string",
               "title": "Значение",
-              "default": "Ra 3,2"
+              "default": "Ra 3,2",
+              "oneOf": [
+                {
+                  "const": "Ra 100",
+                  "title": "Ra 100"
+                },
+                {
+                  "const": "Ra 50",
+                  "title": "Ra 50"
+                },
+                {
+                  "const": "Ra 25",
+                  "title": "Ra 25"
+                },
+                {
+                  "const": "Ra 12,5",
+                  "title": "Ra 12,5"
+                },
+                {
+                  "const": "Ra 6,3",
+                  "title": "Ra 6,3"
+                },
+                {
+                  "const": "Ra 3,2",
+                  "title": "Ra 3,2"
+                },
+                {
+                  "const": "Ra 1,6",
+                  "title": "Ra 1,6"
+                },
+                {
+                  "const": "Ra 0,8",
+                  "title": "Ra 0,8"
+                },
+                {
+                  "const": "Ra 0,4",
+                  "title": "Ra 0,4"
+                },
+                {
+                  "const": "Ra 0,2",
+                  "title": "Ra 0,2"
+                },
+                {
+                  "const": "Ra 0,1",
+                  "title": "Ra 0,1"
+                },
+                {
+                  "const": "Ra 0,05",
+                  "title": "Ra 0,05"
+                },
+                {
+                  "const": "Ra 0,025",
+                  "title": "Ra 0,025"
+                },
+                {
+                  "const": "Ra 0,012",
+                  "title": "Ra 0,012"
+                },
+                {
+                  "const": "Rz 400",
+                  "title": "Rz 400"
+                },
+                {
+                  "const": "Rz 200",
+                  "title": "Rz 200"
+                },
+                {
+                  "const": "Rz 100",
+                  "title": "Rz 100"
+                },
+                {
+                  "const": "Rz 50",
+                  "title": "Rz 50"
+                },
+                {
+                  "const": "Rz 25",
+                  "title": "Rz 25"
+                },
+                {
+                  "const": "own",
+                  "title": "Своё значение…"
+                }
+              ]
+            },
+            "custom": {
+              "type": "string",
+              "title": "Своё значение",
+              "default": "",
+              "x-solidcraft-visible-when": {
+                "field": "value",
+                "eq": "own"
+              }
             },
             "sign": {
               "type": "string",
@@ -662,7 +753,98 @@
             "value": {
               "type": "string",
               "title": "Значение",
-              "default": "Ra 3,2"
+              "default": "Ra 3,2",
+              "oneOf": [
+                {
+                  "const": "Ra 100",
+                  "title": "Ra 100"
+                },
+                {
+                  "const": "Ra 50",
+                  "title": "Ra 50"
+                },
+                {
+                  "const": "Ra 25",
+                  "title": "Ra 25"
+                },
+                {
+                  "const": "Ra 12,5",
+                  "title": "Ra 12,5"
+                },
+                {
+                  "const": "Ra 6,3",
+                  "title": "Ra 6,3"
+                },
+                {
+                  "const": "Ra 3,2",
+                  "title": "Ra 3,2"
+                },
+                {
+                  "const": "Ra 1,6",
+                  "title": "Ra 1,6"
+                },
+                {
+                  "const": "Ra 0,8",
+                  "title": "Ra 0,8"
+                },
+                {
+                  "const": "Ra 0,4",
+                  "title": "Ra 0,4"
+                },
+                {
+                  "const": "Ra 0,2",
+                  "title": "Ra 0,2"
+                },
+                {
+                  "const": "Ra 0,1",
+                  "title": "Ra 0,1"
+                },
+                {
+                  "const": "Ra 0,05",
+                  "title": "Ra 0,05"
+                },
+                {
+                  "const": "Ra 0,025",
+                  "title": "Ra 0,025"
+                },
+                {
+                  "const": "Ra 0,012",
+                  "title": "Ra 0,012"
+                },
+                {
+                  "const": "Rz 400",
+                  "title": "Rz 400"
+                },
+                {
+                  "const": "Rz 200",
+                  "title": "Rz 200"
+                },
+                {
+                  "const": "Rz 100",
+                  "title": "Rz 100"
+                },
+                {
+                  "const": "Rz 50",
+                  "title": "Rz 50"
+                },
+                {
+                  "const": "Rz 25",
+                  "title": "Rz 25"
+                },
+                {
+                  "const": "own",
+                  "title": "Своё значение…"
+                }
+              ]
+            },
+            "custom": {
+              "type": "string",
+              "title": "Своё значение",
+              "default": "",
+              "x-solidcraft-visible-when": {
+                "field": "value",
+                "eq": "own"
+              }
             },
             "sign": {
               "type": "string",

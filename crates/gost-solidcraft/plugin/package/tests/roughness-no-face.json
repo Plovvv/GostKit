@@ -2,7 +2,6 @@
   "entry": "roughness",
   "design": "plate.sc",
   "params": {
-    "place": "surface",
     "value": "Ra 6,3",
     "sign": "any",
     "process": ""
