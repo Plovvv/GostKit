@@ -25,6 +25,10 @@
       "drawing.note.inspect",
       "drawing.note.edit",
       "drawing.view.inspect",
+      "drawing.view.edit",
+      "drawing.view.base",
+      "drawing.scene",
+      "occurrence.properties",
       "drawing.symbol.define",
       "drawing.symbol.place",
       "drawing.symbol.delete",
@@ -411,6 +415,17 @@
         "input_schema": {
           "type": "object",
           "title": "Обновить позиции",
+          "properties": {},
+          "x-solidcraft-dialog": false
+        },
+        "model_group": false
+      },
+      {
+        "name": "uncut",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "title": "Покупные без сечения",
           "properties": {},
           "x-solidcraft-dialog": false
         },
@@ -1054,6 +1069,7 @@
           "hole-label",
           "position",
           "position-update",
+          "uncut",
           "open-spec",
           "show-panel"
         ]

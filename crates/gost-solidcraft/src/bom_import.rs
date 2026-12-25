@@ -93,6 +93,26 @@ fn by_standard(name: &str) -> Option<Section> {
     }
 }
 
+/// Стандартное или покупное изделие по строке `assembly.bom`. Сказанный «Раздел» главнее всего;
+/// без него это покупное по признаку SolidCraft или изделие со стандартом в обозначении или
+/// наименовании (так приходит крепёж из библиотеки: «GOST 7798-70 M10x40»).
+pub fn is_bought(row: &Value) -> bool {
+    if let Some(title) = property(row, ["раздел", "section"]) {
+        return matches!(
+            section(&title),
+            Some(Section::StandardProducts | Section::OtherProducts)
+        );
+    }
+    row["bom_type"] == "purchased"
+        || ["part_number", "description"].iter().any(|key| {
+            row[*key].as_str().is_some_and(|words| {
+                words
+                    .split_whitespace()
+                    .any(|w| matches!(w, "ГОСТ" | "GOST" | "ОСТ" | "DIN" | "ISO" | "ТУ"))
+            })
+        })
+}
+
 /// `0,05 кг` или `2`.
 fn parse_quantity(value: &str) -> Option<Quantity> {
     let value = value.trim();
@@ -290,5 +310,22 @@ pub fn import(top: &Value, all: &Value, root: &Value, documents: &[Document]) ->
         },
         findings,
         rows,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_bought;
+    use serde_json::json;
+
+    #[test]
+    fn bought_parts_are_told_from_own_ones() {
+        let bolt = json!({"part_number": "GOST 7798-70 M10x40", "bom_type": "normal"});
+        let bought = json!({"bom_type": "purchased"});
+        let plate = json!({"part_number": "АБВГ.001", "bom_type": "normal"});
+        // Свой раздел главнее обозначения со стандартом.
+        let own = json!({"part_number": "ISO 1", "properties": {"Раздел": "Детали"}});
+        assert!(is_bought(&bolt) && is_bought(&bought));
+        assert!(!is_bought(&plate) && !is_bought(&own));
     }
 }

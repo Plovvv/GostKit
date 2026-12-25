@@ -1,6 +1,6 @@
 //! Кнопки панели «ГОСТ»: «Оформить по ГОСТ» и открытие окон.
 
-use super::{format, holes, mass, position, roughness, spec, title};
+use super::{format, holes, mass, position, roughness, spec, title, uncut};
 use crate::craft::plugin::forms;
 use crate::craft::plugin::types::PluginError;
 use crate::craft::plugin::ui;
@@ -40,9 +40,14 @@ pub fn apply() -> Result<Value, PluginError> {
     host::quiet(accept_all)?;
     let holes = host::quiet(holes::update)?;
     host::quiet(position::update)?;
+    // Разрезы не должны ронять всё оформление: о неудаче говорим отдельно.
+    let uncut = host::quiet(uncut_all);
     let mut message = format!("Оформлено по ГОСТ, листов: {}.", framed["sheets"]);
     if !taken.is_empty() {
         message += &format!(" Перенесено с листа в модель: {}.", taken.join(", "));
+    }
+    if uncut.is_err() {
+        message += " Покупные детали на разрезах не обработаны: нажмите «Покупные без сечения».";
     }
     // Из сообщений шагов остаётся только то, что человеку надо поправить самому.
     for (step, signs) in [
@@ -57,6 +62,21 @@ pub fn apply() -> Result<Value, PluginError> {
     }
     host::say(&message);
     Ok(json!({ "sheets": framed["sheets"], "message": message }))
+}
+
+/// «Покупные без сечения» по всем чертежам модели, с возвратом к открытому.
+fn uncut_all() -> Result<(), PluginError> {
+    let list = host::run("drawing.list", json!({}))?;
+    let drawings = list["drawings"].as_array().cloned().unwrap_or_default();
+    let before = drawings.iter().find(|d| d["open"] == true);
+    for drawing in &drawings {
+        mass::open(&drawing["id"])?;
+        uncut::run()?;
+    }
+    if let Some(drawing) = before {
+        mass::open(&drawing["id"])?;
+    }
+    Ok(())
 }
 
 /// «Забрать с листа» по всем чертежам модели, с возвратом к открытому. Возвращает названия

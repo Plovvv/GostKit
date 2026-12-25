@@ -12,6 +12,7 @@ mod requirements;
 mod roughness;
 mod spec;
 mod title;
+mod uncut;
 
 use crate::craft::plugin::types::PluginError;
 use serde_json::Value;
@@ -51,6 +52,7 @@ pub fn run(entry: &str, params: &Value) -> Result<Value, PluginError> {
         "roughness" => roughness::run(params),
         "position" => position::add(),
         "position-update" => position::update(),
+        "uncut" => uncut::run(),
         "roughness-common" => {
             let mut params = params.clone();
             params["place"] = "common".into();
