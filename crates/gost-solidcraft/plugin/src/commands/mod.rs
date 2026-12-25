@@ -1,6 +1,7 @@
 //! Команды плагина, по модулю на команду.
 
 mod about;
+mod format;
 mod holes;
 mod mass;
 mod phrases;
@@ -25,6 +26,7 @@ pub fn fields(entry: &str, values: &Value) -> Result<Value, PluginError> {
 pub fn run(entry: &str, params: &Value) -> Result<Value, PluginError> {
     match entry {
         "about" => Ok(about::run()),
+        "sheet-format" => format::run(params),
         "title-block" => title::run(params),
         "title-accept" => title::accept(),
         "requirements" => requirements::run(params),
