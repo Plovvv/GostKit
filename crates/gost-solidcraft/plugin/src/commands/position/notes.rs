@@ -1,6 +1,6 @@
 //! Позиции примечаниями SolidCraft: заменяют штатные кружки, их таскают мышью.
 
-use super::{Occurrences, Position, View, point, position_of};
+use super::{Boxes, Occurrences, Position, View, boxes, point, position_of};
 use crate::craft::plugin::types::PluginError;
 use crate::host;
 use gost_core::positions::CAP;
@@ -14,6 +14,9 @@ const LEFT: char = '\u{E00C}';
 const RIGHT: char = '\u{E00D}';
 const BLANK: char = '\u{E00E}';
 const HEX: u32 = 0xE010;
+const DOT: char = '\u{E00F}';
+/// Имя значка с линиями от точек к полкам.
+const LINES: &str = "gostkit-line ";
 /// Кружки крепежа не дальше этого друг от друга это один столбик, мм листа.
 const NEAR: f64 = 16.0;
 /// Шаг столбика: строка шрифта при высоте 7, мм листа.
@@ -38,7 +41,27 @@ struct Stack {
     standard: bool,
     /// Конец линии на виде, мм по горизонтали от середины вида.
     tip: f64,
+    /// Точка внутри детали вместо стрелки на кромке.
+    dot: Option<Dot>,
     text: String,
+}
+
+/// Точка отдельным примечанием: её таскают мышью, как и полку.
+#[derive(Clone)]
+struct Dot {
+    note: Option<Value>,
+    at: [f64; 2],
+}
+
+/// Текст примечания-точки: знак и спрятанный компонент.
+fn dot_text(component: u64) -> String {
+    let mut text = DOT.to_string();
+    text.extend(
+        format!("{component:x}")
+            .chars()
+            .filter_map(|d| char::from_u32(HEX + d.to_digit(16)?)),
+    );
+    text
 }
 
 /// Текст примечания: по строке на номер, в строке полка, цифры и спрятанный компонент.
@@ -129,15 +152,61 @@ pub fn arrange(
         .into_iter()
         .flatten()
         .flat_map(|sheet| sheet["views"].as_array().into_iter().flatten());
+    // Где тела: нужно, только если есть новые кружки.
+    let mut measured = None;
     for view in views {
         let Some(shape) = View::read(&Value::Null, &view["id"])? else {
             continue;
         };
-        let mut stacks = notes(view, &shape, positions, done)?;
-        balloons(view, &shape, occurrences, positions, &mut stacks, done)?;
+        let mut dots = dots(view)?;
+        let mut stacks = notes(view, &shape, positions, &mut dots, done)?;
+        if measured.is_none() && view["balloons"].as_array().is_some_and(|b| !b.is_empty()) {
+            measured = Some(boxes()?);
+        }
+        let empty = Boxes::new();
+        let found = measured.as_ref().unwrap_or(&empty);
+        balloons(
+            view,
+            &shape,
+            occurrences,
+            positions,
+            found,
+            &mut stacks,
+            done,
+        )?;
         write(view, stacks, done)?;
+        // Точки без полки больше не нужны.
+        for (_, dot) in dots {
+            if let Some(id) = dot.note {
+                host::run("drawing.note.delete", json!({ "note": id }))?;
+            }
+        }
     }
     Ok(())
+}
+
+/// Примечания-точки вида по компонентам.
+fn dots(view: &Value) -> Result<BTreeMap<u64, Dot>, PluginError> {
+    let mut found = BTreeMap::new();
+    for id in view["notes"].as_array().into_iter().flatten() {
+        let note = host::run("drawing.note.inspect", json!({ "note": id }))?;
+        let text = note["text"].as_str().unwrap_or_default();
+        let Some(rest) = text.strip_prefix(DOT) else {
+            continue;
+        };
+        let component = rest.chars().fold(0u64, |all, c| {
+            all * 16 + u64::from(u32::from(c).saturating_sub(HEX))
+        });
+        let at = pair(&note["record"]["at"]).unwrap_or_default();
+        found.insert(
+            component,
+            Dot {
+                note: Some(id.clone()),
+                at,
+            },
+        );
+    }
+    Ok(found)
 }
 
 /// Уже оформленные выноски вида с номерами по нынешней спецификации.
@@ -145,6 +214,7 @@ fn notes(
     view: &Value,
     shape: &View,
     positions: &BTreeMap<u64, Position>,
+    dots: &mut BTreeMap<u64, Dot>,
     done: &mut Done,
 ) -> Result<Vec<Stack>, PluginError> {
     let mut stacks = Vec::new();
@@ -166,6 +236,20 @@ fn notes(
             continue;
         }
         let at = pair(&note["record"]["at"]).unwrap_or_default();
+        // Полка без своей линии держится за точку; стёртая точка встаёт рядом заново.
+        let dot = note["record"]["anchor"]["view"].is_string().then(|| {
+            items
+                .iter()
+                .find_map(|(_, c)| dots.remove(c))
+                .unwrap_or(Dot {
+                    note: None,
+                    at: [at[0] - 20.0, at[1] - 20.0],
+                })
+        });
+        let tip = match &dot {
+            Some(dot) => dot.at[0],
+            None => point(&note["point"]).map_or(at[0], |p| shape.project(p)[0]),
+        };
         stacks.push(Stack {
             note: Some(id.clone()),
             anchor: (Value::Null, [0.0; 3]),
@@ -174,7 +258,8 @@ fn notes(
                 .iter()
                 .all(|(_, c)| positions.get(c).is_some_and(|p| p.standard)),
             items,
-            tip: point(&note["point"]).map_or(at[0], |p| shape.project(p)[0]),
+            tip,
+            dot,
             text: old.to_string(),
         });
     }
@@ -187,6 +272,7 @@ fn balloons(
     shape: &View,
     occurrences: &Occurrences,
     positions: &BTreeMap<u64, Position>,
+    boxes: &Boxes,
     stacks: &mut Vec<Stack>,
     done: &mut Done,
 ) -> Result<(), PluginError> {
@@ -206,6 +292,12 @@ fn balloons(
             done.unnumbered += 1;
             continue;
         };
+        let dot = shape
+            .inside(&path, edge, occurrences, boxes)?
+            .map(|at| Dot { note: None, at });
+        let tip = dot
+            .as_ref()
+            .map_or_else(|| shape.project(edge)[0], |d| d.at[0]);
         found.push((
             id.clone(),
             Stack {
@@ -214,7 +306,8 @@ fn balloons(
                 at,
                 items: vec![(position.number, component)],
                 standard: position.standard,
-                tip: shape.project(edge)[0],
+                tip,
+                dot,
                 text: String::new(),
             },
         ));
@@ -239,6 +332,7 @@ fn balloons(
 }
 
 fn write(view: &Value, stacks: Vec<Stack>, done: &mut Done) -> Result<(), PluginError> {
+    let mut lines = Vec::new();
     for mut stack in stacks {
         stack.items.sort_unstable();
         done.count += stack.items.len();
@@ -249,7 +343,16 @@ fn write(view: &Value, stacks: Vec<Stack>, done: &mut Done) -> Result<(), Plugin
             continue;
         }
         // Черта общей выноски встаёт с той стороны, где конец линии.
-        let content = text(&stack.items, stack.tip < stack.at[0]);
+        let left = stack.tip < stack.at[0];
+        let content = text(&stack.items, left);
+        if let Some(dot) = &stack.dot {
+            lines.push(line(dot.at, shelf_end(&stack, left)));
+            if dot.note.is_none()
+                && let Some((_, component)) = stack.items.first()
+            {
+                add(view, dot.at, &dot_text(*component))?;
+            }
+        }
         match stack.note {
             Some(id) if content != stack.text => {
                 host::run(
@@ -258,6 +361,7 @@ fn write(view: &Value, stacks: Vec<Stack>, done: &mut Done) -> Result<(), Plugin
                 )?;
             }
             Some(_) => {}
+            None if stack.dot.is_some() => add(view, stack.at, &content)?,
             None => {
                 let (path, edge) = stack.anchor;
                 host::run(
@@ -277,5 +381,64 @@ fn write(view: &Value, stacks: Vec<Stack>, done: &mut Done) -> Result<(), Plugin
             }
         }
     }
-    Ok(())
+    draw_lines(view, lines)
+}
+
+/// Примечание без своей линии: стоит на виде, где его оставят.
+fn add(view: &Value, at: [f64; 2], content: &str) -> Result<(), PluginError> {
+    host::run(
+        "drawing.note.add",
+        json!({
+            "anchor": { "view": view["id"] },
+            "at": at,
+            "content": content,
+            "align": "centre",
+            "cap_mm": CAP,
+        }),
+    )
+    .map(|_| ())
+}
+
+/// Конец верхней полки со стороны точки.
+fn shelf_end(stack: &Stack, left: bool) -> [f64; 2] {
+    let digits = stack
+        .items
+        .iter()
+        .map(|(n, _)| n.to_string().len())
+        .max()
+        .unwrap_or(1);
+    // Ширины знаков из `fonts/shelf.py`: половина цифры по краям и выступ 290.
+    let half = (400.0 * (digits as f64 + 1.0) + 290.0) * CAP / 1400.0;
+    let side = if left { -half } else { half };
+    [stack.at[0] + side, stack.at[1]]
+}
+
+fn line(a: [f64; 2], b: [f64; 2]) -> Value {
+    json!({ "stroke": { "path": [{ "type": "line", "a": a, "b": b }], "line": "thin" } })
+}
+
+/// Линии вида заново: значок плагина мышью не таскают, он идёт за точкой и полкой по кнопке.
+fn draw_lines(view: &Value, lines: Vec<Value>) -> Result<(), PluginError> {
+    let name = format!("{LINES}{}", view["id"].as_str().unwrap_or_default());
+    let inspected = host::run("drawing.inspect", json!({}))?;
+    for symbol in inspected["symbols"].as_array().into_iter().flatten() {
+        if symbol["name"] == name.as_str() {
+            host::run(
+                "drawing.symbol.delete",
+                json!({ "symbol": symbol["id"], "placements": "delete" }),
+            )?;
+        }
+    }
+    if lines.is_empty() {
+        return Ok(());
+    }
+    let symbol = host::run(
+        "drawing.symbol.define",
+        json!({ "name": name, "pieces": lines }),
+    )?;
+    host::run(
+        "drawing.symbol.place",
+        json!({ "symbol": symbol["symbol"], "anchor": { "view": view["id"] }, "at": [0.0, 0.0] }),
+    )
+    .map(|_| ())
 }
