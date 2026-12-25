@@ -4,6 +4,14 @@
 //! заново, модель не меняется). Выноска это один значок SolidCraft на виде: точка, линия, полка и
 //! номер. В имени значка записано, на какие детали он показывает, по этому имени выноски потом
 //! переставляются и обновляются.
+//!
+//! Вторая дорога: человек ставит на чертеже штатную «Позиционную выноску» SolidCraft, а
+//! «Оформить позиции» заменяет кружок примечанием с выноской. Такое примечание SolidCraft даёт
+//! таскать мышью, значок плагина нет. Линия идёт от контура и кончается стрелкой
+//! (ГОСТ 2.316-2008, п. 4.7). Полку и черту общей выноски рисуют знаки шрифта GostKit
+//! (`fonts/shelf.py`); точку вместо стрелки у примечания задать нельзя.
+//!
+//! Кружки крепежа, поставленные рядом, сливаются в общую выноску столбиком (п. 7.3.5 ГОСТ Р 2.109).
 
 use super::FONT;
 use super::spec::{DRAWING as SPEC, is_assembly};
@@ -520,6 +528,8 @@ pub fn add() -> Result<Value, PluginError> {
     Ok(say(&message))
 }
 
+mod notes;
+
 /// Переставляет все выноски позиций по нынешней модели и спецификации.
 pub fn update() -> Result<Value, PluginError> {
     let list = host::run("drawing.list", json!({}))?;
@@ -529,19 +539,15 @@ pub fn update() -> Result<Value, PluginError> {
         .find(|d| d["open"] == true)
         .map(|d| d["id"].clone());
     let (mut count, mut lost) = (0usize, 0usize);
-    let mut data = None;
-    for drawing in &drawings {
+    let (occurrences, positions) = (occurrences()?, positions()?);
+    let mut notes = notes::Done::default();
+    for drawing in drawings.iter().filter(|d| d["name"] != SPEC) {
         super::mass::open(&drawing["id"])?;
+        notes::arrange(&occurrences, &positions, &mut notes)?;
         let found = marks()?;
         if found.is_empty() {
             continue;
         }
-        if data.is_none() {
-            data = Some((occurrences()?, positions()?));
-        }
-        let Some((occurrences, positions)) = &data else {
-            continue;
-        };
         let mut views: Vec<Value> = Vec::new();
         for (_, view, _) in &found {
             if !views.contains(view) {
@@ -559,7 +565,7 @@ pub fn update() -> Result<Value, PluginError> {
                 }
                 let mut kept: Vec<(u32, Part)> = Vec::new();
                 for part in parts {
-                    match position_of(&part.path, occurrences, positions) {
+                    match position_of(&part.path, &occurrences, &positions) {
                         Some(p) if view.draws(&part.path) => kept.push((p.number, part.clone())),
                         _ => lost += 1,
                     }
@@ -580,7 +586,20 @@ pub fn update() -> Result<Value, PluginError> {
         }
     }
     restore(before)?;
+    let count = count + notes.count;
+    let lost = lost + notes.lost;
     let mut message = format!("Позиций на чертеже: {count}.");
+    if count == 0 {
+        message = "Позиций нет. Поставьте на чертеже «Позиционную выноску» («Детали и таблицы») и \
+                   нажмите ещё раз."
+            .to_string();
+    }
+    if notes.unnumbered > 0 {
+        message += &format!(
+            " Кружков без номера в спецификации: {}, они оставлены.",
+            notes.unnumbered
+        );
+    }
     if lost > 0 {
         message += &format!(" Убрано выносок к удалённым или скрытым деталям: {lost}.");
     }
