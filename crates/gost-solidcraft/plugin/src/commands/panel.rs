@@ -1,6 +1,6 @@
 //! Кнопки панели «ГОСТ»: «Оформить по ГОСТ» и открытие окон.
 
-use super::{format, holes, mass, position, roughness, spec, title};
+use super::{diameter, format, holes, mass, position, roughness, spec, title};
 use crate::craft::plugin::forms;
 use crate::craft::plugin::types::PluginError;
 use crate::craft::plugin::ui;
@@ -39,9 +39,13 @@ pub fn apply() -> Result<Value, PluginError> {
     host::quiet(accept_all)?;
     let holes = host::quiet(holes::update)?;
     host::quiet(position::update)?;
+    let diameters = diameters()?;
     let mut message = format!("Оформлено по ГОСТ, листов: {}.", framed["sheets"]);
     if !taken.is_empty() {
         message += &format!(" Перенесено с листа в модель: {}.", taken.join(", "));
+    }
+    if diameters > 0 {
+        message += &format!(" Диаметры переделаны по ГОСТ: {diameters}.");
     }
     // Из сообщений шагов остаётся только то, что человеку надо поправить самому.
     for (step, signs) in [
@@ -56,6 +60,26 @@ pub fn apply() -> Result<Value, PluginError> {
     }
     host::say(&message);
     Ok(json!({ "sheets": framed["sheets"], "message": message }))
+}
+
+/// Размеры диаметров на всех чертежах модели, с возвратом к открытому.
+fn diameters() -> Result<usize, PluginError> {
+    let list = host::run("drawing.list", json!({}))?;
+    let drawings = list["drawings"].as_array().cloned().unwrap_or_default();
+    let before = drawings.iter().find(|d| d["open"] == true);
+    let mut done = 0;
+    for drawing in &drawings {
+        mass::open(&drawing["id"])?;
+        done += diameter::convert_all(&[])?.0;
+    }
+    match before {
+        Some(drawing) => mass::open(&drawing["id"])?,
+        None if !drawings.is_empty() => {
+            host::run("drawing.close", json!({}))?;
+        }
+        None => {}
+    }
+    Ok(done)
 }
 
 /// «Забрать с листа» по всем чертежам модели, с возвратом к открытому. Возвращает названия

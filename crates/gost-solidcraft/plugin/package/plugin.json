@@ -31,6 +31,9 @@
       "selection.get",
       "drawing.dimension.inspect",
       "drawing.dimension.edit",
+      "drawing.dimension.add",
+      "model.edges",
+      "selection.delete",
       "inspect.holes",
       "component.properties",
       "component.list",
@@ -994,6 +997,30 @@
         ]
       },
       {
+        "name": "diameter",
+        "title": "Диаметры по ГОСТ",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "x-solidcraft-dialog": false,
+          "properties": {},
+          "title": "Диаметры по ГОСТ"
+        },
+        "model_group": false,
+        "slots": [
+          {
+            "kind": "ribbon",
+            "name": "Model",
+            "label": "Диаметры по ГОСТ"
+          },
+          {
+            "kind": "menu",
+            "name": "File",
+            "label": "Диаметры по ГОСТ"
+          }
+        ]
+      },
+      {
         "name": "show-panel",
         "title": "Показать панель",
         "effect": "edit",
@@ -1021,6 +1048,7 @@
           "title-block",
           "requirements",
           "reference-size",
+          "diameter",
           "roughness-common",
           "open-roughness",
           "hole-label",
@@ -1157,7 +1185,8 @@
                     12,
                     13,
                     14,
-                    22
+                    22,
+                    23
                   ]
                 }
               },
@@ -1245,6 +1274,15 @@
                     "label": "Звёздочка у размера",
                     "icon": null,
                     "entry": "reference-size"
+                  }
+                }
+              },
+              {
+                "widget": {
+                  "button": {
+                    "label": "Диаметры по ГОСТ",
+                    "icon": null,
+                    "entry": "diameter"
                   }
                 }
               }
