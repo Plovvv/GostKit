@@ -3,6 +3,7 @@
   "name": "GostKit",
   "version": "0.1.0",
   "description": "Оформление по ГОСТ (ЕСКД).",
+  "updates": {"github": "Plovvv/GostKit"},
   "capabilities": ["commands@0.2", "dialog@0.1"],
   "runtime": {
     "module": "gostkit.wasm",

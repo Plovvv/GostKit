@@ -6,6 +6,8 @@
 //! Рядом с программой лежат `gostkit.zip`, `templates/` и `fonts/`.
 //! `--root ПАПКА` ставит в пробную папку вместо настоящих настроек и не трогает реестр.
 
+mod hidden;
+mod running;
 mod settings;
 
 use std::env;
@@ -16,6 +18,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use hidden::hidden;
 use serde_json::{Value, json};
 
 const FONT_FILE: &str = "GostKitTypeA75-Regular.ttf";
@@ -63,6 +66,8 @@ const CHOICES: [Choice; 4] = [
 ];
 
 const UI_FONT: &str = "ui_font";
+const UPDATER: &str = "gostkit-update.exe";
+const TASK: &str = "GostKit update check";
 
 /// Можно ли заменить значение: встроенный шаблон или угол, пустой шрифт интерфейса. Свой
 /// файл шаблона и свой шрифт не заменяются.
@@ -244,18 +249,8 @@ fn require_closed(places: &Places) -> Outcome {
     if places.trial {
         return Ok(());
     }
-    // Окно пишет настройки при выходе. Копии без окна (`mcp`, `--cli`) их не трогают.
-    let list = Command::new("powershell")
-        .args(["-NoProfile", "-Command"])
-        .arg("Get-CimInstance Win32_Process -Filter \"Name='solidcraft.exe'\" | ForEach-Object CommandLine")
-        .output()?;
-    if !list.status.success() {
-        return Err("не удалось проверить, закрыт ли SolidCraft".into());
-    }
-    if String::from_utf8_lossy(&list.stdout)
-        .lines()
-        .any(|line| !line.trim().is_empty() && !line.contains("--cli"))
-    {
+    let open = running::solidcraft().ok_or("не удалось проверить, закрыт ли SolidCraft")?;
+    if open {
         return Err("SolidCraft открыт. Закройте его и запустите установку ещё раз".into());
     }
     Ok(())
@@ -322,6 +317,41 @@ fn backup(file: &Path) -> Outcome<PathBuf> {
     Ok(copy)
 }
 
+/// Кладёт программу в папку GostKit. Работающую Windows перезаписать не даёт, но даёт
+/// переименовать: при обновлении прежняя остаётся рядом до следующего раза.
+fn put_program(from: &Path, to: &Path) -> Outcome {
+    if from == to {
+        return Ok(());
+    }
+    if to.is_file() {
+        let old = to.with_extension("old");
+        let _ = fs::remove_file(&old);
+        fs::rename(to, old)?;
+    }
+    fs::copy(from, to)?;
+    Ok(())
+}
+
+/// Задача планировщика для текущего пользователя, без прав администратора.
+fn schedule_updates(places: &Places, add: bool) -> Outcome {
+    if places.trial {
+        return Ok(());
+    }
+    let mut tasks = Command::new("schtasks");
+    if add {
+        let program = places.home().join(UPDATER);
+        tasks
+            .args(["/create", "/f", "/sc", "hourly", "/tn", TASK, "/tr"])
+            .arg(format!("\"{}\"", program.display()));
+    } else {
+        tasks.args(["/delete", "/f", "/tn", TASK]);
+    }
+    if !hidden(&mut tasks).output()?.status.success() && add {
+        println!("Проверку обновлений включить не удалось, остальное поставлено.");
+    }
+    Ok(())
+}
+
 fn template_path(places: &Places, file: &str) -> String {
     places
         .home()
@@ -354,6 +384,8 @@ fn install(options: &Options, places: &Places, cli: &Path) -> Outcome {
     println!("     В поле «Шрифт интерфейса» появится IBMPlexSans.ttf: вид программы не меняется,");
     println!("     но без этого SolidCraft заменяет шрифт ГОСТ на чертеже своим.");
     println!("     Перед этим копия настроек. Свой шаблон и свой шрифт не заменяются.");
+    println!("  5. Раз в сутки проверка новой версии на GitHub (задача планировщика Windows).");
+    println!("     Без вашего согласия ничего не скачивается.");
     if !agreed(options)? {
         println!("Ничего не изменено.");
         return Ok(());
@@ -364,16 +396,32 @@ fn install(options: &Options, places: &Places, cli: &Path) -> Outcome {
     fs::create_dir_all(&templates)?;
     for entry in fs::read_dir(places.source.join("templates"))? {
         let entry = entry?;
-        fs::copy(entry.path(), templates.join(entry.file_name()))?;
+        let target = templates.join(entry.file_name());
+        // Шаблон могли поправить под себя: прежний остаётся рядом.
+        if target.is_file() && fs::read(&target)? != fs::read(entry.path())? {
+            backup(&target)?;
+        }
+        fs::copy(entry.path(), target)?;
     }
     fs::copy(
         places.source.join("fonts/OFL.txt"),
         places.home().join("OFL.txt"),
     )?;
-    let own = places.home().join("gostkit-setup.exe");
-    let current = env::current_exe()?;
-    if current != own {
-        fs::copy(current, own)?;
+    put_program(
+        &env::current_exe()?,
+        &places.home().join("gostkit-setup.exe"),
+    )?;
+    let updater = places.source.join(UPDATER);
+    if updater.is_file() {
+        put_program(&updater, &places.home().join(UPDATER))?;
+        schedule_updates(places, true)?;
+    }
+    // Обновлению нужно знать, где SolidCraft, если его указали вручную.
+    if let Some(folder) = cli.parent() {
+        fs::write(
+            places.home().join("solidcraft.txt"),
+            folder.display().to_string(),
+        )?;
     }
 
     let target = places.font();
@@ -486,6 +534,7 @@ fn uninstall(options: &Options, places: &Places, cli: &Path) -> Outcome {
         solidcraft(places, cli, "plugin.remove", json!({"id": "gostkit"}))?;
     }
     register_font(places, false)?;
+    schedule_updates(places, false)?;
     if places.font().is_file() && fs::remove_file(places.font()).is_err() {
         println!(
             "Шрифт занят другой программой, удалите позже: {}",
@@ -504,7 +553,20 @@ fn remove_home(places: &Places) -> Outcome {
     if templates.is_dir() {
         fs::remove_dir_all(templates)?;
     }
-    for name in ["OFL.txt", "install.json", "command.json"] {
+    let update = home.join("update");
+    if update.is_dir() {
+        fs::remove_dir_all(update)?;
+    }
+    for name in [
+        "OFL.txt",
+        "install.json",
+        "command.json",
+        "solidcraft.txt",
+        "update-check.txt",
+        "gostkit-setup.old",
+        "gostkit-update.old",
+        UPDATER,
+    ] {
         let file = home.join(name);
         if file.is_file() {
             fs::remove_file(file)?;

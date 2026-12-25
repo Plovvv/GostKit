@@ -88,6 +88,10 @@ fn setup(root: &Path, dist: &Path) -> Result<(), Box<dyn Error>> {
         target.join("release/gostkit-setup.exe"),
         out.join("gostkit-setup.exe"),
     )?;
+    fs::copy(
+        target.join("release/gostkit-update.exe"),
+        out.join("gostkit-update.exe"),
+    )?;
     fs::copy(dist.join("gostkit.zip"), out.join("gostkit.zip"))?;
     for name in ["GostKitTypeA75-Regular.ttf", "OFL.txt"] {
         fs::copy(repo.join("fonts").join(name), out.join("fonts").join(name))?;
@@ -96,6 +100,28 @@ fn setup(root: &Path, dist: &Path) -> Result<(), Box<dyn Error>> {
         let entry = entry?;
         if entry.file_name().to_string_lossy().starts_with("gost-") {
             fs::copy(entry.path(), out.join("templates").join(entry.file_name()))?;
+        }
+    }
+    // Этот архив скачивает обновление, файлы лежат в нём без общей папки.
+    let mut archive = zip::ZipWriter::new(fs::File::create(dist.join("GostKit-setup.zip"))?);
+    add(&mut archive, &out, "")?;
+    archive.finish()?;
+    Ok(())
+}
+
+fn add(
+    archive: &mut zip::ZipWriter<fs::File>,
+    folder: &Path,
+    prefix: &str,
+) -> Result<(), Box<dyn Error>> {
+    for entry in fs::read_dir(folder)? {
+        let entry = entry?;
+        let name = format!("{prefix}{}", entry.file_name().to_string_lossy());
+        if entry.path().is_dir() {
+            add(archive, &entry.path(), &format!("{name}/"))?;
+        } else {
+            archive.start_file(name, SimpleFileOptions::default())?;
+            archive.write_all(&fs::read(entry.path())?)?;
         }
     }
     Ok(())

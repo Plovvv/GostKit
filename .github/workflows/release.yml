@@ -1,0 +1,27 @@
+name: Выпуск
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  draft:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup show
+      - name: Метка совпадает с версией
+        run: grep -q "\"version\": \"${GITHUB_REF_NAME#v}\"" crates/gost-solidcraft/plugin/package/plugin.json
+      - run: cargo test
+      - run: cargo run -p pack
+        working-directory: crates/gost-solidcraft/plugin
+      - name: Черновик выпуска
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          dist=crates/gost-solidcraft/plugin/target/dist
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "GostKit ${GITHUB_REF_NAME#v}" \
+            --generate-notes "$dist/gostkit.zip" "$dist/GostKit-setup.zip"
