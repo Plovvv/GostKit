@@ -112,6 +112,26 @@
       },
       "slots": [{"kind": "ribbon", "name": "Model", "label": "Обновить подписи"}]
     }, {
+      "name": "roughness",
+      "title": "Шероховатость",
+      "effect": "edit",
+      "input_schema": {
+        "type": "object",
+        "title": "Шероховатость",
+        "x-solidcraft-field-order": "declared",
+        "x-solidcraft-submit-label": "Поставить",
+        "x-solidcraft-preview": false,
+        "properties": {
+        "place": {"type": "string", "title": "Куда", "default": "surface", "oneOf": [{"const": "surface", "title": "На поверхность"}, {"const": "common", "title": "Общий знак в углу листа"}]},
+        "value": {"type": "string", "title": "Значение", "default": "Ra 3,2"},
+        "sign": {"type": "string", "title": "Знак", "default": "any", "oneOf": [{"const": "any", "title": "Обработка любая"}, {"const": "removal", "title": "Удаление слоя"}, {"const": "no_removal", "title": "Без удаления слоя"}]},
+        "rest": {"type": "boolean", "title": "Добавить (√): остальные поверхности", "default": false},
+        "process": {"type": "string", "title": "Способ обработки", "default": ""},
+        "turn": {"type": "number", "title": "Поворот без выбранной грани, °", "default": 0}
+        }
+      },
+      "slots": [{"kind": "ribbon", "name": "Model", "label": "Шероховатость"}, {"kind": "menu", "name": "File", "label": "Шероховатость"}]
+    }, {
       "name": "about",
       "effect": "edit",
       "input_schema": {
@@ -122,7 +142,7 @@
       },
       "slots": [{"kind": "ribbon", "name": "Model", "label": "О GostKit"}]
     }],
-    "ribbon_groups": [{"label": "ГОСТ", "entries": ["title-block", "requirements", "mass", "mass-check", "hole-label", "hole-label-update", "about"]}],
+    "ribbon_groups": [{"label": "ГОСТ", "entries": ["title-block", "requirements", "mass", "mass-check", "hole-label", "hole-label-update", "roughness", "about"]}],
     "limits": {"fuel": 1000000000, "memory_mib": 32, "deadline_ms": 5000}
   }
 }

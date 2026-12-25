@@ -8,5 +8,6 @@ pub mod hole_label;
 pub mod mass;
 pub mod profiles;
 pub mod requirements;
+pub mod roughness;
 pub mod spec;
 pub mod title_block;
