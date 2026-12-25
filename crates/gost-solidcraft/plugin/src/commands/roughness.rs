@@ -37,7 +37,11 @@ fn read(params: &Value) -> Roughness {
             Some("no_removal") => Sign::NoRemoval,
             _ => Sign::Any,
         },
-        value: text("value"),
+        // «Своё значение…» в списке: берётся то, что набрано в поле под ним.
+        value: match text("value").as_str() {
+            "own" => text("custom"),
+            _ => text("value"),
+        },
         process: text("process"),
         rest: params["place"] == "common" && params["rest"] == true,
     }
