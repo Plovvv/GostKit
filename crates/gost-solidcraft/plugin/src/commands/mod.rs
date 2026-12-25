@@ -24,6 +24,7 @@ pub fn run(entry: &str, params: &Value) -> Result<Value, PluginError> {
     match entry {
         "about" => Ok(about::run()),
         "title-block" => title::run(params),
+        "title-accept" => title::accept(),
         "requirements" => requirements::run(params),
         "mass" => mass::run(true),
         "mass-check" => mass::run(false),
