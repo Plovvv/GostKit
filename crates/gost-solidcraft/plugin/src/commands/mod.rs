@@ -4,6 +4,7 @@ mod about;
 mod holes;
 mod mass;
 mod requirements;
+mod spec;
 mod title;
 
 use crate::craft::plugin::types::PluginError;
@@ -16,6 +17,7 @@ const FONT: &str = "GostKit Type A 75";
 pub fn fields(entry: &str, values: &Value) -> Result<Value, PluginError> {
     match entry {
         "requirements" => requirements::fields(values),
+        "spec-section" => spec::fields(values),
         _ => title::fields(values),
     }
 }
@@ -25,6 +27,8 @@ pub fn run(entry: &str, params: &Value) -> Result<Value, PluginError> {
         "about" => Ok(about::run()),
         "title-block" => title::run(params),
         "requirements" => requirements::run(params),
+        "spec" => spec::run(params),
+        "spec-section" => spec::set(params),
         "mass" => mass::run(true),
         "mass-check" => mass::run(false),
         "hole-label" => holes::add(),
