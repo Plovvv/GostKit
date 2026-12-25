@@ -2,7 +2,8 @@
 
 use crate::craft::plugin::commands;
 use crate::craft::plugin::log::{self, Level};
-use crate::craft::plugin::types::{FieldFailure, PluginError};
+use crate::craft::plugin::types::{FieldFailure, PluginError, Value as PanelValue};
+use crate::craft::plugin::ui::{self, Datum};
 use serde_json::Value;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -11,7 +12,37 @@ use std::sync::atomic::{AtomicBool, Ordering};
 pub fn say(text: &str) {
     if !MUTED.load(Ordering::Relaxed) {
         log::log(Level::Warn, text);
+        show(text);
     }
+}
+
+/// Длина строки сообщения в панели: строки списка не переносятся сами.
+const WIDTH: usize = 36;
+
+/// Повторяет сообщение в панели «ГОСТ»: при нажатии кнопки в панели SolidCraft всплывающее окно
+/// не показывает, только кладёт текст в список сообщений.
+fn show(text: &str) {
+    let mut lines: Vec<String> = Vec::new();
+    for word in text.split_whitespace() {
+        match lines.last_mut() {
+            Some(line) if line.chars().count() + word.chars().count() < WIDTH => {
+                line.push(' ');
+                line.push_str(word);
+            }
+            _ => lines.push(word.to_string()),
+        }
+    }
+    let updates: Vec<Datum> = lines
+        .into_iter()
+        .enumerate()
+        .map(|(i, line)| Datum {
+            path: format!("/message/{i}/name"),
+            value: PanelValue::Text(line),
+        })
+        .collect();
+    // Панели может не быть (запуск без окна): тогда остаётся только сообщение SolidCraft.
+    let _ = ui::clear_data("gost");
+    let _ = ui::set_data("gost", &updates);
 }
 
 static MUTED: AtomicBool = AtomicBool::new(false);

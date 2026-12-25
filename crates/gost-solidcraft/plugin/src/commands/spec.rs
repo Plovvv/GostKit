@@ -14,7 +14,7 @@ use serde_json::{Map, Value, json};
 use crate::craft::plugin::types::PluginError;
 use crate::host::{self, invalid, run as host_run};
 
-const DRAWING: &str = "Спецификация";
+pub const DRAWING: &str = "Спецификация";
 /// Значки спецификации и рамки: всё, что начинается так, при обновлении чертится заново.
 const OURS: &str = "gost_";
 /// Больше стольких текстов в одном значке SolidCraft не принимает.

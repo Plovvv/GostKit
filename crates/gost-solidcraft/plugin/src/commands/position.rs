@@ -6,7 +6,7 @@
 //! переставляются и обновляются.
 
 use super::FONT;
-use super::spec::{NOT_ASSEMBLY, is_assembly};
+use super::spec::{DRAWING as SPEC, NOT_ASSEMBLY, is_assembly};
 use crate::craft::plugin::types::PluginError;
 use crate::host;
 use gost_core::positions::{self as rules, CAP, Mark, SHELF, STEP};
@@ -76,25 +76,30 @@ fn positions() -> Result<BTreeMap<u64, Position>, PluginError> {
     Ok(found)
 }
 
-/// Какому определению принадлежит вхождение первого уровня.
-fn occurrences() -> Result<BTreeMap<u64, u64>, PluginError> {
+/// Вхождения модели по номеру: определение и имя.
+type Occurrences = BTreeMap<u64, (u64, String)>;
+
+fn occurrences() -> Result<Occurrences, PluginError> {
     let list = host::run("component.list", json!({}))?;
     Ok(list["components"]
         .as_array()
         .into_iter()
         .flatten()
         .flat_map(|c| c["children"].as_array().into_iter().flatten())
-        .filter_map(|o| Some((o["id"].as_u64()?, o["component"].as_u64()?)))
+        .filter_map(|o| {
+            let name = o["name"].as_str().unwrap_or_default().to_string();
+            Some((o["id"].as_u64()?, (o["component"].as_u64()?, name)))
+        })
         .collect())
 }
 
 fn position_of(
     path: &Value,
-    occurrences: &BTreeMap<u64, u64>,
+    occurrences: &Occurrences,
     positions: &BTreeMap<u64, Position>,
 ) -> Option<Position> {
     let top = path[0].as_u64()?;
-    positions.get(occurrences.get(&top)?).copied()
+    positions.get(&occurrences.get(&top)?.0).copied()
 }
 
 /// Вид чертежа, на который ставятся выноски.
@@ -163,6 +168,70 @@ impl View {
             .iter()
             .any(|b| b["path"] == *path && b["drawn"] != false)
     }
+
+    /// Закрыта ли точка телами, стоящими между ней и зрителем. Проверяются точки на луче к
+    /// зрителю с шагом 1 мм (на больших сборках шаг крупнее и тонкую деталь можно проскочить).
+    fn hidden(&self, p: Point, occurrences: &Occurrences) -> Result<bool, PluginError> {
+        let reach = (self.half[0].max(self.half[1]) * 2.0 / self.scale).max(1.0);
+        let step = (reach / 250.0).max(1.0);
+        let ray: Vec<Point> = (0..250)
+            .map(|i| {
+                let t = 0.05 + f64::from(i) * step;
+                [
+                    p[0] - self.towards[0] * t,
+                    p[1] - self.towards[1] * t,
+                    p[2] - self.towards[2] * t,
+                ]
+            })
+            .collect();
+        for body in self.bodies.iter().filter(|b| b["drawn"] != false) {
+            let Some(name) = self.world_name(body, occurrences) else {
+                continue;
+            };
+            // Тело, которое SolidCraft не назвал так же, не проверяется: не мешаем ставить номер.
+            let Ok(reply) = host::run(
+                "inspect.classify_points",
+                json!({ "body": name, "points": ray }),
+            ) else {
+                continue;
+            };
+            let inside = reply["results"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .any(|r| r["class"] == "inside");
+            if inside {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+
+    /// Имя тела в сборке: у первого вхождения как у детали, у остальных с именами вхождений.
+    fn world_name(&self, body: &Value, occurrences: &Occurrences) -> Option<String> {
+        let source = body["body"].as_str()?;
+        let first = self.bodies.iter().find(|b| b["body"] == body["body"])?;
+        if first["path"] == body["path"] {
+            return Some(source.to_string());
+        }
+        let names: Vec<&str> = body["path"]
+            .as_array()?
+            .iter()
+            .filter_map(|id| Some(occurrences.get(&id.as_u64()?)?.1.as_str()))
+            .collect();
+        Some(format!("{source} ({})", names.join("/")))
+    }
+}
+
+/// Вид для выноски или почему его нет.
+enum Chosen {
+    View(Box<View>),
+    /// Деталь нарисована, но закрыта другими.
+    Hidden,
+    /// Детали нет ни на одном виде.
+    Absent,
+    /// Видов нет совсем.
+    NoViews,
 }
 
 /// «1:2» это 0,5.
@@ -172,31 +241,39 @@ fn scale(text: &str) -> Option<f64> {
     (ratio.is_finite() && ratio > 0.0).then_some(ratio)
 }
 
-/// Вид, где деталь есть и грань смотрит на нас. Открытый чертёж важнее. Оставляет открытым чертёж
-/// найденного вида.
+/// Вид, где выбранную точку видно. Открытый чертёж важнее, из видов тот, на который грань смотрит.
+/// Оставляет открытым чертёж найденного вида.
 fn choose(
     drawings: &[Value],
-    path: &Value,
+    part: &Part,
     normal: Option<Point>,
-) -> Result<Option<View>, PluginError> {
-    let mut ordered: Vec<&Value> = drawings.iter().collect();
+    occurrences: &Occurrences,
+) -> Result<Chosen, PluginError> {
+    let mut ordered: Vec<&Value> = drawings.iter().filter(|d| d["name"] != SPEC).collect();
     ordered.sort_by_key(|d| d["open"] != true);
+    let (mut views, mut drawn) = (false, false);
     let mut best: Option<(f64, View)> = None;
     for drawing in ordered {
         super::mass::open(&drawing["id"])?;
         let inspected = host::run("drawing.inspect", json!({}))?;
         for sheet in inspected["sheets"].as_array().into_iter().flatten() {
             for view in sheet["views"].as_array().into_iter().flatten() {
+                views = true;
                 if view["kind"] == "section" {
                     continue;
                 }
                 let Some(view) = View::read(&drawing["id"], &view["id"])? else {
                     continue;
                 };
-                if !view.draws(path) {
+                if !view.draws(&part.path) {
                     continue;
                 }
+                drawn = true;
                 let facing = normal.map_or(0.0, |n| -dot(n, view.towards));
+                // Грань смотрит от нас: на этом виде её не видно.
+                if facing < -0.1 || view.hidden(part.point, occurrences)? {
+                    continue;
+                }
                 if best
                     .as_ref()
                     .is_none_or(|(score, _)| facing > *score + 1e-6)
@@ -210,10 +287,15 @@ fn choose(
             break;
         }
     }
-    if let Some((_, view)) = &best {
-        super::mass::open(&view.drawing)?;
-    }
-    Ok(best.map(|(_, view)| view))
+    Ok(match best {
+        Some((_, view)) => {
+            super::mass::open(&view.drawing)?;
+            Chosen::View(Box::new(view))
+        }
+        None if drawn => Chosen::Hidden,
+        None if views => Chosen::Absent,
+        None => Chosen::NoViews,
+    })
 }
 
 /// Выноски открытого чертежа: значок, вид и детали.
@@ -365,11 +447,24 @@ pub fn add() -> Result<Value, PluginError> {
         .iter()
         .find(|d| d["open"] == true)
         .map(|d| d["id"].clone());
-    let Some(view) = choose(&drawings, &first.path, normal)? else {
-        restore(before)?;
-        return Ok(say(
-            "Нет чертежа с видом этой сборки. Создайте сборочный чертёж и добавьте вид.",
-        ));
+    let refusal = match choose(&drawings, &first, normal, &occurrences)? {
+        Chosen::View(view) => Ok(view),
+        Chosen::Hidden => Err(
+            "Эту грань на чертеже не видно. Щёлкните по грани, которую видно на виде, или добавьте \
+             вид, где деталь не закрыта.",
+        ),
+        Chosen::Absent => Err("Этой детали нет ни на одном виде чертежа: добавьте вид с ней."),
+        Chosen::NoViews => Err(
+            "Нет сборочного чертежа с видом. Создайте его (Файл, «Новый чертёж»), поставьте вид \
+             сборки и нажмите ещё раз.",
+        ),
+    };
+    let view = match refusal {
+        Ok(view) => view,
+        Err(message) => {
+            restore(before)?;
+            return Ok(say(message));
+        }
     };
     if host::run("drawing.inspect", json!({}))?["font"] == "" {
         host::run("drawing.set", json!({ "font": FONT }))?;
@@ -412,6 +507,10 @@ pub fn add() -> Result<Value, PluginError> {
         .collect::<Vec<_>>()
         .join(", ");
     let mut message = format!("Позиция поставлена: {listed}.");
+    if drawings.iter().all(|d| d["name"] != SPEC) {
+        message += " Спецификации ещё нет: номер взят по составу сборки, сделайте её кнопкой \
+                    «Спецификация».";
+    }
     if unnumbered > 0 {
         message += &format!(" Без номера деталей: {unnumbered}, задайте им раздел.");
     }

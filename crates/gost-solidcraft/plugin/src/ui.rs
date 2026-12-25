@@ -4,7 +4,7 @@
 use crate::Plugin;
 use crate::craft::plugin::types::PluginError;
 use crate::craft::plugin::ui::{
-    ButtonSpec, Declarations, DesignKind, DockZone, Layout, Node, PanelSpec, RibbonGroup,
+    ButtonSpec, Declarations, DesignKind, DockZone, Layout, ListSpec, Node, PanelSpec, RibbonGroup,
     RibbonTab, UiEvent, Widget, WorkspaceSpec,
 };
 use crate::exports::craft::plugin::ui_provider::Guest;
@@ -41,6 +41,11 @@ fn widget(value: &Value) -> Widget {
             label: text(&button["label"]),
             icon: None,
             entry: text(&button["entry"]),
+        })
+    } else if let Some(list_) = value.get("item-list") {
+        Widget::ItemList(ListSpec {
+            bind: text(&list_["bind"]),
+            on_select: None,
         })
     } else if let Some(group) = value.get("group") {
         Widget::Group(list(group).map(index).collect())

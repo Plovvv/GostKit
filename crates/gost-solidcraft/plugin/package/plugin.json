@@ -32,6 +32,7 @@
       "inspect.holes",
       "component.properties",
       "component.list",
+      "inspect.classify_points",
       "inspect.measure",
       "component.metadata",
       "component.metadata.set",
@@ -864,6 +865,8 @@
           "roughness-common",
           "open-roughness",
           "hole-label",
+          "position",
+          "position-update",
           "open-spec"
         ]
       }
@@ -890,6 +893,7 @@
               {
                 "widget": {
                   "group": [
+                    23,
                     7,
                     12,
                     17
@@ -988,7 +992,8 @@
                     10,
                     11,
                     20,
-                    21
+                    21,
+                    22
                   ]
                 }
               },
@@ -1056,6 +1061,23 @@
               {
                 "widget": {
                   "text": "Сборочный чертёж: щёлкните в модели по грани детали."
+                }
+              },
+              {
+                "widget": {
+                  "button": {
+                    "label": "Обновить позиции",
+                    "icon": null,
+                    "entry": "position-update"
+                  }
+                }
+              },
+              {
+                "widget": {
+                  "item-list": {
+                    "bind": "/message",
+                    "on_select": null
+                  }
                 }
               }
             ]
