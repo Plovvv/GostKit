@@ -1011,6 +1011,18 @@
             "label": "Показать панель"
           }
         ]
+      },
+      {
+        "name": "tt-pick",
+        "title": "Типовой пункт",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "title": "Типовой пункт",
+          "x-solidcraft-dialog": false,
+          "properties": {}
+        },
+        "model_group": false
       }
     ],
     "ribbon_groups": [
@@ -1245,6 +1257,29 @@
                     "label": "Звёздочка у размера",
                     "icon": null,
                     "entry": "reference-size"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "tt",
+          "title": "Типовой текст",
+          "zones": [
+            "bottom",
+            "right",
+            "left"
+          ],
+          "default_height": 240,
+          "layout": {
+            "root": 0,
+            "nodes": [
+              {
+                "widget": {
+                  "item-list": {
+                    "bind": "/phrases",
+                    "on_select": "tt-pick"
                   }
                 }
               }

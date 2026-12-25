@@ -16,6 +16,10 @@ pub fn say(text: &str) {
     }
 }
 
+pub fn note(text: &str) {
+    log::log(Level::Warn, text);
+}
+
 /// Длина строки сообщения в панели: строки списка не переносятся сами.
 const WIDTH: usize = 28;
 

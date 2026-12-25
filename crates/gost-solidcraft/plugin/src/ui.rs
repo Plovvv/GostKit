@@ -58,7 +58,7 @@ fn widget(value: &Value) -> Widget {
     } else if let Some(list_) = value.get("item-list") {
         Widget::ItemList(ListSpec {
             bind: text(&list_["bind"]),
-            on_select: None,
+            on_select: list_["on_select"].as_str().map(str::to_string),
         })
     } else if let Some(group) = value.get("group") {
         Widget::Group(list(group).map(index).collect())
@@ -128,7 +128,14 @@ impl Guest for Plugin {
     }
 
     // Нажатие кнопки и так запускает команду, здесь делать нечего.
-    fn on_event(_event: UiEvent) -> Result<(), PluginError> {
+    fn on_event(event: UiEvent) -> Result<(), PluginError> {
+        crate::host::note(&format!(
+            "event {} {} {:?}",
+            event.panel, event.path, event.row
+        ));
+        if event.panel == "tt" {
+            crate::commands::pick(&event.path, event.row.as_deref())?;
+        }
         Ok(())
     }
 

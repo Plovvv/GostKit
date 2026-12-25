@@ -9,6 +9,8 @@
 use super::phrases;
 use super::reference;
 use super::title::{self, Model, Part};
+use crate::craft::plugin::types::Value as PanelValue;
+use crate::craft::plugin::ui::{self, Datum};
 use crate::craft::plugin::types::PluginError;
 use crate::craft::plugin::user_storage;
 use crate::host;
@@ -408,4 +410,59 @@ pub fn run(params: &Value) -> Result<Value, PluginError> {
     }
     host::say(&message);
     Ok(json!({ "sheets": placed.sheets, "items": items.len(), "message": message }))
+}
+
+/// Строки списка «Типовой текст»: готовые пункты, числа в них правят уже на чертеже.
+fn rows() -> Result<Vec<String>, PluginError> {
+    let ready = [
+        ("deviations", "14", ""),
+        ("deviations", "12", ""),
+        ("deviations", "m", ""),
+        ("form", "mK", ""),
+        ("radius", "", "5"),
+        ("hardness", "", "40...45 HRC"),
+        ("coating", "", "Ц9.хр"),
+    ];
+    let mut rows: Vec<String> = ready
+        .iter()
+        .filter_map(|(kind, variant, value)| tt::item(kind, variant, value, 2))
+        .collect();
+    rows.extend(phrases::load()?.list());
+    rows.insert(0, "Свой текст.".to_string());
+    Ok(rows)
+}
+
+/// Открывает список внизу окна.
+pub fn show_list() -> Result<Value, PluginError> {
+    let updates: Vec<Datum> = rows()?
+        .into_iter()
+        .enumerate()
+        .map(|(i, row)| Datum {
+            path: format!("/phrases/{i}/name"),
+            value: PanelValue::Text(row.replace('\u{a0}', " ")),
+        })
+        .collect();
+    ui::clear_data("tt")?;
+    ui::set_data("tt", &updates)?;
+    ui::show_panel("tt", true)?;
+    Ok(json!({}))
+}
+
+/// Щелчок по строке списка: пункт сразу встаёт в требования.
+pub fn pick(path: &str, row: Option<&str>) -> Result<(), PluginError> {
+    let rows = rows()?;
+    let found = row
+        .into_iter()
+        .chain(path.split('/'))
+        .find_map(|part| part.parse::<usize>().ok())
+        .and_then(|i| rows.get(i).cloned());
+    let Some(item) = found else {
+        return Ok(());
+    };
+    let part = Part::read(&Model::read()?, 0)?;
+    let mut items = current(&part)?;
+    tt::add(&mut items, item);
+    write(&part, &items)?;
+    host::say(&format!("Пунктов в требованиях: {}.", items.len()));
+    Ok(())
 }

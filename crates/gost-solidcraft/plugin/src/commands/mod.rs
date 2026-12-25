@@ -19,6 +19,8 @@ use serde_json::Value;
 /// Чертёжный шрифт GostKit: шаблоны называют его, но `drawing.template.apply` его не переносит.
 const FONT: &str = "GostKit Type A 75";
 
+pub use requirements::pick;
+
 /// Заполняет окно команды тем, что уже есть в модели.
 pub fn fields(entry: &str, values: &Value) -> Result<Value, PluginError> {
     match entry {
@@ -54,6 +56,8 @@ pub fn run(entry: &str, params: &Value) -> Result<Value, PluginError> {
             params["place"] = "common".into();
             roughness::run(&params)
         }
+        "open-requirements" => requirements::show_list(),
+        "tt-pick" => Ok(serde_json::json!({})),
         _ if entry.starts_with("open-") => panel::open(&entry["open-".len()..]),
         _ => Err(crate::host::invalid(
             "entry",
