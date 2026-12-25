@@ -15,10 +15,17 @@ use serde_json::{Value, json};
 
 /// Начало имени обозначения-полки; дальше идёт номер размера.
 const SHELF: &str = "gostkit-diameter ";
-/// Зазор между числом и полкой, мм бумаги.
-const CLEAR: f64 = 0.2;
+/// Зазор между низом цифр и полкой, мм бумаги. Числа в ГОСТ 2.307 для него нет; с меньшим
+/// знак «Ø», который спускается ниже цифр, касается полки.
+const CLEAR: f64 = 1.0;
+/// Окружности меньше этой, мм бумаги, получают стрелки снаружи: внутри две стрелки по 3 мм
+/// не помещаются (ГОСТ 2.307-2011, пп. 5.21 и 5.30, рисунок 37).
+const SMALL: f64 = 8.0;
+/// Длина и полуширина стрелки (угол 20°, рисунок 25), мм бумаги.
+const ARROW: f64 = 3.0;
+const HALF: f64 = 0.53;
 /// Наименьшая длина линии от окружности до полки, мм бумаги.
-const LEADER: f64 = 4.0;
+const LEADER: f64 = 5.0;
 
 type Point = [f64; 2];
 
@@ -103,6 +110,41 @@ fn slope(drop: f64, half: f64, gap: f64) -> f64 {
     low
 }
 
+fn line(a: Point, b: Point) -> Value {
+    json!({ "type": "line", "a": a, "b": b })
+}
+
+/// Стрелка снаружи окружности: остриём в `tip`, основанием в сторону `out`.
+fn arrow(tip: Point, out: Point) -> Value {
+    let base = [tip[0] + out[0] * ARROW, tip[1] + out[1] * ARROW];
+    let side = [-out[1] * HALF, out[0] * HALF];
+    let a = [base[0] + side[0], base[1] + side[1]];
+    let b = [base[0] - side[0], base[1] - side[1]];
+    json!({ "fill": { "path": [line(tip, a), line(a, b), line(b, tip)] } })
+}
+
+/// Полка из `from`, а у маленькой окружности ещё стрелки снаружи и хвост линии с дальней
+/// стороны. Всё в мм бумаги от начала полки `from`.
+fn pieces(from: Point, length: f64, centre: Point, radius: f64, small: bool) -> Vec<Value> {
+    let shelf = |path: Vec<Value>| json!({ "stroke": { "path": path, "line": "thin" } });
+    let mut pieces = vec![shelf(vec![line([0.0, 0.0], [length, 0.0])])];
+    if !small {
+        return pieces;
+    }
+    let c = [centre[0] - from[0], centre[1] - from[1]];
+    // Выноска идёт из центра к началу полки.
+    let away = (-c[0]).hypot(-c[1]);
+    if away <= radius {
+        return pieces;
+    }
+    let u = [-c[0] / away, -c[1] / away];
+    let at = |k: f64| [c[0] + u[0] * k, c[1] + u[1] * k];
+    pieces.push(arrow(at(radius), u));
+    pieces.push(arrow(at(-radius), [-u[0], -u[1]]));
+    pieces.push(shelf(vec![line(at(-radius), at(-radius - ARROW - 2.0))]));
+    pieces
+}
+
 fn inspect(id: &str) -> Result<Value, PluginError> {
     host::run("drawing.dimension.inspect", json!({ "dimension": id }))
 }
@@ -116,7 +158,7 @@ fn edit(id: &str, set: Value) -> Result<Value, PluginError> {
 }
 
 /// Переставляет число и рисует под ним полку. `false`, если разложить размер не вышло.
-fn shelve(id: &str, old: &Value) -> Result<bool, PluginError> {
+fn shelve(id: &str, old: &Value, cap: f64) -> Result<bool, PluginError> {
     let view = &old["record"]["view"];
     let place = host::run("drawing.view.inspect", json!({ "view": view }))?;
     let bounds = &place["boundary_mm"];
@@ -141,7 +183,16 @@ fn shelve(id: &str, old: &Value) -> Result<bool, PluginError> {
     // Пробное место далеко снаружи: по нему меряются рамка числа и зазор до линии.
     let away = radius + 30.0;
     let probe = [centre[0] + side * away * 0.8, centre[1] + rise * away * 0.6];
-    let placed = edit(id, json!({ "override_text": text, "text_to_mm": probe }))?;
+    let small = 2.0 * radius < SMALL - 1e-3;
+    let mut set = json!({ "override_text": text, "text_to_mm": probe });
+    let record = &old["record"];
+    let hidden = record["first_end"] == "none" && record["second_end"] == "none";
+    if small || hidden {
+        let end = if small { "none" } else { "filled_arrow" };
+        set["first_end"] = end.into();
+        set["second_end"] = end.into();
+    }
+    let placed = edit(id, set)?;
     let (Some((middle, half, high)), Some(end)) = (text_box(&placed), line_end(&placed, probe))
     else {
         return Ok(false);
@@ -151,7 +202,9 @@ fn shelve(id: &str, old: &Value) -> Result<bool, PluginError> {
     let leg = (middle[0] - end[0]).hypot(middle[1] - end[1]);
     let gap = leg - (half * length / out[0].abs()).min(high * length / out[1].abs());
 
-    let drop = if up { high + CLEAR } else { high / 2.0 - CLEAR };
+    // Насколько ниже или выше середины всей рамки проходит полка: вверх цифры стоят в нижней
+    // строке рамки, вниз в верхней.
+    let drop = if up { high + CLEAR } else { high - cap - CLEAR };
     let angle = slope(drop, half, gap);
     let rim = half / angle.cos() + gap;
     let distance = (was[0] - centre[0])
@@ -171,10 +224,7 @@ fn shelve(id: &str, old: &Value) -> Result<bool, PluginError> {
         "drawing.symbol.define",
         json!({
             "name": format!("{SHELF}{id}"),
-            "pieces": [{ "stroke": {
-                "path": [{ "type": "line", "a": [0.0, 0.0], "b": [length, 0.0] }],
-                "line": "thin",
-            }}],
+            "pieces": pieces(end, length, centre, radius, small),
         }),
     )?;
     let at = [
@@ -219,7 +269,11 @@ pub(super) fn convert_all(picked: &[String]) -> Result<(usize, usize), PluginErr
         if old["record"]["kind"]["radial"]["diameter"] != true {
             continue;
         }
-        if shelve(id, &old)? {
+        let cap = old["record"]["text_height"]
+            .as_f64()
+            .or_else(|| drawing["text_height"].as_f64())
+            .unwrap_or(3.5);
+        if shelve(id, &old, cap)? {
             done += 1;
         } else {
             skipped += 1;
