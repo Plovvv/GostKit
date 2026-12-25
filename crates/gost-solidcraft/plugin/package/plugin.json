@@ -21,6 +21,8 @@
       "drawing.sheet.set",
       "drawing.set",
       "drawing.note.add",
+      "drawing.balloon.delete",
+      "drawing.balloon.inspect",
       "drawing.note.delete",
       "drawing.note.inspect",
       "drawing.note.edit",
@@ -412,7 +414,7 @@
         "effect": "edit",
         "input_schema": {
           "type": "object",
-          "title": "Обновить позиции",
+          "title": "Оформить позиции",
           "properties": {},
           "x-solidcraft-dialog": false
         },

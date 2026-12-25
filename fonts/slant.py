@@ -19,6 +19,8 @@ from fontTools.pens.transformPen import TransformPen
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont
 
+import shelf
+
 # Знак диаметра как на чертежах: круглый кружок и косая черта (ГОСТ 2.304-81). У OpenGost это
 # прописная «Ø» высотой с цифру, на чертеже она читается как вытянутая буква.
 # Единицы шрифта: высота цифры 1400, толщина линии 100.
@@ -102,6 +104,7 @@ def main(source, angle):
     ):
         names.setName(value, number, 3, 1, 0x409)
     font.save(target)
+    shelf.add(target)
 
 
 if __name__ == "__main__":
