@@ -277,7 +277,8 @@ fn current(part: &Part) -> Result<Vec<String>, PluginError> {
         });
         Ok(())
     })?;
-    Ok(found.unwrap_or_else(|| tt::items(part.stored_value(TEXT).as_str().unwrap_or(""))))
+    Ok(found
+        .unwrap_or_else(|| tt::items(part.stored_value(TEXT).as_str().unwrap_or(""))))
 }
 
 /// Записывает пункты в деталь и на первый лист каждого её чертежа.
@@ -292,11 +293,7 @@ fn write(part: &Part, items: &[String]) -> Result<Placed, PluginError> {
         // «Размер» или «Размеры» — по числу размеров со звёздочкой на этом чертеже.
         let mut items = items.to_vec();
         let marks = reference::count(inspected, part.id)?;
-        if marks > 0
-            && items
-                .iter()
-                .any(|i| *i == tt::reference(1) || *i == tt::reference(2))
-        {
+        if marks > 0 && items.iter().any(|i| *i == tt::reference(1) || *i == tt::reference(2)) {
             tt::set_reference(&mut items, marks);
         }
         let text = tt::text(&items);
@@ -359,11 +356,7 @@ pub fn run(params: &Value) -> Result<Value, PluginError> {
     // За одно нажатие добавляется один пункт.
     let mut unfilled = false;
     let kind = text("item");
-    let own = if kind == OWN {
-        text("own")
-    } else {
-        String::new()
-    };
+    let own = if kind == OWN { text("own") } else { String::new() };
     if let Some(phrase) = kind.strip_prefix(PHRASE) {
         tt::add(&mut items, phrase.to_string());
     } else if kind == OWN {
@@ -394,10 +387,7 @@ pub fn run(params: &Value) -> Result<Value, PluginError> {
     } else if items.is_empty() {
         "Пунктов нет.".to_string()
     } else if placed.sheets == 0 {
-        format!(
-            "Записано в деталь, пунктов: {}. Чертежа пока нет.",
-            items.len()
-        )
+        format!("Записано в деталь, пунктов: {}. Чертежа пока нет.", items.len())
     } else {
         format!("Пунктов в требованиях: {}.", items.len())
     };
