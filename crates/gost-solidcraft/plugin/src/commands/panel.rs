@@ -6,6 +6,7 @@ use crate::craft::plugin::types::PluginError;
 use crate::craft::plugin::ui;
 use crate::host;
 use serde_json::{Value, json};
+use std::sync::atomic::Ordering;
 
 /// Нажатие в панели не открывает окно команды: его открывает эта кнопка.
 pub fn open(entry: &str) -> Result<Value, PluginError> {
@@ -89,5 +90,26 @@ fn accept_all() -> Result<Vec<String>, PluginError> {
 /// Возвращает панель «ГОСТ», если её закрыли.
 pub fn show() -> Result<Value, PluginError> {
     ui::show_panel("gost", true)?;
+    host::fill("");
+    Ok(json!({}))
+}
+
+/// Щелчок по строке списка: номер строки кончается именем действия.
+pub fn pick(params: &Value) -> Result<Value, PluginError> {
+    let row = params["row"].as_str().unwrap_or_default();
+    match row.split_once('-') {
+        Some((id, entry)) if !entry.starts_with('#') => {
+            // Первая цифра номера отличает действия, остальные — их порядок.
+            let at = id.get(1..).and_then(|n| n.parse().ok()).unwrap_or(0);
+            host::CLICKED.store(at, Ordering::Relaxed);
+            super::run(entry, &json!({}))
+        }
+        _ => Ok(json!({})),
+    }
+}
+
+/// SolidCraft зовёт это при открытии и смене документа: без этого списки панели пустые.
+pub fn refresh() -> Result<Value, PluginError> {
+    host::fill("");
     Ok(json!({}))
 }

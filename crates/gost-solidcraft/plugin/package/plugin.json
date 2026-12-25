@@ -8,7 +8,8 @@
     "dialog@0.1",
     "user-storage@0.1",
     "ui@0.1",
-    "forms@0.1"
+    "forms@0.1",
+    "design@0.1"
   ],
   "runtime": {
     "module": "gostkit.wasm",
@@ -995,6 +996,49 @@
             "label": "Показать панель"
           }
         ]
+      },
+      {
+        "name": "pick",
+        "title": "Строка панели «ГОСТ»",
+        "effect": "edit",
+        "model_group": false,
+        "input_schema": {
+          "type": "object",
+          "title": "Строка панели «ГОСТ»",
+          "x-solidcraft-dialog": false,
+          "properties": {
+            "panel": {
+              "type": "string"
+            },
+            "event": {
+              "type": "string"
+            },
+            "path": {
+              "type": "string"
+            },
+            "row": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "value": {}
+          }
+        }
+      },
+      {
+        "name": "panel-refresh",
+        "title": "Заполнить панель «ГОСТ»",
+        "effect": "read",
+        "model_group": false,
+        "input_schema": {
+          "type": "object",
+          "title": "Заполнить панель «ГОСТ»",
+          "x-solidcraft-dialog": false,
+          "properties": {
+            "design": {}
+          }
+        }
       }
     ],
     "ribbon_groups": [
@@ -1036,26 +1080,14 @@
             "nodes": [
               {
                 "widget": {
-                  "group": [
-                    1,
-                    2
-                  ]
-                }
-              },
-              {
-                "widget": {
                   "tabs": [
                     {
-                      "label": "Основное",
-                      "child": 3
-                    },
-                    {
-                      "label": "Ещё",
-                      "child": 10
+                      "label": "Действия",
+                      "child": 1
                     },
                     {
                       "label": "Справка",
-                      "child": 15
+                      "child": 2
                     }
                   ]
                 }
@@ -1063,172 +1095,16 @@
               {
                 "widget": {
                   "item-list": {
-                    "bind": "/message",
+                    "bind": "/do",
+                    "on_select": "pick"
+                  }
+                }
+              },
+              {
+                "widget": {
+                  "item-list": {
+                    "bind": "/help",
                     "on_select": null
-                  }
-                }
-              },
-              {
-                "widget": {
-                  "group": [
-                    4,
-                    5,
-                    6,
-                    7,
-                    8,
-                    9
-                  ]
-                }
-              },
-              {
-                "widget": {
-                  "button": {
-                    "label": "Оформить по ГОСТ",
-                    "icon": null,
-                    "entry": "apply"
-                  }
-                }
-              },
-              {
-                "widget": {
-                  "button": {
-                    "label": "Основная надпись",
-                    "icon": null,
-                    "entry": "open-title-block"
-                  }
-                }
-              },
-              {
-                "widget": {
-                  "button": {
-                    "label": "Шероховатость",
-                    "icon": null,
-                    "entry": "open-roughness"
-                  }
-                }
-              },
-              {
-                "widget": {
-                  "button": {
-                    "label": "Позиция",
-                    "icon": null,
-                    "entry": "position"
-                  }
-                }
-              },
-              {
-                "widget": {
-                  "button": {
-                    "label": "Спецификация",
-                    "icon": null,
-                    "entry": "open-spec"
-                  }
-                }
-              },
-              {
-                "widget": {
-                  "button": {
-                    "label": "Техтребования",
-                    "icon": null,
-                    "entry": "open-requirements"
-                  }
-                }
-              },
-              {
-                "widget": {
-                  "group": [
-                    11,
-                    12,
-                    13,
-                    14,
-                    22
-                  ]
-                }
-              },
-              {
-                "widget": {
-                  "button": {
-                    "label": "Общая шероховатость",
-                    "icon": null,
-                    "entry": "open-roughness-common"
-                  }
-                }
-              },
-              {
-                "widget": {
-                  "button": {
-                    "label": "Подписать отверстие",
-                    "icon": null,
-                    "entry": "hole-label"
-                  }
-                }
-              },
-              {
-                "widget": {
-                  "button": {
-                    "label": "Обновить позиции",
-                    "icon": null,
-                    "entry": "position-update"
-                  }
-                }
-              },
-              {
-                "widget": {
-                  "button": {
-                    "label": "Раздел детали",
-                    "icon": null,
-                    "entry": "open-spec-section"
-                  }
-                }
-              },
-              {
-                "widget": {
-                  "group": [
-                    16,
-                    17,
-                    18,
-                    19,
-                    20,
-                    21
-                  ]
-                }
-              },
-              {
-                "widget": {
-                  "text": "Оформить по ГОСТ: чинит рамку после смены формата, обновляет массу и подписи."
-                }
-              },
-              {
-                "widget": {
-                  "text": "Основная надпись: меняйте здесь, а не на листе."
-                }
-              },
-              {
-                "widget": {
-                  "text": "Шероховатость: в «Дизайне» щёлкните по грани, потом кнопка."
-                }
-              },
-              {
-                "widget": {
-                  "text": "Общая шероховатость: знак в углу листа на всю деталь."
-                }
-              },
-              {
-                "widget": {
-                  "text": "Отверстие и позиция: сначала щёлкните в модели по отверстию или грани детали."
-                }
-              },
-              {
-                "widget": {
-                  "text": "Спецификация: делается из сборки. Раздел детали: куда она в ней попадёт."
-                }
-              },
-              {
-                "widget": {
-                  "button": {
-                    "label": "Звёздочка у размера",
-                    "icon": null,
-                    "entry": "reference-size"
                   }
                 }
               }
@@ -1248,6 +1124,14 @@
           "read": true
         }
       ]
-    }
+    },
+    "listeners": [
+      {
+        "entry": "panel-refresh",
+        "on": [
+          "design.changed"
+        ]
+      }
+    ]
   }
 }

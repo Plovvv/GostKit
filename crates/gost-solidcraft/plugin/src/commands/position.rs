@@ -6,7 +6,7 @@
 //! переставляются и обновляются.
 
 use super::FONT;
-use super::spec::{DRAWING as SPEC, NOT_ASSEMBLY, is_assembly};
+use super::spec::{DRAWING as SPEC, is_assembly};
 use crate::craft::plugin::types::PluginError;
 use crate::host;
 use gost_core::positions::{self as rules, CAP, Mark, SHELF, STEP};
@@ -17,7 +17,10 @@ use std::collections::BTreeMap;
 
 const NAME: &str = "gostkit-pos ";
 const DOT: f64 = 0.8;
-const PICK: &str = "В «Дизайне» щёлкните по грани детали и нажмите «Позиция» ещё раз.";
+/// Порядок целиком: «Позиция» на чертеже или без грани объясняет, с чего начать.
+const HOWTO: &str = "Позиции ставятся так:\n1. «Спецификация».\n\
+    2. Чертёж сборки с видом.\n3. Вверху слева «Дизайн».\n4. Щёлкните по грани детали.\n\
+    5. «Позиция».\n6. Вернитесь в «Чертёж».";
 
 type Point = [f64; 3];
 
@@ -414,11 +417,11 @@ fn selected() -> Result<Vec<(Part, Option<Point>)>, PluginError> {
 
 pub fn add() -> Result<Value, PluginError> {
     if !is_assembly()? {
-        return Ok(say(NOT_ASSEMBLY));
+        return Ok(say(HOWTO));
     }
     let picked = selected()?;
     let Some((first, normal)) = picked.first().cloned() else {
-        return Ok(say(PICK));
+        return Ok(say(HOWTO));
     };
     let occurrences = occurrences()?;
     let positions = positions()?;

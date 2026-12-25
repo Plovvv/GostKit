@@ -33,6 +33,8 @@ pub fn run(entry: &str, params: &Value) -> Result<Value, PluginError> {
     match entry {
         "about" => Ok(about::run()),
         "show-panel" => panel::show(),
+        "pick" => panel::pick(params),
+        "panel-refresh" => panel::refresh(),
         "apply" => panel::apply(),
         "sheet-format" => format::run(params),
         "title-block" => title::run(params),

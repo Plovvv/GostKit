@@ -1,0 +1,1 @@
+{"entry": "pick", "design": "plate.sc", "params": {"panel": "gost", "event": "select", "path": "/do", "row": "100-#00", "value": null}, "expect": {}}
