@@ -93,6 +93,56 @@ fn by_standard(name: &str) -> Option<Section> {
     }
 }
 
+/// Стандартное или покупное изделие по строке `assembly.bom`. Сказанный «Раздел» главнее всего;
+/// без него это покупное по признаку SolidCraft или изделие со стандартом в обозначении или
+/// наименовании (так приходит крепёж из библиотеки: «GOST 7798-70 M10x40»).
+pub fn is_bought(row: &Value) -> bool {
+    if let Some(title) = property(row, ["раздел", "section"]) {
+        return matches!(
+            section(&title),
+            Some(Section::StandardProducts | Section::OtherProducts)
+        );
+    }
+    row["bom_type"] == "purchased"
+        || ["part_number", "description"].iter().any(|key| {
+            row[*key].as_str().is_some_and(|words| {
+                words
+                    .split_whitespace()
+                    .any(|w| matches!(w, "ГОСТ" | "GOST" | "ОСТ" | "DIN" | "ISO" | "ТУ"))
+            })
+        })
+}
+
+/// Наименование крепежа из библиотеки SolidCraft: у него обозначение «GOST 7798-70 M10x40»
+/// и английское наименование, а в графе «Наименование» нужно «Болт М10×40 ГОСТ 7798-70»
+/// (п. 4.2.6). Наименование с русскими буквами задано человеком и не меняется.
+fn library_name(part_number: &str, name: &str) -> Option<String> {
+    if name.chars().any(|c| matches!(c, 'а'..='я' | 'А'..='Я')) {
+        return None;
+    }
+    let mut words = part_number.splitn(3, ' ');
+    let kind = match words.next()? {
+        "GOST" => "ГОСТ",
+        kind @ ("ISO" | "DIN") => kind,
+        _ => return None,
+    };
+    let (number, size) = (words.next()?, words.next()?);
+    let english = name.to_lowercase();
+    // «Hex head bolt / screw» это болт, а «Tee nut» это гайка.
+    let noun = [
+        ("nut", "Гайка"),
+        ("washer", "Шайба"),
+        ("bolt", "Болт"),
+        ("screw", "Винт"),
+        ("pin", "Штифт"),
+    ]
+    .iter()
+    .find(|(word, _)| english.split([' ', ',']).any(|w| w == *word))?
+    .1;
+    let size = size.replace('M', "М").replace('x', "×");
+    Some(format!("{noun} {size} {kind} {number}"))
+}
+
 /// `0,05 кг` или `2`.
 fn parse_quantity(value: &str) -> Option<Quantity> {
     let value = value.trim();
@@ -143,6 +193,8 @@ pub fn import(top: &Value, all: &Value, root: &Value, documents: &[Document]) ->
     let units = units(all);
     // Изделия, у которых раздел определён по модели: об этом одно замечание на всех.
     let mut derived = Vec::new();
+    // Крепёж из библиотеки, наименование которого составлено программой.
+    let mut renamed = Vec::new();
     let note = |item: Option<&str>, message: String| Finding {
         severity: Severity::Warning,
         message,
@@ -192,7 +244,7 @@ pub fn import(top: &Value, all: &Value, root: &Value, documents: &[Document]) ->
         };
         let id = format!("row-{number}");
         let definition = text(&row["definition"]).unwrap_or_default();
-        let name = match text(&row["description"]) {
+        let mut name = match text(&row["description"]) {
             Some(name) => name,
             None => {
                 findings.push(note(
@@ -202,7 +254,7 @@ pub fn import(top: &Value, all: &Value, root: &Value, documents: &[Document]) ->
                 definition.clone()
             }
         };
-        let part_number = text(&row["part_number"]);
+        let mut part_number = text(&row["part_number"]);
         let stated = property(row, ["раздел", "section"]);
         let mut chosen = stated.as_deref().and_then(section);
         if let (Some(title), None) = (&stated, chosen) {
@@ -211,9 +263,17 @@ pub fn import(top: &Value, all: &Value, root: &Value, documents: &[Document]) ->
                 format!("«{name}»: раздела «{title}» нет в ГОСТ, проверьте написание"),
             ));
         } else if stated.is_none() {
-            let purchased = row["bom_type"] == "purchased";
-            chosen = if purchased {
-                by_standard(&name)
+            let library = part_number
+                .as_deref()
+                .and_then(|number| library_name(number, &name));
+            chosen = if let Some(russian) = library {
+                name = russian;
+                part_number = None;
+                renamed.push(name.clone());
+                Some(Section::StandardProducts)
+            } else if is_bought(row) {
+                // Стандарт может быть назван в обозначении, а не в наименовании.
+                by_standard(&name).or_else(|| part_number.as_deref().and_then(by_standard))
             } else if units.contains(&definition) {
                 Some(Section::AssemblyUnits)
             } else if part_number.is_some() {
@@ -271,6 +331,16 @@ pub fn import(top: &Value, all: &Value, root: &Value, documents: &[Document]) ->
         ));
     }
 
+    if !renamed.is_empty() {
+        findings.push(note(
+            None,
+            format!(
+                "наименование крепежа составлено по библиотеке, без класса точности и прочности, проверьте: {}",
+                renamed.join(", ")
+            ),
+        ));
+    }
+
     let title = text(&root["properties"]["description"]);
     items.push(Item {
         id: "root".to_owned(),
@@ -290,5 +360,32 @@ pub fn import(top: &Value, all: &Value, root: &Value, documents: &[Document]) ->
         },
         findings,
         rows,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{is_bought, library_name};
+    use serde_json::json;
+
+    #[test]
+    fn library_fasteners_get_russian_names() {
+        let name = library_name("GOST 7798-70 M10x40", "Hex head bolt M10x40");
+        assert_eq!(name.as_deref(), Some("Болт М10×40 ГОСТ 7798-70"));
+        let name = library_name("ISO 4032 M8", "Hex nut M8");
+        assert_eq!(name.as_deref(), Some("Гайка М8 ISO 4032"));
+        assert_eq!(library_name("GOST 7798-70 M10x40", "Болт особый"), None);
+        assert_eq!(library_name("АБВГ.001", "Plate"), None);
+    }
+
+    #[test]
+    fn bought_parts_are_told_from_own_ones() {
+        let bolt = json!({"part_number": "GOST 7798-70 M10x40", "bom_type": "normal"});
+        let bought = json!({"bom_type": "purchased"});
+        let plate = json!({"part_number": "АБВГ.001", "bom_type": "normal"});
+        // Свой раздел главнее обозначения со стандартом.
+        let own = json!({"part_number": "ISO 1", "properties": {"Раздел": "Детали"}});
+        assert!(is_bought(&bolt) && is_bought(&bought));
+        assert!(!is_bought(&plate) && !is_bought(&own));
     }
 }
