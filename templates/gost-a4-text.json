@@ -106,6 +106,26 @@
           {
             "kind": {
               "text": {
+                "align": "right",
+                "cap_mm": 2.5,
+                "content": [],
+                "fit": {
+                  "wrap": false
+                }
+              }
+            },
+            "label": null,
+            "name": "developer",
+            "rect_mm": [
+              -168.0,
+              20.0,
+              -145.0,
+              25.0
+            ]
+          },
+          {
+            "kind": {
+              "text": {
                 "align": "left",
                 "cap_mm": 1.8,
                 "content": [],

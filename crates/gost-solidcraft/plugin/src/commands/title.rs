@@ -35,7 +35,7 @@ const CELLS: [(&str, &str); 5] = [
     ("litera", "litera_1"),
 ];
 /// Графы листа, которые берутся из модели: набранное поверх них переносится в модель.
-const BOUND: [&str; 3] = ["designation", "name", "organization"];
+const BOUND: [&str; 4] = ["designation", "name", "developer", "organization"];
 /// Эти графы заполняются надписями поверх листа: клетка SolidCraft в строке 5 мм
 /// набирает фамилию мельче, чем «Разраб.».
 const SIGNATURES: [&str; 4] = ["checker", "technical_control", "norm_control", "approver"];
@@ -508,6 +508,7 @@ fn label(field: &str) -> &str {
         "name" => "Наименование",
         "material" => "Материал",
         "organization" => "Организация",
+        "developer" => "Разраб.",
         "checker" => "Пров.",
         "technical_control" => "Т. контр.",
         "norm_control" => "Н. контр.",
