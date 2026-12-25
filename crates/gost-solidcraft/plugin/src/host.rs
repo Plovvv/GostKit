@@ -2,13 +2,125 @@
 
 use crate::craft::plugin::commands;
 use crate::craft::plugin::log::{self, Level};
-use crate::craft::plugin::types::{FieldFailure, PluginError};
+use crate::craft::plugin::types::{FieldFailure, PluginError, Value as PanelValue};
+use crate::craft::plugin::ui::{self, Datum};
 use serde_json::Value;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 /// Текст в строке состояния и в списке сообщений. Уровень `warn` выбран намеренно: сообщения
 /// уровня `info` SolidCraft в строке состояния не показывает.
 pub fn say(text: &str) {
-    log::log(Level::Warn, text);
+    if !MUTED.load(Ordering::Relaxed) {
+        log::log(Level::Warn, text);
+        show(text);
+    }
+}
+
+/// Длина строки в панели: строки списка не переносятся сами.
+const WIDTH: usize = 28;
+
+/// Строки панели «ГОСТ»: действия и справка. Это списки, а не кнопки и не текст: кнопки и текст в
+/// панелях SolidCraft не прокручиваются, и в низкой панели нижнее пропадает. Строки нарезаны и
+/// пронумерованы заранее: заполнению панели при смене документа SolidCraft даёт всего миллион
+/// инструкций. Порядок строк — по алфавиту номеров; номер действия кончается именем его записи.
+const ROWS: [(&str, &str); 35] = [
+    ("/do/100-apply/name", "Оформить по ГОСТ"),
+    ("/do/101-open-title-block/name", "Основная надпись"),
+    ("/do/102-open-roughness/name", "Шероховатость"),
+    ("/do/103-position/name", "Позиция"),
+    ("/do/104-open-spec/name", "Спецификация"),
+    ("/do/105-open-requirements/name", "Техтребования"),
+    ("/do/106-open-roughness-common/name", "Общая шероховатость"),
+    ("/do/107-reference-size/name", "Звёздочка у размера"),
+    ("/do/108-hole-label/name", "Подписать отверстие"),
+    ("/do/109-position-update/name", "Обновить позиции"),
+    ("/do/110-open-spec-section/name", "Раздел детали"),
+    ("/do/111-diameter/name", "Диаметры по ГОСТ"),
+    ("/help/000/name", "Оформить по ГОСТ: чинит"),
+    ("/help/001/name", "рамку после смены формата,"),
+    ("/help/002/name", "обновляет массу и подписи."),
+    ("/help/003/name", "Основная надпись: меняйте"),
+    ("/help/004/name", "здесь, а не на листе."),
+    ("/help/005/name", "Шероховатость: в «Дизайне»"),
+    ("/help/006/name", "щёлкните по грани, потом по"),
+    ("/help/007/name", "строке."),
+    ("/help/008/name", "Общая шероховатость: знак в"),
+    ("/help/009/name", "углу листа на всю деталь."),
+    ("/help/010/name", "Отверстие и позиция: сначала"),
+    ("/help/011/name", "щёлкните в модели по"),
+    ("/help/012/name", "отверстию или грани детали."),
+    ("/help/013/name", "Позиции: спецификация,"),
+    ("/help/014/name", "чертёж сборки, «Дизайн»,"),
+    ("/help/015/name", "щелчок по грани, «Позиция»,"),
+    ("/help/016/name", "назад в «Чертёж»."),
+    ("/help/017/name", "Спецификация: делается из"),
+    ("/help/018/name", "сборки. Раздел детали: куда"),
+    ("/help/019/name", "она в ней попадёт."),
+    ("/help/020/name", "Диаметры по ГОСТ: нажмите"),
+    ("/help/021/name", "ещё раз после изменения"),
+    ("/help/022/name", "модели или переноса числа."),
+];
+
+fn wrap(text: &str) -> Vec<String> {
+    let mut lines: Vec<String> = Vec::new();
+    for paragraph in text.lines() {
+        let start = lines.len();
+        for word in paragraph.split_whitespace() {
+            match lines[start..].last_mut() {
+                Some(line) if line.chars().count() + word.chars().count() < WIDTH => {
+                    line.push(' ');
+                    line.push_str(word);
+                }
+                _ => lines.push(word.to_string()),
+            }
+        }
+    }
+    lines
+}
+
+fn datum(path: String, text: &str) -> Datum {
+    Datum {
+        path,
+        value: PanelValue::Text(text.to_string()),
+    }
+}
+
+/// Номер действия, по строке которого щёлкнули: сообщение встаёт на её место. Список панели
+/// остаётся там, куда его пролистали, и сообщение в начале списка было бы не видно.
+pub static CLICKED: AtomicUsize = AtomicUsize::new(0);
+
+/// Заполняет списки панели; сообщение, если есть, встаёт перед выбранным действием
+/// (`#` по алфавиту раньше имён записей).
+pub fn fill(message: &str) {
+    let mut rows = Vec::with_capacity(ROWS.len() + 16);
+    for (path, text) in ROWS {
+        rows.push(datum(path.to_string(), text));
+    }
+    if !message.is_empty() {
+        let at = CLICKED.load(Ordering::Relaxed);
+        for (i, line) in wrap(message).iter().enumerate() {
+            rows.push(datum(format!("/do/1{at:02}-#{i:02}/name"), line));
+        }
+    }
+    // Панели может не быть (запуск без окна): тогда остаётся только сообщение SolidCraft.
+    let _ = ui::set_data("gost", &rows);
+}
+
+/// Повторяет сообщение в панели «ГОСТ»: при нажатии в панели SolidCraft всплывающее окно
+/// не показывает, только кладёт текст в список сообщений.
+fn show(text: &str) {
+    let _ = ui::clear_data("gost");
+    fill(text);
+}
+
+static MUTED: AtomicBool = AtomicBool::new(false);
+
+/// Выполняет шаг без его сообщений: кнопка из нескольких шагов говорит один раз.
+pub fn quiet<T>(step: impl FnOnce() -> T) -> T {
+    let before = MUTED.swap(true, Ordering::Relaxed);
+    let result = step();
+    MUTED.store(before, Ordering::Relaxed);
+    result
 }
 
 /// Выполняет команду SolidCraft. Команда должна быть названа в `package/plugin.json`.

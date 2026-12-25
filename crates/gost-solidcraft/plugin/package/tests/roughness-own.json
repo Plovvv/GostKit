@@ -1,0 +1,18 @@
+{
+  "entry": "roughness-common",
+  "design": "plate.sc",
+  "params": {
+    "value": "own",
+    "custom": "Ra 3,2 min",
+    "sign": "removal",
+    "rest": false,
+    "process": ""
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "message": "Общая шероховатость поставлена в правый верхний угол первого листа."
+      }
+    }
+  }
+}

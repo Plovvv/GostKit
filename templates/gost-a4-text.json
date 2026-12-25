@@ -127,26 +127,6 @@
             "kind": {
               "text": {
                 "align": "left",
-                "cap_mm": 2.5,
-                "content": [],
-                "fit": {
-                  "wrap": false
-                }
-              }
-            },
-            "label": null,
-            "name": "checker",
-            "rect_mm": [
-              -168.0,
-              15.0,
-              -145.0,
-              20.0
-            ]
-          },
-          {
-            "kind": {
-              "text": {
-                "align": "left",
                 "cap_mm": 1.8,
                 "content": [],
                 "fit": {
@@ -207,26 +187,6 @@
             "kind": {
               "text": {
                 "align": "left",
-                "cap_mm": 2.5,
-                "content": [],
-                "fit": {
-                  "wrap": false
-                }
-              }
-            },
-            "label": null,
-            "name": "norm_control",
-            "rect_mm": [
-              -168.0,
-              5.0,
-              -145.0,
-              10.0
-            ]
-          },
-          {
-            "kind": {
-              "text": {
-                "align": "left",
                 "cap_mm": 1.8,
                 "content": [],
                 "fit": {
@@ -241,26 +201,6 @@
               5.0,
               -120.0,
               10.0
-            ]
-          },
-          {
-            "kind": {
-              "text": {
-                "align": "left",
-                "cap_mm": 2.5,
-                "content": [],
-                "fit": {
-                  "wrap": false
-                }
-              }
-            },
-            "label": null,
-            "name": "approver",
-            "rect_mm": [
-              -168.0,
-              0.0,
-              -145.0,
-              5.0
             ]
           },
           {

@@ -349,7 +349,10 @@ fn install(options: &Options, places: &Places, cli: &Path) -> Outcome {
         "  2. Шаблоны рамок: {}",
         places.home().join("templates").display()
     );
-    println!("  3. Плагин GostKit в SolidCraft (без доступа к вашим файлам и сети).");
+    println!(
+        "  3. Плагин GostKit в SolidCraft. Из ваших файлов он может только читать папку шаблонов"
+    );
+    println!("     GostKit (п. 2). Других файлов и сети он не видит.");
     println!("  4. Новые чертежи SolidCraft: деталь на A4, сборка на A3, виды по первому углу.");
     println!("     В поле «Шрифт интерфейса» появится IBMPlexSans.ttf: вид программы не меняется,");
     println!("     но без этого SolidCraft заменяет шрифт ГОСТ на чертеже своим.");
@@ -394,7 +397,12 @@ fn install(options: &Options, places: &Places, cli: &Path) -> Outcome {
         json!({
             "path": plugin,
             "replace": true,
-            "approve": {"fuel": 1_000_000_000_u64, "memory_mib": 32},
+            "approve": {
+                "command_groups": ["file"],
+                "folders": [{"name": "templates", "path": templates, "read": true, "write": false}],
+                "fuel": 1_000_000_000_u64,
+                "memory_mib": 32,
+            },
         }),
     )?;
     println!("Плагин поставлен.");

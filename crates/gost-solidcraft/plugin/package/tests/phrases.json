@@ -1,0 +1,9 @@
+{
+  "entry": "phrases",
+  "params": {"text": "Деталь обезжирить."},
+  "expect": {
+    "reply": {
+      "result": {"message": "Фраза добавлена."}
+    }
+  }
+}

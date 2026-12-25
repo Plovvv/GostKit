@@ -2,10 +2,11 @@
 //!
 //! Новая команда: модуль в `commands/`, строка в `commands::run` и запись в `package/plugin.json`.
 
-wit_bindgen::generate!({ path: "wit", world: "command-dialog-plugin" });
+wit_bindgen::generate!({ path: "wit", world: "panel-dialog-plugin" });
 
 mod commands;
 mod host;
+mod ui;
 
 use craft::plugin::types::PluginError;
 use exports::craft::plugin::dialog_provider::Guest as Dialog;

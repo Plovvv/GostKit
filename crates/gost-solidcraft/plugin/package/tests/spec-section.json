@@ -1,0 +1,16 @@
+{
+  "entry": "spec-section",
+  "design": "unit.sc",
+  "params": {
+    "component": "1",
+    "section": "Детали",
+    "format": "A3"
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "message": "Записано. Нажмите «Спецификация», чтобы обновить лист."
+      }
+    }
+  }
+}

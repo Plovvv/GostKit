@@ -1,0 +1,7 @@
+{
+  "entry": "apply",
+  "design": "plate.sc",
+  "expect": {
+    "reply": {"result": {"sheets": 1, "message": "Оформлено по ГОСТ, листов: 1."}}
+  }
+}

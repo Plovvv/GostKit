@@ -1,0 +1,12 @@
+{
+  "entry": "reference-size",
+  "design": "unit.sc",
+  "params": {},
+  "expect": {
+    "reply": {
+      "result": {
+        "message": "Щёлкните по размеру и нажмите ещё раз."
+      }
+    }
+  }
+}
