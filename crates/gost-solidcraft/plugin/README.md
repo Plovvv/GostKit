@@ -133,7 +133,7 @@ solidcraft-cli plugin test target/dist/gostkit --require-cases
 SolidCraft в строке состояния не выводит.
 
 `wit/plugin.wit` скопирован из SolidCraft (`crates/craft-plugin/wit/plugin.wit`, MIT OR Apache-2.0)
-без изменений.
+без изменений. Авторы и текст лицензии: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Источники типовых фраз
 
