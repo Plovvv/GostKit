@@ -45,7 +45,7 @@ pub fn apply() -> Result<Value, PluginError> {
         message += &format!(" Перенесено с листа в модель: {}.", taken.join(", "));
     }
     if diameters > 0 {
-        message += &format!(" Диаметры переделаны по ГОСТ: {diameters}.");
+        message += &format!(" Диаметры на полке: {diameters}.");
     }
     // Из сообщений шагов остаётся только то, что человеку надо поправить самому.
     for (step, signs) in [
