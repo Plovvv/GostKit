@@ -8,8 +8,7 @@
 const NB: char = '\u{a0}';
 
 /// Пункты с выбором или значением: имя и название в списке окна.
-pub const KINDS: [(&str, &str); 6] = [
-    ("reference", "Размеры для справок"),
+pub const KINDS: [(&str, &str); 5] = [
     ("deviations", "Неуказанные отклонения"),
     ("form", "Допуски формы и расположения"),
     ("radius", "Неуказанные радиусы"),
@@ -70,7 +69,7 @@ pub fn reference(marks: usize) -> String {
 }
 
 /// Текст пункта. `None`, если для него не хватает значения.
-pub fn item(kind: &str, variant: &str, value: &str, marks: usize) -> Option<String> {
+pub fn item(kind: &str, variant: &str, value: &str) -> Option<String> {
     let value = value.trim();
     let filled = !value.is_empty();
     let variant = match variants(kind) {
@@ -78,7 +77,6 @@ pub fn item(kind: &str, variant: &str, value: &str, marks: usize) -> Option<Stri
         all => all.into_iter().next().map(|v| v.0).unwrap_or_default(),
     };
     match kind {
-        "reference" => Some(reference(marks)),
         "deviations" if variant.parse::<u8>().is_ok() => Some(format!(
             "Общие допуски по ГОСТ 30893.1: H{variant}, h{variant}, ±IT{variant}/2."
         )),

@@ -21,9 +21,9 @@ fn hand_edited_text_is_renumbered() {
 
 #[test]
 fn tolerances_name_the_standard_and_replace_each_other() {
-    let grade = item("deviations", "12", "", 0).unwrap();
+    let grade = item("deviations", "12", "").unwrap();
     assert_eq!(grade, "Общие допуски по ГОСТ 30893.1: H12, h12, ±IT12/2.");
-    let class = item("deviations", "f", "", 0).unwrap();
+    let class = item("deviations", "f", "").unwrap();
     assert_eq!(class, "Общие допуски по ГОСТ 30893.1-f.");
     let mut all = vec!["Окалину удалить.".to_string()];
     add(&mut all, grade);
@@ -33,13 +33,13 @@ fn tolerances_name_the_standard_and_replace_each_other() {
 
 #[test]
 fn values_are_required_where_the_item_needs_them() {
-    assert_eq!(item("radius", "", " ", 0), None);
+    assert_eq!(item("radius", "", " "), None);
     assert_eq!(
-        item("radius", "", "5 мм", 0).unwrap(),
+        item("radius", "", "5 мм").unwrap(),
         "Неуказанные радиусы скруглений 5\u{a0}мм."
     );
     assert_eq!(
-        item("hardness", "", "40...45 HRC", 0).unwrap(),
+        item("hardness", "", "40...45 HRC").unwrap(),
         "Твёрдость 40...45 HRC."
     );
 }

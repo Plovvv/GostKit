@@ -21,6 +21,8 @@ const NOTES: &str = "requirement_notes";
 const TEMPLATES: &str = "templates";
 /// Приставка значения списка, за которой идёт сама фраза.
 const PHRASE: &str = "=";
+/// Значение списка, при котором пункт набирают в поле «Свой текст».
+const OWN: &str = "own";
 const CAP: f64 = 5.0;
 /// Шаг строк заметки SolidCraft в высотах шрифта.
 const PITCH: f64 = 10.0 / 7.0;
@@ -54,6 +56,7 @@ pub fn fields(values: &Value) -> Result<Value, PluginError> {
     let mut reply = Map::new();
     reply.insert("component".into(), json!({ "choices": model.parts() }));
     let mut choices = vec![json!({ "const": "", "title": "—" })];
+    choices.push(json!({ "const": OWN, "title": "Свой текст" }));
     for (name, title) in tt::KINDS {
         choices.push(json!({ "const": name, "title": title }));
     }
@@ -61,25 +64,25 @@ pub fn fields(values: &Value) -> Result<Value, PluginError> {
         let text = phrase["const"].as_str().unwrap_or("");
         choices.push(json!({ "const": format!("{PHRASE}{text}"), "title": phrase["title"] }));
     }
-    for i in 1..=2 {
-        let kind = values[format!("item{i}")].as_str().unwrap_or("");
-        reply.insert(format!("item{i}"), json!({ "choices": choices }));
-        let variants: Vec<Value> = tt::variants(kind)
-            .into_iter()
-            .map(|(name, title)| json!({ "const": name, "title": title }))
-            .collect();
-        let variant = if variants.is_empty() {
-            json!({ "visible": false })
-        } else {
-            json!({ "visible": true, "choices": variants, "default": variants[0]["const"] })
-        };
-        reply.insert(format!("variant{i}"), variant);
-        let value = match tt::value_hint(kind) {
-            Some(hint) => json!({ "visible": true, "hint": hint }),
-            None => json!({ "visible": false }),
-        };
-        reply.insert(format!("value{i}"), value);
-    }
+    let kind = values["item"].as_str().unwrap_or("");
+    reply.insert("item".into(), json!({ "choices": choices }));
+    let variants: Vec<Value> = tt::variants(kind)
+        .into_iter()
+        .map(|(name, title)| json!({ "const": name, "title": title }))
+        .collect();
+    let variant = if variants.is_empty() {
+        json!({ "visible": false })
+    } else {
+        json!({ "visible": true, "choices": variants, "default": variants[0]["const"] })
+    };
+    reply.insert("variant".into(), variant);
+    let value = match tt::value_hint(kind) {
+        Some(hint) => json!({ "visible": true, "hint": hint }),
+        None => json!({ "visible": false }),
+    };
+    reply.insert("value".into(), value);
+    reply.insert("own".into(), json!({ "visible": kind == OWN }));
+    reply.insert("remember".into(), json!({ "visible": kind == OWN }));
     let mut names = vec![json!({ "const": "", "title": "—" })];
     for name in templates()?.keys() {
         names.push(json!({ "const": name, "title": name }));
@@ -331,16 +334,6 @@ pub(super) fn mark(component: u64, marks: usize) -> Result<(), PluginError> {
     Ok(())
 }
 
-/// Размеры со звёздочкой на чертежах детали.
-fn marks(part: u64) -> Result<usize, PluginError> {
-    let mut marks = 0;
-    each_sheet(part, |_, inspected, _| {
-        marks = marks.max(reference::count(inspected, part)?);
-        Ok(())
-    })?;
-    Ok(marks)
-}
-
 /// Вставляет выбранное в окне в требования детали.
 pub fn run(params: &Value) -> Result<Value, PluginError> {
     let part = Part::read(&Model::read()?, title::chosen(params))?;
@@ -360,27 +353,22 @@ pub fn run(params: &Value) -> Result<Value, PluginError> {
         items = chosen.clone();
     }
 
+    // За одно нажатие добавляется один пункт.
     let mut unfilled = false;
-    for i in 1..=2 {
-        let kind = text(&format!("item{i}"));
-        if let Some(phrase) = kind.strip_prefix(PHRASE) {
-            tt::add(&mut items, phrase.to_string());
-        } else if !kind.is_empty() {
-            let marks = if kind == "reference" {
-                marks(part.id)?
-            } else {
-                0
-            };
-            let variant = text(&format!("variant{i}"));
-            match tt::item(&kind, &variant, &text(&format!("value{i}")), marks) {
-                Some(item) => tt::add(&mut items, item),
-                None => unfilled = true,
-            }
+    let kind = text("item");
+    let own = if kind == OWN { text("own") } else { String::new() };
+    if let Some(phrase) = kind.strip_prefix(PHRASE) {
+        tt::add(&mut items, phrase.to_string());
+    } else if kind == OWN {
+        unfilled = own.is_empty();
+        for item in tt::items(&own) {
+            tt::add(&mut items, item);
         }
-    }
-    let own = text("own");
-    for item in tt::items(&own) {
-        tt::add(&mut items, item);
+    } else if !kind.is_empty() {
+        match tt::item(&kind, &text("variant"), &text("value")) {
+            Some(item) => tt::add(&mut items, item),
+            None => unfilled = true,
+        }
     }
     if params["remember"] == true && !own.is_empty() {
         let mut library = phrases::load()?;
@@ -395,7 +383,7 @@ pub fn run(params: &Value) -> Result<Value, PluginError> {
 
     let placed = write(&part, &items)?;
     let mut message = if unfilled {
-        "Впишите значение пункта.".to_string()
+        "Впишите значение или текст пункта.".to_string()
     } else if items.is_empty() {
         "Пунктов нет.".to_string()
     } else if placed.sheets == 0 {

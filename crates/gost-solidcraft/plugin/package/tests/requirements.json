@@ -3,14 +3,16 @@
   "design": "plate.sc",
   "params": {
     "component": "0",
-    "item1": "reference",
-    "item2": "deviations",
-    "variant2": "14",
-    "own": "Маркировать на бирке."
+    "item": "deviations",
+    "variant": "14"
   },
   "expect": {
     "reply": {
-      "result": {"sheets": 1, "items": 3, "message": "Пунктов в требованиях: 3."}
+      "result": {
+        "sheets": 1,
+        "items": 1,
+        "message": "Пунктов в требованиях: 1."
+      }
     }
   }
 }

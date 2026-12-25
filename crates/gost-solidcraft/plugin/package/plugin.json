@@ -240,36 +240,19 @@
               "default": "0",
               "x-solidcraft-choices": "hook"
             },
-            "item1": {
+            "item": {
               "type": "string",
               "title": "Пункт",
               "default": "",
               "x-solidcraft-choices": "hook"
             },
-            "variant1": {
+            "variant": {
               "type": "string",
               "title": "Вариант",
               "default": "",
               "x-solidcraft-choices": "hook"
             },
-            "value1": {
-              "type": "string",
-              "title": "Значение",
-              "default": ""
-            },
-            "item2": {
-              "type": "string",
-              "title": "Ещё пункт",
-              "default": "",
-              "x-solidcraft-choices": "hook"
-            },
-            "variant2": {
-              "type": "string",
-              "title": "Вариант",
-              "default": "",
-              "x-solidcraft-choices": "hook"
-            },
-            "value2": {
+            "value": {
               "type": "string",
               "title": "Значение",
               "default": ""
@@ -306,7 +289,8 @@
               "title": "Сначала убрать все пункты",
               "default": false
             }
-          }
+          },
+          "description": "За раз добавляется один пункт. Для следующего откройте окно ещё раз."
         },
         "slots": [
           {
