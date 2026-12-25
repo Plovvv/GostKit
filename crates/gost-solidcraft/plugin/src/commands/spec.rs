@@ -146,9 +146,15 @@ fn open_drawing() -> Result<Value, PluginError> {
             return Ok(inspected);
         }
     }
-    // Шаблон из настроек SolidCraft подставляет только своим окнам, а открыть файл шаблона
-    // плагин не может (нужно разрешение на файлы). Поэтому берём заводской лист и ставим ему
-    // формат и поля.
+    // Шаблон из настроек SolidCraft подставляет только своим окнам, поэтому берём свой: папка
+    // шаблонов GostKit открыта плагину только на чтение (`permissions` в plugin.json).
+    let own = json!({ "template": "grant:templates/gost-a4.json" });
+    if host_run("drawing.create", own).is_ok()
+        && let Some(drawing) = blank()?
+    {
+        return Ok(drawing);
+    }
+    // Шаблона нет на месте: берём заводской лист и ставим ему формат и поля.
     host_run("drawing.create", json!({}))?;
     let created = host_run("drawing.inspect", json!({}))?;
     host_run(

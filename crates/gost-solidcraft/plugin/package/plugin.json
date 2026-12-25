@@ -1019,6 +1019,17 @@
         }
       ],
       "workspaces": []
+    },
+    "permissions": {
+      "command_groups": [
+        "file"
+      ],
+      "files": [
+        {
+          "name": "templates",
+          "read": true
+        }
+      ]
     }
   }
 }
