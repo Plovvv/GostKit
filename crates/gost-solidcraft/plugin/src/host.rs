@@ -87,10 +87,22 @@ fn datum(path: String, text: &str) -> Datum {
 
 /// Номер действия, по строке которого щёлкнули: сообщение встаёт на её место. Список панели
 /// остаётся там, куда его пролистали, и сообщение в начале списка было бы не видно.
-pub static CLICKED: AtomicUsize = AtomicUsize::new(0);
+pub static CLICKED: AtomicUsize = AtomicUsize::new(NOT_CLICKED);
+
+/// Команду запустили не щелчком по строке (например, из окна): сообщение встаёт в начало.
+const NOT_CLICKED: usize = usize::MAX;
+
+/// Имя записи действия по его номеру в списке.
+pub fn action(at: usize) -> Option<&'static str> {
+    let prefix = format!("/do/1{at:02}-");
+    ROWS.iter()
+        .find_map(|(path, _)| path.strip_prefix(&prefix)?.strip_suffix("/name"))
+}
 
 /// Заполняет списки панели; сообщение, если есть, встаёт перед выбранным действием
-/// (`#` по алфавиту раньше имён записей).
+/// (`!` и `#` по алфавиту раньше имён записей). Первая строка сообщения после щелчка стоит там,
+/// где была кнопка, поэтому она помечена `!` и щелчок по ней повторяет действие: иначе второе
+/// нажатие на том же месте ничего не делало бы.
 pub fn fill(message: &str) {
     let mut rows = Vec::with_capacity(ROWS.len() + 16);
     for (path, text) in ROWS {
@@ -98,8 +110,11 @@ pub fn fill(message: &str) {
     }
     if !message.is_empty() {
         let at = CLICKED.load(Ordering::Relaxed);
+        let clicked = at != NOT_CLICKED;
+        let at = if clicked { at } else { 0 };
         for (i, line) in wrap(message).iter().enumerate() {
-            rows.push(datum(format!("/do/1{at:02}-#{i:02}/name"), line));
+            let mark = if clicked && i == 0 { '!' } else { '#' };
+            rows.push(datum(format!("/do/1{at:02}-{mark}{i:02}/name"), line));
         }
     }
     // Панели может не быть (запуск без окна): тогда остаётся только сообщение SolidCraft.

@@ -162,6 +162,11 @@ pub fn pick(params: &Value) -> Result<Value, PluginError> {
         Some((id, entry)) if !entry.starts_with('#') => {
             // Первая цифра номера отличает действия, остальные — их порядок.
             let at = id.get(1..).and_then(|n| n.parse().ok()).unwrap_or(0);
+            let entry = if entry.starts_with('!') {
+                host::action(at).unwrap_or_default()
+            } else {
+                entry
+            };
             host::CLICKED.store(at, Ordering::Relaxed);
             super::run(entry, &json!({}))
         }
