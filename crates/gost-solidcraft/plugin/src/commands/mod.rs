@@ -7,6 +7,7 @@ mod mass;
 mod phrases;
 mod requirements;
 mod roughness;
+mod spec;
 mod title;
 
 use crate::craft::plugin::types::PluginError;
@@ -20,6 +21,7 @@ pub fn fields(entry: &str, values: &Value) -> Result<Value, PluginError> {
     match entry {
         "requirements" => requirements::fields(values),
         "phrases" => phrases::fields(values),
+        "spec-section" => spec::fields(values),
         _ => title::fields(values),
     }
 }
@@ -32,6 +34,8 @@ pub fn run(entry: &str, params: &Value) -> Result<Value, PluginError> {
         "title-accept" => title::accept(),
         "requirements" => requirements::run(params),
         "phrases" => phrases::run(params),
+        "spec" => spec::run(params),
+        "spec-section" => spec::set(params),
         "mass" => mass::run(true),
         "mass-check" => mass::run(false),
         "hole-label" => holes::add(),

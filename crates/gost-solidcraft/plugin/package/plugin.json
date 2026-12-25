@@ -36,7 +36,12 @@
       "document.metadata.set",
       "material.list",
       "material.create",
-      "material.assign"
+      "material.assign",
+      "assembly.bom",
+      "assembly.bom.item.set",
+      "document.metadata",
+      "drawing.sheet.add",
+      "drawing.sheet.delete"
     ],
     "entries": [
       {
@@ -494,6 +499,156 @@
         ]
       },
       {
+        "name": "spec",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "title": "Спецификация",
+          "x-solidcraft-field-order": "declared",
+          "x-solidcraft-submit-label": "Сделать",
+          "x-solidcraft-preview": false,
+          "properties": {
+            "assembly_drawing": {
+              "type": "string",
+              "title": "Сборочный чертеж",
+              "default": "",
+              "oneOf": [
+                {
+                  "const": "",
+                  "title": "Как в прошлый раз"
+                },
+                {
+                  "const": "-",
+                  "title": "Нет"
+                },
+                {
+                  "const": "A4",
+                  "title": "A4"
+                },
+                {
+                  "const": "A3",
+                  "title": "A3"
+                },
+                {
+                  "const": "A2",
+                  "title": "A2"
+                },
+                {
+                  "const": "A1",
+                  "title": "A1"
+                }
+              ]
+            },
+            "number_items": {
+              "type": "boolean",
+              "title": "Записать номера позиций в модель",
+              "default": false
+            }
+          }
+        },
+        "slots": [
+          {
+            "kind": "ribbon",
+            "name": "Model",
+            "label": "Спецификация"
+          },
+          {
+            "kind": "menu",
+            "name": "File",
+            "label": "Спецификация"
+          }
+        ]
+      },
+      {
+        "name": "spec-section",
+        "effect": "edit",
+        "dialog_hook": true,
+        "input_schema": {
+          "type": "object",
+          "title": "Раздел и формат",
+          "x-solidcraft-field-order": "declared",
+          "x-solidcraft-submit-label": "Записать",
+          "x-solidcraft-preview": false,
+          "properties": {
+            "component": {
+              "type": "string",
+              "title": "Деталь",
+              "default": "",
+              "x-solidcraft-choices": "hook"
+            },
+            "section": {
+              "type": "string",
+              "title": "Раздел",
+              "default": "",
+              "oneOf": [
+                {
+                  "const": "",
+                  "title": "Сам определит"
+                },
+                {
+                  "const": "Документация",
+                  "title": "Документация"
+                },
+                {
+                  "const": "Комплексы",
+                  "title": "Комплексы"
+                },
+                {
+                  "const": "Сборочные единицы",
+                  "title": "Сборочные единицы"
+                },
+                {
+                  "const": "Детали",
+                  "title": "Детали"
+                },
+                {
+                  "const": "Программные изделия и базы данных",
+                  "title": "Программные изделия и базы данных"
+                },
+                {
+                  "const": "Стандартные изделия",
+                  "title": "Стандартные изделия"
+                },
+                {
+                  "const": "Прочие изделия",
+                  "title": "Прочие изделия"
+                },
+                {
+                  "const": "Материалы",
+                  "title": "Материалы"
+                },
+                {
+                  "const": "Комплекты",
+                  "title": "Комплекты"
+                }
+              ]
+            },
+            "format": {
+              "type": "string",
+              "title": "Формат чертежа",
+              "default": ""
+            },
+            "note": {
+              "type": "string",
+              "title": "Примечание",
+              "default": ""
+            }
+          }
+        },
+        "slots": [
+          {
+            "kind": "ribbon",
+            "name": "Model",
+            "label": "Раздел и формат"
+          },
+          {
+            "kind": "menu",
+            "name": "File",
+            "label": "Раздел и формат"
+          }
+        ]
+      },
+      {
         "name": "roughness",
         "title": "Шероховатость",
         "effect": "edit",
@@ -599,6 +754,8 @@
           "mass-check",
           "hole-label",
           "hole-label-update",
+          "spec",
+          "spec-section",
           "roughness",
           "about"
         ]

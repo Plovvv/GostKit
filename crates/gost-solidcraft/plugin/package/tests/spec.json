@@ -1,0 +1,15 @@
+{
+  "entry": "spec",
+  "design": "unit.sc",
+  "params": {
+    "assembly_drawing": "A3"
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "sheets": 2,
+        "rows": 10
+      }
+    }
+  }
+}

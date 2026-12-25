@@ -10,5 +10,6 @@ pub mod phrases;
 pub mod profiles;
 pub mod requirements;
 pub mod roughness;
+pub mod sheet;
 pub mod spec;
 pub mod title_block;

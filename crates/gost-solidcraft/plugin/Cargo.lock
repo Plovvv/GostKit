@@ -85,6 +85,7 @@ name = "gostkit-plugin"
 version = "0.1.0"
 dependencies = [
  "gost-core",
+ "gost-model",
  "gost-solidcraft",
  "serde_json",
  "wit-bindgen",
