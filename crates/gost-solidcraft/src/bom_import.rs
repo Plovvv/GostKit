@@ -139,6 +139,13 @@ fn library_name(part_number: &str, name: &str) -> Option<String> {
     .iter()
     .find(|(word, _)| english.split([' ', ',']).any(|w| w == *word))?
     .1;
+    // У шайбы пишется диаметр резьбы без «М»: «Шайба 12.01.08кп.016» (примеры обозначения
+    // в ГОСТ 11371-78 и ГОСТ 6958-78). У болтов, гаек и винтов «М» остаётся.
+    let size = if noun == "Шайба" {
+        size.trim_start_matches('M')
+    } else {
+        size
+    };
     let size = size.replace('M', "М").replace('x', "×");
     Some(format!("{noun} {size} {kind} {number}"))
 }
@@ -374,6 +381,8 @@ mod tests {
         assert_eq!(name.as_deref(), Some("Болт М10×40 ГОСТ 7798-70"));
         let name = library_name("ISO 4032 M8", "Hex nut M8");
         assert_eq!(name.as_deref(), Some("Гайка М8 ISO 4032"));
+        let name = library_name("GOST 11371-78 M10", "Plain washer, product grade A M10");
+        assert_eq!(name.as_deref(), Some("Шайба 10 ГОСТ 11371-78"));
         assert_eq!(library_name("GOST 7798-70 M10x40", "Болт особый"), None);
         assert_eq!(library_name("АБВГ.001", "Plate"), None);
     }
