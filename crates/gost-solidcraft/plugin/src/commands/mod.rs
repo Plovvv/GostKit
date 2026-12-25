@@ -7,6 +7,7 @@ mod mass;
 mod panel;
 mod phrases;
 mod position;
+mod reference;
 mod requirements;
 mod roughness;
 mod spec;
@@ -37,6 +38,7 @@ pub fn run(entry: &str, params: &Value) -> Result<Value, PluginError> {
         "title-block" => title::run(params),
         "title-accept" => title::accept(),
         "requirements" => requirements::run(params),
+        "reference-size" => reference::run(),
         "phrases" => phrases::run(params),
         "spec" => spec::run(params),
         "spec-section" => spec::set(params),

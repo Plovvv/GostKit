@@ -5,6 +5,7 @@
 //! повторная запись переписывает её, а не добавляет вторую.
 
 use super::phrases;
+use super::reference;
 use super::title::{self, Model, Part};
 use crate::craft::plugin::types::PluginError;
 use crate::host;
@@ -51,6 +52,7 @@ fn choices(values: &Value) -> Requirements {
     Requirements {
         hardness: text("hardness"),
         reference_sizes: flag("reference_sizes"),
+        single_reference: false,
         sizes_from_model: flag("sizes_from_model"),
         tolerances: text("tolerances"),
         radius: text("radius"),
@@ -248,7 +250,8 @@ pub fn run(params: &Value) -> Result<Value, PluginError> {
         }
         phrases::save(&library)?;
     }
-    let text = choices(&Value::Object(chosen.clone())).text();
+    let mut requirements = choices(&Value::Object(chosen.clone()));
+    let text = requirements.text();
     let mut notes = part
         .stored_value(NOTES)
         .as_object()
@@ -286,6 +289,10 @@ pub fn run(params: &Value) -> Result<Value, PluginError> {
             drawing["id"].as_str().unwrap_or_default(),
             sheet["id"].as_str().unwrap_or_default()
         );
+        // «Размер» или «Размеры» — по числу размеров со звёздочкой на этом чертеже.
+        requirements.single_reference =
+            requirements.reference_sizes && reference::count(&inspected, part.id)? == 1;
+        let text = requirements.text();
         match place(
             text.as_deref(),
             notes.get(&key).and_then(Value::as_str),

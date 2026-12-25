@@ -29,6 +29,8 @@
       "drawing.symbol.delete",
       "drawing.symbol.placed.delete",
       "selection.get",
+      "drawing.dimension.inspect",
+      "drawing.dimension.edit",
       "inspect.holes",
       "component.properties",
       "component.list",
@@ -855,6 +857,25 @@
         ]
       },
       {
+        "name": "reference-size",
+        "title": "Звёздочка у размера",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "x-solidcraft-dialog": false,
+          "properties": {},
+          "title": "Звёздочка у размера"
+        },
+        "model_group": false,
+        "slots": [
+          {
+            "kind": "ribbon",
+            "name": "Model",
+            "label": "Звёздочка у размера"
+          }
+        ]
+      },
+      {
         "name": "show-panel",
         "title": "Показать панель",
         "effect": "edit",
@@ -881,6 +902,7 @@
           "apply",
           "title-block",
           "requirements",
+          "reference-size",
           "roughness-common",
           "open-roughness",
           "hole-label",
@@ -1016,7 +1038,8 @@
                     11,
                     12,
                     13,
-                    14
+                    14,
+                    22
                   ]
                 }
               },
@@ -1096,6 +1119,15 @@
               {
                 "widget": {
                   "text": "Спецификация: делается из сборки. Раздел детали: куда она в ней попадёт."
+                }
+              },
+              {
+                "widget": {
+                  "button": {
+                    "label": "Звёздочка у размера",
+                    "icon": null,
+                    "entry": "reference-size"
+                  }
                 }
               }
             ]

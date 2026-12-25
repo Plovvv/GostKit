@@ -9,6 +9,8 @@
 pub struct Requirements {
     pub hardness: String,
     pub reference_sizes: bool,
+    /// Справочный размер на листе один: пункт пишется в единственном числе.
+    pub single_reference: bool,
     pub sizes_from_model: bool,
     /// Квалитет неуказанных отклонений: «14», «12», «m» (ГОСТ 30893.1) или пусто.
     pub tolerances: String,
@@ -51,7 +53,12 @@ impl Requirements {
             items.push(sentence(&self.hardness));
         }
         if self.reference_sizes {
-            items.push(format!("*{NB}Размеры для справок."));
+            let word = if self.single_reference {
+                "Размер"
+            } else {
+                "Размеры"
+            };
+            items.push(format!("*{NB}{word} для справок."));
         }
         if self.sizes_from_model {
             items.push("Неуказанные размеры в соответствии с 3D-моделью.".to_string());
@@ -88,5 +95,21 @@ impl Requirements {
             .map(|(i, item)| format!("{}{NB}{item}", i + 1))
             .collect();
         (!lines.is_empty()).then(|| lines.join("\n"))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn one_reference_size_is_written_in_singular() {
+        let mut chosen = Requirements {
+            reference_sizes: true,
+            ..Requirements::default()
+        };
+        assert_eq!(chosen.items(), ["*\u{a0}Размеры для справок."]);
+        chosen.single_reference = true;
+        assert_eq!(chosen.items(), ["*\u{a0}Размер для справок."]);
     }
 }
