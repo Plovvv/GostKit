@@ -47,7 +47,8 @@
       "document.metadata",
       "drawing.sheet.add",
       "drawing.sheet.delete",
-      "drawing.create"
+      "drawing.create",
+      "selection.delete"
     ],
     "entries": [
       {

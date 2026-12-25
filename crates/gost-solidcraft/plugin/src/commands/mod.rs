@@ -1,6 +1,7 @@
 //! Команды плагина, по модулю на команду.
 
 mod about;
+mod circles;
 mod diameter;
 mod format;
 mod holes;

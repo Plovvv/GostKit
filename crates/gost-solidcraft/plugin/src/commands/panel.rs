@@ -70,7 +70,7 @@ fn diameters() -> Result<usize, PluginError> {
     let mut done = 0;
     for drawing in &drawings {
         mass::open(&drawing["id"])?;
-        done += diameter::convert_all(&[])?.0;
+        done += diameter::convert_all(&[])?.shelved;
     }
     match before {
         Some(drawing) => mass::open(&drawing["id"])?,

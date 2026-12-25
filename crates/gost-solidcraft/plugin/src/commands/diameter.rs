@@ -9,9 +9,11 @@
 //! Выноска SolidCraft всегда смотрит в середину текста, а полка должна быть под числом. Поэтому к
 //! числу добавлены пустые строки: сверху, когда выноска идёт вверх, и снизу, когда вниз.
 
+use super::circles::{self, without_count};
 use crate::craft::plugin::types::PluginError;
 use crate::host;
 use serde_json::{Value, json};
+use std::collections::BTreeMap;
 
 /// Начало имени обозначения-полки; дальше идёт номер размера.
 const SHELF: &str = "gostkit-diameter ";
@@ -26,8 +28,52 @@ const ARROW: f64 = 3.0;
 const HALF: f64 = 0.53;
 /// Наименьшая длина линии от окружности до полки, мм бумаги.
 const LEADER: f64 = 5.0;
+/// Центры окружностей ближе этого на листе, мм, считаются одним центром.
+const CONCENTRIC: f64 = 0.1;
 
 type Point = [f64; 2];
+
+/// Место числа у соосных окружностей: сторона, вверх ли, радиус наибольшей из них.
+type Spot = (f64, bool, f64);
+
+/// С какой стороны и выше или ниже центра сейчас стоит число.
+fn quarter(centre: Point, text: Point) -> (f64, bool) {
+    let side = if text[0] < centre[0] - 0.1 { -1.0 } else { 1.0 };
+    (side, text[1] >= centre[1] - 0.1)
+}
+
+/// Разводит числа соосных окружностей по четвертям, за наибольшую из них: иначе их линии идут
+/// почти по одной прямой и пересекают числа друг друга (ГОСТ 2.307-2011, пп. 5.31 и 5.36).
+/// Трогаются только те группы, где радиус только что стал диаметром: расставленное раньше
+/// остаётся на месте.
+fn spread(dimensions: &[(&str, Value)], fresh: &[String]) -> BTreeMap<String, Spot> {
+    let mut left: Vec<(&str, &Value, Point, f64, Point)> = dimensions
+        .iter()
+        .filter_map(|(id, old)| {
+            let (centre, radius) = circle(old)?;
+            let (text, ..) = text_box(old)?;
+            Some((*id, &old["record"]["view"], centre, radius, text))
+        })
+        .collect();
+    left.sort_by(|a, b| b.3.total_cmp(&a.3));
+    let mut spots = BTreeMap::new();
+    while let Some(&(_, view, centre, outer, text)) = left.first() {
+        let (group, rest): (Vec<_>, Vec<_>) = left.into_iter().partition(|m| {
+            m.1 == view && (m.2[0] - centre[0]).hypot(m.2[1] - centre[1]) < CONCENTRIC
+        });
+        left = rest;
+        if group.len() < 2 || !group.iter().any(|m| fresh.iter().any(|f| f == m.0)) {
+            continue;
+        }
+        // Наибольшая окружность остаётся в своей четверти, остальные идут по кругу от неё.
+        let (side, up) = quarter(centre, text);
+        let turns = [(side, up), (-side, up), (-side, !up), (side, !up)];
+        for (member, (side, up)) in group.iter().zip(turns.into_iter().cycle()) {
+            spots.insert(member.0.to_string(), (side, up, outer));
+        }
+    }
+    spots
+}
 
 fn point(value: &Value) -> Option<Point> {
     Some([value[0].as_f64()?, value[1].as_f64()?])
@@ -85,6 +131,16 @@ fn bare(own: Option<&str>) -> String {
         .filter(|line| !line.trim().is_empty())
         .collect();
     lines.join("\n")
+}
+
+/// Текст с количеством отверстий перед числом. Своё «отв.» человека не переделывается.
+fn counted(own: &str, count: Option<usize>) -> String {
+    match count {
+        Some(n) if !without_count(own).contains("отв") => {
+            format!("{n} отв. {}", without_count(own))
+        }
+        _ => own.to_string(),
+    }
 }
 
 fn padded(own: &str, up: bool) -> String {
@@ -158,7 +214,13 @@ fn edit(id: &str, set: Value) -> Result<Value, PluginError> {
 }
 
 /// Переставляет число и рисует под ним полку. `false`, если разложить размер не вышло.
-fn shelve(id: &str, old: &Value, cap: f64) -> Result<bool, PluginError> {
+fn shelve(
+    id: &str,
+    old: &Value,
+    cap: f64,
+    count: Option<usize>,
+    spot: Option<Spot>,
+) -> Result<bool, PluginError> {
     let view = &old["record"]["view"];
     let place = host::run("drawing.view.inspect", json!({ "view": view }))?;
     let bounds = &place["boundary_mm"];
@@ -175,10 +237,13 @@ fn shelve(id: &str, old: &Value, cap: f64) -> Result<bool, PluginError> {
         return Ok(false);
     }
     // Число остаётся с той стороны окружности, где его поставили.
-    let side = if was[0] < centre[0] - 0.1 { -1.0 } else { 1.0 };
-    let up = was[1] >= centre[1] - 0.1;
+    let (side, up, outer) = spot.unwrap_or_else(|| {
+        let (side, up) = quarter(centre, was);
+        (side, up, radius)
+    });
     let rise = if up { 1.0 } else { -1.0 };
-    let text = padded(&bare(old["record"]["override_text"].as_str()), up);
+    let own = bare(old["record"]["override_text"].as_str());
+    let text = padded(&counted(&own, count), up);
 
     // Пробное место далеко снаружи: по нему меряются рамка числа и зазор до линии.
     let away = radius + 30.0;
@@ -209,7 +274,7 @@ fn shelve(id: &str, old: &Value, cap: f64) -> Result<bool, PluginError> {
     let rim = half / angle.cos() + gap;
     let distance = (was[0] - centre[0])
         .hypot(was[1] - centre[1])
-        .max(radius + rim + LEADER);
+        .max(outer + rim + LEADER);
     let target = [
         centre[0] + side * distance * angle.cos(),
         centre[1] + rise * distance * angle.sin(),
@@ -238,19 +303,42 @@ fn shelve(id: &str, old: &Value, cap: f64) -> Result<bool, PluginError> {
     Ok(true)
 }
 
-/// Выделенные размеры диаметров, а без выделения все на открытом чертеже.
-/// Возвращает число поставленных на полку и пропущенных.
-pub(super) fn convert_all(picked: &[String]) -> Result<(usize, usize), PluginError> {
-    let drawing = host::run("drawing.inspect", json!({}))?;
-    let ids: Vec<&str> = drawing["sheets"]
+/// Что сделано на чертеже.
+#[derive(Default)]
+pub(super) struct Done {
+    pub shelved: usize,
+    pub skipped: usize,
+    pub diameters: usize,
+    pub removed: usize,
+}
+
+fn dimensions(drawing: &Value) -> Vec<&str> {
+    drawing["sheets"]
         .as_array()
         .into_iter()
         .flatten()
         .flat_map(|sheet| sheet["views"].as_array().into_iter().flatten())
         .flat_map(|view| view["dimensions"].as_array().into_iter().flatten())
         .filter_map(Value::as_str)
-        .collect();
+        .collect()
+}
+
+/// Выделенные размеры окружностей, а без выделения все на открытом чертеже.
+pub(super) fn convert_all(picked: &[String]) -> Result<Done, PluginError> {
     let chosen = |id: &str| picked.is_empty() || picked.iter().any(|p| p == id);
+    let before = host::run("drawing.inspect", json!({}))?;
+    let targets: Vec<&str> = dimensions(&before)
+        .into_iter()
+        .filter(|id| chosen(id))
+        .collect();
+    let prepared = circles::prepare(
+        before["id"].as_str().unwrap_or_default(),
+        &targets,
+        picked.is_empty(),
+    )?;
+    // Повторных размеров на чертеже уже нет, список читается заново.
+    let drawing = host::run("drawing.inspect", json!({}))?;
+    let ids = dimensions(&drawing);
     // Прежние полки выбранных размеров и полки удалённых размеров убираются.
     for symbol in drawing["symbols"].as_array().into_iter().flatten() {
         let Some(id) = symbol["name"].as_str().and_then(|n| n.strip_prefix(SHELF)) else {
@@ -263,32 +351,48 @@ pub(super) fn convert_all(picked: &[String]) -> Result<(usize, usize), PluginErr
             )?;
         }
     }
-    let (mut done, mut skipped) = (0, 0);
+    let mut done = Done {
+        diameters: prepared.diameters.len(),
+        removed: prepared.removed,
+        ..Done::default()
+    };
+    let mut circles = Vec::new();
     for id in ids.into_iter().filter(|id| chosen(id)) {
         let old = inspect(id)?;
-        if old["record"]["kind"]["radial"]["diameter"] != true {
-            continue;
+        if old["record"]["kind"]["radial"]["diameter"] == true {
+            circles.push((id, old));
         }
+    }
+    let spots = spread(&circles, &prepared.diameters);
+    for (id, old) in &circles {
         let cap = old["record"]["text_height"]
             .as_f64()
             .or_else(|| drawing["text_height"].as_f64())
             .unwrap_or(3.5);
-        if shelve(id, &old, cap)? {
-            done += 1;
+        let (count, spot) = (prepared.counts.get(*id), spots.get(*id));
+        if shelve(id, old, cap, count.copied(), spot.copied())? {
+            done.shelved += 1;
         } else {
-            skipped += 1;
+            done.skipped += 1;
         }
     }
-    Ok((done, skipped))
+    Ok(done)
 }
 
 /// Что сказать о поставленных на полку и пропущенных.
-pub(super) fn report(done: usize, skipped: usize) -> String {
-    match (done, skipped) {
+pub(super) fn report(done: &Done) -> String {
+    let mut message = match (done.shelved, done.skipped) {
         (0, 0) => "Размеров диаметра окружности на чертеже нет.".to_string(),
-        (_, 0) => format!("Диаметры на полке: {done}."),
-        _ => format!("На полке: {done}. Не получилось: {skipped} (повёрнутый вид?)."),
+        (n, 0) => format!("Диаметры на полке: {n}."),
+        (n, skipped) => format!("На полке: {n}. Не получилось: {skipped} (повёрнутый вид?)."),
+    };
+    if done.diameters > 0 {
+        message += &format!(" Радиусы окружностей стали диаметрами: {}.", done.diameters);
     }
+    if done.removed > 0 {
+        message += &format!(" Убрано повторных размеров отверстий: {}.", done.removed);
+    }
+    message
 }
 
 pub fn run() -> Result<Value, PluginError> {
@@ -304,12 +408,22 @@ pub fn run() -> Result<Value, PluginError> {
     let open = list["drawings"]
         .as_array()
         .is_some_and(|d| d.iter().any(|d| d["open"] == true));
-    let (done, skipped, message) = if open {
-        let (done, skipped) = convert_all(&picked)?;
-        (done, skipped, report(done, skipped))
+    let (done, message) = if open {
+        let done = convert_all(&picked)?;
+        let message = report(&done);
+        (done, message)
     } else {
-        (0, 0, "Откройте чертёж и нажмите ещё раз.".to_string())
+        (
+            Done::default(),
+            "Откройте чертёж и нажмите ещё раз.".to_string(),
+        )
     };
     host::say(&message);
-    Ok(json!({ "dimensions": done, "skipped": skipped, "message": message }))
+    Ok(json!({
+        "dimensions": done.shelved,
+        "skipped": done.skipped,
+        "diameters": done.diameters,
+        "removed": done.removed,
+        "message": message,
+    }))
 }
