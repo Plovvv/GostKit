@@ -24,6 +24,7 @@
       "drawing.note.inspect",
       "drawing.note.edit",
       "drawing.view.inspect",
+      "drawing.view.edit",
       "drawing.symbol.define",
       "drawing.symbol.place",
       "drawing.symbol.delete",
