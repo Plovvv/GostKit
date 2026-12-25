@@ -9,12 +9,12 @@
     "commands": [
       "drawing.list", "drawing.open", "drawing.close", "drawing.inspect", "drawing.sheet.set", "drawing.set",
       "drawing.note.add", "drawing.note.delete", "drawing.note.inspect", "drawing.note.edit",
-      "drawing.view.inspect", "drawing.symbol.define", "drawing.symbol.place", "drawing.symbol.delete",
+      "drawing.view.inspect", "drawing.symbol.define", "drawing.symbol.place", "drawing.symbol.delete", "drawing.symbol.placed.delete",
       "selection.get", "inspect.holes",
       "component.properties", "component.list", "inspect.measure", "component.metadata", "component.metadata.set",
       "document.metadata.set", "material.list", "material.create", "material.assign"
     ],
-    "entries": [{
+    "entries": [{"name": "sheet-format", "effect": "edit", "input_schema": {"type": "object", "title": "Формат листа", "x-solidcraft-field-order": "declared", "x-solidcraft-submit-label": "Оформить", "x-solidcraft-preview": false, "properties": {"format": {"type": "string", "title": "Формат", "default": "keep", "oneOf": [{"const": "keep", "title": "Как выбран у листа"}, {"const": "a4", "title": "А4"}, {"const": "a3", "title": "А3"}, {"const": "a2", "title": "А2"}, {"const": "a1", "title": "А1"}, {"const": "a0", "title": "А0"}]}, "sheet": {"type": "integer", "title": "Лист (0 — все)", "default": 0, "minimum": 0, "maximum": 200}}}, "slots": [{"kind": "ribbon", "name": "Model", "label": "Формат листа"}, {"kind": "menu", "name": "File", "label": "Формат листа"}]}, {
       "name": "title-block",
       "title": "Основная надпись",
       "effect": "edit",
@@ -122,7 +122,7 @@
       },
       "slots": [{"kind": "ribbon", "name": "Model", "label": "О GostKit"}]
     }],
-    "ribbon_groups": [{"label": "ГОСТ", "entries": ["title-block", "requirements", "mass", "mass-check", "hole-label", "hole-label-update", "about"]}],
+    "ribbon_groups": [{"label": "ГОСТ", "entries": ["title-block", "sheet-format", "requirements", "mass", "mass-check", "hole-label", "hole-label-update", "about"]}],
     "limits": {"fuel": 1000000000, "memory_mib": 32, "deadline_ms": 5000}
   }
 }
