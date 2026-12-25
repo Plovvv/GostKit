@@ -359,7 +359,11 @@ pub fn run(params: &Value) -> Result<Value, PluginError> {
     // За одно нажатие добавляется один пункт.
     let mut unfilled = false;
     let kind = text("item");
-    let own = if kind == OWN { text("own") } else { String::new() };
+    let own = if kind == OWN {
+        text("own")
+    } else {
+        String::new()
+    };
     if let Some(phrase) = kind.strip_prefix(PHRASE) {
         tt::add(&mut items, phrase.to_string());
     } else if kind == OWN {
