@@ -4,6 +4,11 @@
 //! заново, модель не меняется). Выноска это один значок SolidCraft на виде: точка, линия, полка и
 //! номер. В имени значка записано, на какие детали он показывает, по этому имени выноски потом
 //! переставляются и обновляются.
+//!
+//! Вторая дорога: человек ставит на чертеже штатную «Позиционную выноску» SolidCraft, а
+//! «Оформить позиции» заменяет кружок примечанием с выноской: номер над полкой. Такое примечание
+//! SolidCraft даёт таскать мышью, значок плагина нет. Линия идёт от контура и кончается стрелкой
+//! (ГОСТ 2.316-2008, п. 4.7). Полка это знаки «‾» второй строкой: у примечаний своей полки нет.
 
 use super::FONT;
 use super::spec::{DRAWING as SPEC, is_assembly};
@@ -520,6 +525,105 @@ pub fn add() -> Result<Value, PluginError> {
     Ok(say(&message))
 }
 
+/// Черта полки в тексте примечания.
+const BAR: char = '‾';
+
+/// Текст примечания-позиции: номер и под ним полка.
+fn shelf(number: u32) -> String {
+    let number = number.to_string();
+    let bars: String = std::iter::repeat_n(BAR, number.len().max(2) + 1).collect();
+    format!("{number}\n{bars}")
+}
+
+/// Примечание, которое оформила эта команда: число и черта второй строкой.
+fn is_shelf(text: &str) -> bool {
+    text.split_once('\n').is_some_and(|(number, bars)| {
+        number.parse::<u32>().is_ok() && !bars.is_empty() && bars.chars().all(|c| c == BAR)
+    })
+}
+
+/// Что сделано со штатными выносками и примечаниями-позициями.
+#[derive(Default)]
+struct Notes {
+    count: usize,
+    lost: usize,
+    unnumbered: usize,
+}
+
+/// Заменяет кружки открытого чертежа полками и сверяет номера уже оформленных.
+fn shelves(
+    occurrences: &Occurrences,
+    positions: &BTreeMap<u64, Position>,
+    done: &mut Notes,
+) -> Result<(), PluginError> {
+    let inspected = host::run("drawing.inspect", json!({}))?;
+    let views = inspected["sheets"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .flat_map(|sheet| sheet["views"].as_array().into_iter().flatten());
+    for view in views {
+        // Номера вида, уже стоящие на полках: номер ставится один раз (п. 7.3.4 ГОСТ Р 2.109).
+        let mut placed: BTreeMap<u32, Value> = BTreeMap::new();
+        for id in view["notes"].as_array().into_iter().flatten() {
+            let note = host::run("drawing.note.inspect", json!({ "note": id }))?;
+            let Some(text) = note["text"].as_str().filter(|text| is_shelf(text)) else {
+                continue;
+            };
+            let path = &note["record"]["anchor"]["edge"]["edge"]["path"];
+            let number = position_of(path, occurrences, positions).map(|p| p.number);
+            match number {
+                Some(number) if note["status"] == "ok" => {
+                    if shelf(number) != text {
+                        host::run(
+                            "drawing.note.edit",
+                            json!({ "note": id, "set": { "content": shelf(number) } }),
+                        )?;
+                    }
+                    placed.insert(number, id.clone());
+                    done.count += 1;
+                }
+                _ => {
+                    host::run("drawing.note.delete", json!({ "note": id }))?;
+                    done.lost += 1;
+                }
+            }
+        }
+        for id in view["balloons"].as_array().into_iter().flatten() {
+            let balloon = host::run("drawing.balloon.inspect", json!({ "balloon": id }))?;
+            let path = &balloon["occurrence"];
+            let position = position_of(path, occurrences, positions);
+            let (Some(position), Some(at)) = (position, point(&balloon["point"])) else {
+                done.unnumbered += 1;
+                continue;
+            };
+            host::run(
+                "drawing.note.add",
+                json!({
+                    "anchor": { "edge": {
+                        "view": view["id"],
+                        "edge": { "point": at, "path": path },
+                    }},
+                    "at": balloon["record"]["at"],
+                    "content": shelf(position.number),
+                    "align": "centre",
+                    "cap_mm": CAP,
+                    "at_edge": "picked",
+                }),
+            )?;
+            // Новая выноска того же номера переносит его.
+            match placed.remove(&position.number) {
+                Some(old) => {
+                    host::run("drawing.note.delete", json!({ "note": old }))?;
+                }
+                None => done.count += 1,
+            }
+            host::run("drawing.balloon.delete", json!({ "balloon": id }))?;
+        }
+    }
+    Ok(())
+}
+
 /// Переставляет все выноски позиций по нынешней модели и спецификации.
 pub fn update() -> Result<Value, PluginError> {
     let list = host::run("drawing.list", json!({}))?;
@@ -529,19 +633,15 @@ pub fn update() -> Result<Value, PluginError> {
         .find(|d| d["open"] == true)
         .map(|d| d["id"].clone());
     let (mut count, mut lost) = (0usize, 0usize);
-    let mut data = None;
-    for drawing in &drawings {
+    let (occurrences, positions) = (occurrences()?, positions()?);
+    let mut notes = Notes::default();
+    for drawing in drawings.iter().filter(|d| d["name"] != SPEC) {
         super::mass::open(&drawing["id"])?;
+        shelves(&occurrences, &positions, &mut notes)?;
         let found = marks()?;
         if found.is_empty() {
             continue;
         }
-        if data.is_none() {
-            data = Some((occurrences()?, positions()?));
-        }
-        let Some((occurrences, positions)) = &data else {
-            continue;
-        };
         let mut views: Vec<Value> = Vec::new();
         for (_, view, _) in &found {
             if !views.contains(view) {
@@ -559,7 +659,7 @@ pub fn update() -> Result<Value, PluginError> {
                 }
                 let mut kept: Vec<(u32, Part)> = Vec::new();
                 for part in parts {
-                    match position_of(&part.path, occurrences, positions) {
+                    match position_of(&part.path, &occurrences, &positions) {
                         Some(p) if view.draws(&part.path) => kept.push((p.number, part.clone())),
                         _ => lost += 1,
                     }
@@ -580,7 +680,20 @@ pub fn update() -> Result<Value, PluginError> {
         }
     }
     restore(before)?;
+    let count = count + notes.count;
+    let lost = lost + notes.lost;
     let mut message = format!("Позиций на чертеже: {count}.");
+    if count == 0 {
+        message = "Позиций нет. Поставьте на чертеже «Позиционную выноску» («Детали и таблицы») и \
+                   нажмите ещё раз."
+            .to_string();
+    }
+    if notes.unnumbered > 0 {
+        message += &format!(
+            " Кружков без номера в спецификации: {}, они оставлены.",
+            notes.unnumbered
+        );
+    }
     if lost > 0 {
         message += &format!(" Убрано выносок к удалённым или скрытым деталям: {lost}.");
     }
