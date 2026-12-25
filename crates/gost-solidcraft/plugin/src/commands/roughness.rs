@@ -199,12 +199,9 @@ fn common(roughness: &Roughness) -> Result<Value, PluginError> {
     let (value, process) = sizes(roughness, CORNER, &first["id"])?;
     let pieces = roughness::mark(roughness, CORNER, value, process);
     let [right, up] = roughness::extent(&pieces, value.max(process));
-    let at = [
-        width_mm - FRAME - INSET - right,
-        height_mm - FRAME - INSET - up,
-    ];
+    let at = corner([width_mm, height_mm], [right, up]);
     put(
-        &format!("{COMMON}1"),
+        &common_name([right, up]),
         &pieces,
         json!({ "sheet": first["id"] }),
         at,
@@ -213,6 +210,47 @@ fn common(roughness: &Roughness) -> Result<Value, PluginError> {
     Ok(say(
         "Общая шероховатость поставлена в правый верхний угол первого листа.",
     ))
+}
+
+/// Место углового знака на листе по его вылету вправо и вверх от острия.
+fn corner(sheet: [f64; 2], reach: [f64; 2]) -> [f64; 2] {
+    [0, 1].map(|i| sheet[i] - FRAME - INSET - reach[i])
+}
+
+/// Имя углового знака хранит его вылет вправо и вверх: `drawing.inspect` линий значка не отдаёт,
+/// а после смены формата знак надо поставить на то же расстояние от угла.
+fn common_name(reach: [f64; 2]) -> String {
+    format!("{COMMON}{:.3} {:.3}", reach[0], reach[1])
+}
+
+fn common_reach(name: &str) -> Option<[f64; 2]> {
+    let (right, up) = name.strip_prefix(COMMON)?.split_once(' ')?;
+    Some([right.parse().ok()?, up.parse().ok()?])
+}
+
+/// После смены формата возвращает общий знак листа в правый верхний угол. `drawing` это ответ
+/// `drawing.inspect`, `size` новые ширина и высота листа.
+pub fn refit_common(drawing: &Value, sheet: &Value, size: [f64; 2]) -> Result<(), PluginError> {
+    for symbol in drawing["symbols"].as_array().into_iter().flatten() {
+        let Some(reach) = symbol["name"].as_str().and_then(common_reach) else {
+            continue;
+        };
+        for placed in drawing["placed_symbols"].as_array().into_iter().flatten() {
+            if placed["symbol"] != symbol["id"] || placed["anchor"]["sheet"] != *sheet {
+                continue;
+            }
+            host::run(
+                "drawing.symbol.placed.delete",
+                json!({ "placement": placed["id"] }),
+            )?;
+            host::run(
+                "drawing.symbol.place",
+                json!({ "symbol": symbol["id"], "anchor": { "sheet": sheet },
+                    "at": corner(size, reach) }),
+            )?;
+        }
+    }
+    Ok(())
 }
 
 /// Выбранная грань: плоскость или цилиндр, и место, куда щёлкнули.
@@ -392,4 +430,21 @@ pub fn run(params: &Value) -> Result<Value, PluginError> {
         }
     }
     Ok(reply)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// После смены формата знак встаёт на то же расстояние от правого верхнего угла.
+    #[test]
+    fn moved_common_sign_keeps_its_offset() {
+        let read = common_reach(&common_name([32.815, 10.5]));
+        assert_eq!(read, Some([32.815, 10.5]));
+        let a4 = corner([210.0, 297.0], [32.815, 10.5]);
+        let a3 = corner([420.0, 297.0], [32.815, 10.5]);
+        assert!((a3[0] - a4[0] - 210.0).abs() < 1e-9);
+        assert!((a3[1] - a4[1]).abs() < 1e-9);
+        assert_eq!(common_reach("gost_title_block"), None);
+    }
 }

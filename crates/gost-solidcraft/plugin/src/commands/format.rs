@@ -193,6 +193,8 @@ fn sheet(sheet: &Value, at: usize, code: &str) -> Result<Option<usize>, PluginEr
     if let Some(width) = width {
         move_notes(sheet, width, paper.width)?;
     }
+    // Общий знак шероховатости стоит в правом верхнем углу нового листа.
+    super::roughness::refit_common(&drawing, &sheet["id"], [paper.width, paper.height])?;
     Ok(Some(list(&reply["outside"]).count()))
 }
 
