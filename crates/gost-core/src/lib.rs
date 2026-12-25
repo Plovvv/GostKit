@@ -9,5 +9,6 @@ pub mod mass;
 pub mod phrases;
 pub mod profiles;
 pub mod requirements;
+pub mod roughness;
 pub mod spec;
 pub mod title_block;

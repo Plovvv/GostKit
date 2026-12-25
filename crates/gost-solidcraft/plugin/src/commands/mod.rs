@@ -6,6 +6,7 @@ mod holes;
 mod mass;
 mod phrases;
 mod requirements;
+mod roughness;
 mod title;
 
 use crate::craft::plugin::types::PluginError;
@@ -35,6 +36,7 @@ pub fn run(entry: &str, params: &Value) -> Result<Value, PluginError> {
         "mass-check" => mass::run(false),
         "hole-label" => holes::add(),
         "hole-label-update" => holes::update(),
+        "roughness" => roughness::run(params),
         _ => Err(crate::host::invalid(
             "entry",
             format!("нет команды `{entry}`"),
