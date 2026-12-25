@@ -1,0 +1,12 @@
+{
+  "entry": "open-spec",
+  "design": "plate.sc",
+  "params": {},
+  "expect": {
+    "reply": {
+      "result": {
+        "message": "Спецификация делается для сборки. Откройте сборку и нажмите ещё раз."
+      }
+    }
+  }
+}

@@ -146,15 +146,39 @@ fn open_drawing() -> Result<Value, PluginError> {
             return Ok(inspected);
         }
     }
+    // Шаблон из настроек SolidCraft подставляет только своим окнам, а открыть файл шаблона
+    // плагин не может (нужно разрешение на файлы). Поэтому берём заводской лист и ставим ему
+    // формат и поля.
     host_run("drawing.create", json!({}))?;
+    let created = host_run("drawing.inspect", json!({}))?;
+    host_run(
+        "drawing.sheet.set",
+        json!({"sheet": created["sheets"][0]["id"], "size": {"standard": "a4"},
+            "orientation": "portrait", "margins": {"left_mm": 20.0, "right_mm": 5.0,
+            "top_mm": 5.0, "bottom_mm": 5.0}}),
+    )?;
     blank()?.ok_or_else(|| {
         invalid(
             "drawing",
-            "новый чертёж получился без рамки ГОСТ. Запустите установщик GostKit ещё раз: \
-             он назначает шаблоны ГОСТ для новых чертежей",
+            "не получилось подготовить лист спецификации. Создайте чертёж вручную \
+             («Файл», «Новый чертёж») и нажмите ещё раз",
         )
     })
 }
+
+/// Спецификация есть только у сборки. Состав SolidCraft отдаёт и для одной детали (её самой),
+/// поэтому смотрим на компоненты.
+pub fn is_assembly() -> Result<bool, PluginError> {
+    let list = host_run("component.list", json!({}))?;
+    Ok(list["components"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .any(|c| c["id"].as_u64().is_some_and(|id| id != 0)))
+}
+
+pub const NOT_ASSEMBLY: &str =
+    "Спецификация делается для сборки. Откройте сборку и нажмите ещё раз.";
 
 /// Открытый чертёж, если в нём можно чертить спецификацию: рамка ГОСТ и ни одного вида,
 /// или это уже спецификация.
@@ -311,14 +335,11 @@ fn documents(root: &Value, params: &Value) -> Result<Vec<Document>, PluginError>
 }
 
 pub fn run(params: &Value) -> Result<Value, PluginError> {
+    if !is_assembly()? {
+        return Err(invalid("design", NOT_ASSEMBLY));
+    }
     let root = host_run("document.metadata", json!({}))?;
     let top = host_run("assembly.bom", json!({"levels": "top"}))?;
-    if top["rows"].as_array().is_none_or(Vec::is_empty) {
-        return Err(invalid(
-            "design",
-            "в этой модели нет компонентов: спецификация делается для сборки",
-        ));
-    }
     let all = host_run("assembly.bom", json!({"levels": "all"}))?;
     let inspected = open_drawing()?;
     let documents = documents(&root, params)?;

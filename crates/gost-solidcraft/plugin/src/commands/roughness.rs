@@ -380,12 +380,17 @@ fn stand(
     }
 }
 
+pub const NO_FACE: &str = "Сначала выберите грань: слева сверху «Дизайн», щёлкните по грани и \
+    нажмите «Шероховатость поверхности» ещё раз.";
+
+pub fn has_face() -> Result<bool, PluginError> {
+    Ok(selected()?.is_some())
+}
+
 /// Знак на поверхности ставится только по выбранной грани: без неё он повис бы в воздухе.
 fn surface(roughness: &Roughness) -> Result<Value, PluginError> {
     let Some(face) = selected()? else {
-        return Ok(say(
-            "Выберите в модели плоскую или цилиндрическую грань и нажмите кнопку ещё раз.",
-        ));
+        return Ok(say(NO_FACE));
     };
     let drawings = drawings()?;
     for drawing in &drawings {

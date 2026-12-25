@@ -1,0 +1,8 @@
+{
+  "entry": "open-roughness-common",
+  "design": "plate.sc",
+  "params": {},
+  "expect": {
+    "error": "interactive_required"
+  }
+}

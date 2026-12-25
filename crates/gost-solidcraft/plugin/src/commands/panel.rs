@@ -1,6 +1,6 @@
 //! Кнопки панели «ГОСТ»: «Оформить по ГОСТ» и открытие окон.
 
-use super::{format, holes, mass, title};
+use super::{format, holes, mass, roughness, spec, title};
 use crate::craft::plugin::forms;
 use crate::craft::plugin::types::PluginError;
 use crate::host;
@@ -8,6 +8,16 @@ use serde_json::{Value, json};
 
 /// Нажатие в панели не открывает окно команды: его открывает эта кнопка.
 pub fn open(entry: &str) -> Result<Value, PluginError> {
+    // Если окну нечего делать, говорим это сразу, не открывая его.
+    let refusal = match entry {
+        "spec" if !spec::is_assembly()? => Some(spec::NOT_ASSEMBLY),
+        "roughness" if !roughness::has_face()? => Some(roughness::NO_FACE),
+        _ => None,
+    };
+    if let Some(message) = refusal {
+        host::say(message);
+        return Ok(json!({ "message": message }));
+    }
     forms::open(entry, "{}")?;
     Ok(json!({}))
 }

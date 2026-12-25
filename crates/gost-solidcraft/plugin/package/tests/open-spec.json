@@ -1,4 +1,8 @@
 {
   "entry": "open-spec",
-  "expect": {"error": "interactive_required"}
+  "design": "unit.sc",
+  "params": {},
+  "expect": {
+    "error": "interactive_required"
+  }
 }

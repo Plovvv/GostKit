@@ -512,13 +512,7 @@
             }
           }
         },
-        "slots": [
-          {
-            "kind": "ribbon",
-            "name": "Model",
-            "label": "Спецификация"
-          }
-        ]
+        "model_group": false
       },
       {
         "name": "spec-section",
@@ -599,31 +593,16 @@
         "model_group": false
       },
       {
-        "name": "roughness",
-        "title": "Шероховатость",
+        "name": "roughness-common",
+        "title": "Общая шероховатость",
         "effect": "edit",
         "input_schema": {
           "type": "object",
-          "title": "Шероховатость",
+          "title": "Общая шероховатость",
           "x-solidcraft-field-order": "declared",
           "x-solidcraft-submit-label": "Поставить",
           "x-solidcraft-preview": false,
           "properties": {
-            "place": {
-              "type": "string",
-              "title": "Куда",
-              "default": "surface",
-              "oneOf": [
-                {
-                  "const": "surface",
-                  "title": "На поверхность"
-                },
-                {
-                  "const": "common",
-                  "title": "Общий знак в углу листа"
-                }
-              ]
-            },
             "value": {
               "type": "string",
               "title": "Значение",
@@ -658,15 +637,61 @@
               "title": "Способ обработки",
               "default": ""
             }
-          }
+          },
+          "description": "Знак в правом верхнем углу первого листа, на всю деталь."
         },
         "slots": [
           {
             "kind": "ribbon",
             "name": "Model",
-            "label": "Шероховатость"
+            "label": "Общая шероховатость"
           }
         ]
+      },
+      {
+        "name": "roughness",
+        "title": "Шероховатость поверхности",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "title": "Шероховатость поверхности",
+          "x-solidcraft-field-order": "declared",
+          "x-solidcraft-submit-label": "Поставить",
+          "x-solidcraft-preview": false,
+          "properties": {
+            "value": {
+              "type": "string",
+              "title": "Значение",
+              "default": "Ra 3,2"
+            },
+            "sign": {
+              "type": "string",
+              "title": "Знак",
+              "default": "any",
+              "oneOf": [
+                {
+                  "const": "any",
+                  "title": "Обработка любая"
+                },
+                {
+                  "const": "removal",
+                  "title": "Удаление слоя"
+                },
+                {
+                  "const": "no_removal",
+                  "title": "Без удаления слоя"
+                }
+              ]
+            },
+            "process": {
+              "type": "string",
+              "title": "Способ обработки",
+              "default": ""
+            }
+          },
+          "description": "Знак встанет на грань, выбранную в модели. На чертеже нужен вид, где эта грань видна ребром."
+        },
+        "model_group": false
       },
       {
         "name": "about",
@@ -727,6 +752,18 @@
         "model_group": false
       },
       {
+        "name": "open-roughness-common",
+        "title": "Общая шероховатость",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "x-solidcraft-dialog": false,
+          "properties": {},
+          "title": "Общая шероховатость"
+        },
+        "model_group": false
+      },
+      {
         "name": "open-roughness",
         "title": "Шероховатость",
         "effect": "edit",
@@ -736,7 +773,14 @@
           "properties": {},
           "title": "Шероховатость"
         },
-        "model_group": false
+        "model_group": false,
+        "slots": [
+          {
+            "kind": "ribbon",
+            "name": "Model",
+            "label": "Шероховатость поверхности"
+          }
+        ]
       },
       {
         "name": "open-spec-section",
@@ -772,7 +816,14 @@
           "properties": {},
           "title": "Спецификация"
         },
-        "model_group": false
+        "model_group": false,
+        "slots": [
+          {
+            "kind": "ribbon",
+            "name": "Model",
+            "label": "Спецификация"
+          }
+        ]
       }
     ],
     "ribbon_groups": [
@@ -782,9 +833,10 @@
           "apply",
           "title-block",
           "requirements",
-          "roughness",
+          "roughness-common",
+          "open-roughness",
           "hole-label",
-          "spec"
+          "open-spec"
         ]
       }
     ],
@@ -873,7 +925,7 @@
               {
                 "widget": {
                   "button": {
-                    "label": "Шероховатость",
+                    "label": "Шероховатость поверхности",
                     "icon": null,
                     "entry": "open-roughness"
                   }
@@ -881,7 +933,7 @@
               },
               {
                 "widget": {
-                  "text": "Сначала в модели щёлкните по грани."
+                  "text": "В «Дизайне» щёлкните по грани, потом эта кнопка."
                 }
               },
               {
@@ -901,6 +953,8 @@
               {
                 "widget": {
                   "group": [
+                    18,
+                    19,
                     8,
                     9,
                     10,
@@ -944,6 +998,20 @@
                     15,
                     16
                   ]
+                }
+              },
+              {
+                "widget": {
+                  "button": {
+                    "label": "Общая шероховатость",
+                    "icon": null,
+                    "entry": "open-roughness-common"
+                  }
+                }
+              },
+              {
+                "widget": {
+                  "text": "Знак в углу листа на всю деталь. Можно прямо с чертежа."
                 }
               }
             ]

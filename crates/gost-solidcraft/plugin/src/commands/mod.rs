@@ -43,6 +43,11 @@ pub fn run(entry: &str, params: &Value) -> Result<Value, PluginError> {
         "hole-label" => holes::add(),
         "hole-label-update" => holes::update(),
         "roughness" => roughness::run(params),
+        "roughness-common" => {
+            let mut params = params.clone();
+            params["place"] = "common".into();
+            roughness::run(&params)
+        }
         _ if entry.starts_with("open-") => panel::open(&entry["open-".len()..]),
         _ => Err(crate::host::invalid(
             "entry",
