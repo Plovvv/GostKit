@@ -20,9 +20,10 @@ const BINDING: f64 = 20.0;
 const OURS: &str = "gost_";
 const BLOCK_SYMBOL: &str = "gost_title_block";
 
-/// Формат по коду (`a3`) или по размерам листа. A3 бывает и вертикальным, но только
-/// у следующих листов.
-fn paper(code: &str, size: [f64; 2], form: Form) -> Option<Paper> {
+/// Формат по коду (`a3`) или по размерам листа и его положение. A4 всегда книжный. Если
+/// положение не выбрано, остаётся то, что у листа; с листа A4 на больший формат из окна команды
+/// переходим в альбомное.
+fn paper(code: &str, orientation: &str, size: [f64; 2]) -> Option<Paper> {
     let long = size[0].max(size[1]);
     let found = PAPERS.into_iter().find(|p| {
         if code == KEEP {
@@ -31,16 +32,16 @@ fn paper(code: &str, size: [f64; 2], form: Form) -> Option<Paper> {
             p.code == code
         }
     })?;
-    let portrait = code == KEEP && found.code == "a3" && size[1] > size[0];
-    Some(if portrait && form == Form::Next {
-        Paper {
-            width: found.height,
-            height: found.width,
-            ..found
-        }
-    } else {
-        found
-    })
+    if found.code == "a4" {
+        return Some(found);
+    }
+    let from_a4 = (long - 297.0).abs() < 0.5 && (size[0].min(size[1]) - 210.0).abs() < 0.5;
+    let portrait = match orientation {
+        "portrait" => true,
+        "landscape" => false,
+        _ => size[1] > size[0] && !from_a4,
+    };
+    Some(if portrait { found.turned() } else { found })
 }
 
 /// Форма основной надписи по графам листа. Второй и следующие листы без рамки (только что
@@ -128,13 +129,18 @@ fn symbol(drawing: &Value, name: &str, pieces: &[Value]) -> Result<Value, Plugin
 
 /// Переоформляет один лист и отвечает, сколько видов не поместилось. `None`, если размер листа
 /// не из ГОСТ 2.301.
-fn sheet(sheet: &Value, at: usize, code: &str) -> Result<Option<usize>, PluginError> {
+fn sheet(
+    sheet: &Value,
+    at: usize,
+    code: &str,
+    orientation: &str,
+) -> Result<Option<usize>, PluginError> {
     // Заново: прошлый лист мог добавить значки.
     let drawing = host::run("drawing.inspect", json!({}))?;
     let (old, width) = placed(&drawing, sheet);
     let form = form(sheet, at, !old.is_empty());
     let size = [0, 1].map(|i| sheet["size_mm"][i].as_f64().unwrap_or(0.0));
-    let Some(paper) = paper(code, size, form) else {
+    let Some(paper) = paper(code, orientation, size) else {
         return Ok(None);
     };
     let new = template::template(paper, form);
@@ -168,8 +174,8 @@ fn sheet(sheet: &Value, at: usize, code: &str) -> Result<Option<usize>, PluginEr
         // Основная надпись у каждого формата своя («Формат А3»), остальные значки общие.
         let name = match form {
             _ if !block => name.to_string(),
-            Form::First => format!("{name}_{}", paper.code),
-            Form::Text => format!("{name}_text_{}", paper.code),
+            Form::First => format!("{name}_{}_{}", paper.code, paper.width),
+            Form::Text => format!("{name}_text_{}_{}", paper.code, paper.width),
             Form::Next => format!("{name}_next_{}_{}", paper.code, paper.width),
         };
         let id = symbol(&drawing, &name, &pieces)?;
@@ -206,6 +212,7 @@ fn forget_unused() -> Result<(), PluginError> {
 
 pub fn run(params: &Value) -> Result<Value, PluginError> {
     let code = params["format"].as_str().unwrap_or(KEEP);
+    let orientation = params["orientation"].as_str().unwrap_or(KEEP);
     // 0: все листы.
     let only = params["sheet"].as_u64().unwrap_or(0);
     let list_reply = host::run("drawing.list", json!({}))?;
@@ -233,7 +240,7 @@ pub fn run(params: &Value) -> Result<Value, PluginError> {
             if only != 0 && only != at as u64 + 1 {
                 continue;
             }
-            match sheet(one, at, code)? {
+            match sheet(one, at, code, orientation)? {
                 Some(views) => {
                     done += 1;
                     outside += views;

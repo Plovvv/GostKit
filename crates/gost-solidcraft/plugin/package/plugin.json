@@ -88,6 +88,25 @@
                 }
               ]
             },
+            "orientation": {
+              "type": "string",
+              "title": "Положение",
+              "default": "keep",
+              "oneOf": [
+                {
+                  "const": "keep",
+                  "title": "Как у листа"
+                },
+                {
+                  "const": "landscape",
+                  "title": "Альбомное"
+                },
+                {
+                  "const": "portrait",
+                  "title": "Книжное"
+                }
+              ]
+            },
             "sheet": {
               "type": "integer",
               "title": "Лист (0 — все)",

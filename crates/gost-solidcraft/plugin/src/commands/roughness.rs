@@ -214,7 +214,12 @@ fn common(roughness: &Roughness) -> Result<Value, PluginError> {
 
 /// Место углового знака на листе по его вылету вправо и вверх от острия.
 fn corner(sheet: [f64; 2], reach: [f64; 2]) -> [f64; 2] {
-    [0, 1].map(|i| sheet[i] - FRAME - INSET - reach[i])
+    let mut at = [0, 1].map(|i| sheet[i] - FRAME - INSET - reach[i]);
+    // У книжных листов больше A4 в правом верхнем углу стоит вертикальная графа 26: знак левее.
+    if sheet[1] > sheet[0] && sheet[0] > 210.5 {
+        at[0] -= gost_core::title_block::GRAPH_26.1;
+    }
+    at
 }
 
 /// Имя углового знака хранит его вылет вправо и вверх: `drawing.inspect` линий значка не отдаёт,
