@@ -349,7 +349,9 @@ fn install(options: &Options, places: &Places, cli: &Path) -> Outcome {
         "  2. Шаблоны рамок: {}",
         places.home().join("templates").display()
     );
-    println!("  3. Плагин GostKit в SolidCraft. Из ваших файлов он может только читать папку шаблонов");
+    println!(
+        "  3. Плагин GostKit в SolidCraft. Из ваших файлов он может только читать папку шаблонов"
+    );
     println!("     GostKit (п. 2). Других файлов и сети он не видит.");
     println!("  4. Новые чертежи SolidCraft: деталь на A4, сборка на A3, виды по первому углу.");
     println!("     В поле «Шрифт интерфейса» появится IBMPlexSans.ttf: вид программы не меняется,");

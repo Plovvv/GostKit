@@ -231,7 +231,7 @@
           "type": "object",
           "title": "Технические требования",
           "x-solidcraft-field-order": "declared",
-          "x-solidcraft-submit-label": "Записать",
+          "x-solidcraft-submit-label": "Вставить",
           "x-solidcraft-preview": false,
           "properties": {
             "component": {
@@ -240,134 +240,70 @@
               "default": "0",
               "x-solidcraft-choices": "hook"
             },
-            "hardness": {
+            "item1": {
               "type": "string",
-              "title": "Твёрдость",
-              "default": ""
-            },
-            "reference_sizes": {
-              "type": "boolean",
-              "title": "* Размеры для справок",
-              "default": false
-            },
-            "sizes_from_model": {
-              "type": "boolean",
-              "title": "Размеры по 3D-модели",
-              "default": false
-            },
-            "tolerances": {
-              "type": "string",
-              "title": "Отклонения",
-              "default": "",
-              "oneOf": [
-                {
-                  "const": "",
-                  "title": "Не писать"
-                },
-                {
-                  "const": "14",
-                  "title": "H14, h14, ±IT14/2"
-                },
-                {
-                  "const": "12",
-                  "title": "H12, h12, ±IT12/2"
-                },
-                {
-                  "const": "m",
-                  "title": "ГОСТ 30893.1-m"
-                }
-              ]
-            },
-            "radius": {
-              "type": "string",
-              "title": "Радиусы скруглений, мм",
-              "default": ""
-            },
-            "through_holes": {
-              "type": "boolean",
-              "title": "Все отверстия сквозные",
-              "default": false
-            },
-            "sharp_edges": {
-              "type": "boolean",
-              "title": "Острые кромки притупить",
-              "default": false
-            },
-            "coating": {
-              "type": "string",
-              "title": "Покрытие",
-              "default": ""
-            },
-            "phrase1": {
-              "type": "string",
-              "title": "1. Готовая фраза",
-              "default": "",
-              "x-solidcraft-choices": "hook",
-              "x-solidcraft-section": "Ещё пункты"
-            },
-            "custom1": {
-              "type": "string",
-              "title": "1. Текст на листе",
-              "default": ""
-            },
-            "phrase2": {
-              "type": "string",
-              "title": "2. Готовая фраза",
+              "title": "Пункт",
               "default": "",
               "x-solidcraft-choices": "hook"
             },
-            "custom2": {
+            "variant1": {
               "type": "string",
-              "title": "2. Текст на листе",
-              "default": ""
-            },
-            "phrase3": {
-              "type": "string",
-              "title": "3. Готовая фраза",
+              "title": "Вариант",
               "default": "",
               "x-solidcraft-choices": "hook"
             },
-            "custom3": {
+            "value1": {
               "type": "string",
-              "title": "3. Текст на листе",
+              "title": "Значение",
               "default": ""
             },
-            "phrase4": {
+            "item2": {
               "type": "string",
-              "title": "4. Готовая фраза",
+              "title": "Ещё пункт",
               "default": "",
               "x-solidcraft-choices": "hook"
             },
-            "custom4": {
+            "variant2": {
               "type": "string",
-              "title": "4. Текст на листе",
-              "default": ""
-            },
-            "phrase5": {
-              "type": "string",
-              "title": "5. Готовая фраза",
+              "title": "Вариант",
               "default": "",
               "x-solidcraft-choices": "hook"
             },
-            "custom5": {
+            "value2": {
               "type": "string",
-              "title": "5. Текст на листе",
+              "title": "Значение",
               "default": ""
             },
-            "phrase6": {
+            "own": {
               "type": "string",
-              "title": "6. Готовая фраза",
-              "default": "",
-              "x-solidcraft-choices": "hook"
-            },
-            "custom6": {
-              "type": "string",
-              "title": "6. Текст на листе",
+              "title": "Свой текст",
               "default": ""
             },
             "remember": {
               "type": "boolean",
-              "title": "Добавить мои тексты в список фраз",
+              "title": "Запомнить мой текст в списке",
+              "default": false
+            },
+            "template": {
+              "type": "string",
+              "title": "Взять шаблон",
+              "default": "",
+              "x-solidcraft-choices": "hook",
+              "x-solidcraft-section": "Шаблоны"
+            },
+            "forget": {
+              "type": "boolean",
+              "title": "Удалить этот шаблон",
+              "default": false
+            },
+            "save_as": {
+              "type": "string",
+              "title": "Сохранить как шаблон",
+              "default": ""
+            },
+            "clear": {
+              "type": "boolean",
+              "title": "Сначала убрать все пункты",
               "default": false
             }
           }

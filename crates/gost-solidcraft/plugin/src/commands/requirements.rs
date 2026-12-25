@@ -1,19 +1,26 @@
-//! «Технические требования»: пункты из окна встают одним текстом над основной надписью
-//! первого листа (ГОСТ Р 2.316-2023, 6.2 и 6.11).
+//! «Технические требования»: окно вставляет типовые пункты в заметку над основной надписью
+//! первого листа (ГОСТ Р 2.316-2023, 6.2 и 6.11). Саму заметку правят щелчком по ней на чертеже,
+//! поэтому перед вставкой текст читается с листа и набранное не теряется.
 //!
-//! Выбор хранится в свойствах детали под `ru.gostkit`, там же номер поставленной заметки:
-//! повторная запись переписывает её, а не добавляет вторую.
+//! Копия текста и номера заметок лежат в свойствах детали под `ru.gostkit`: из 3D-модели
+//! требования тоже можно дополнять, даже пока чертежа нет. Шаблоны и свои фразы общие для всех
+//! чертежей и лежат в `user-storage`.
 
 use super::phrases;
 use super::reference;
 use super::title::{self, Model, Part};
 use crate::craft::plugin::types::PluginError;
+use crate::craft::plugin::user_storage;
 use crate::host;
-use gost_core::requirements::Requirements;
+use gost_core::requirements as tt;
 use serde_json::{Map, Value, json};
+use std::collections::BTreeMap;
 
-const CHOICES: &str = "requirements";
+const TEXT: &str = "requirements_text";
 const NOTES: &str = "requirement_notes";
+const TEMPLATES: &str = "templates";
+/// Приставка значения списка, за которой идёт сама фраза.
+const PHRASE: &str = "=";
 const CAP: f64 = 5.0;
 /// Шаг строк заметки SolidCraft в высотах шрифта.
 const PITCH: f64 = 10.0 / 7.0;
@@ -27,94 +34,59 @@ const WRAP: f64 = BLOCK - INDENT - 3.0;
 /// Просвет над основной надписью, мм.
 const GAP: f64 = 8.0;
 
-const FLAGS: [&str; 4] = [
-    "reference_sizes",
-    "sizes_from_model",
-    "through_holes",
-    "sharp_edges",
-];
-const TEXTS: [&str; 10] = [
-    "hardness",
-    "tolerances",
-    "radius",
-    "coating",
-    "custom1",
-    "custom2",
-    "custom3",
-    "custom4",
-    "custom5",
-    "custom6",
-];
+type Templates = BTreeMap<String, Vec<String>>;
 
-fn choices(values: &Value) -> Requirements {
-    let flag = |name: &str| values[name] == true;
-    let text = |name: &str| values[name].as_str().unwrap_or("").to_string();
-    Requirements {
-        hardness: text("hardness"),
-        reference_sizes: flag("reference_sizes"),
-        single_reference: false,
-        sizes_from_model: flag("sizes_from_model"),
-        tolerances: text("tolerances"),
-        radius: text("radius"),
-        through_holes: flag("through_holes"),
-        sharp_edges: flag("sharp_edges"),
-        coating: text("coating"),
-        custom: (1..=6).map(|i| text(&format!("custom{i}"))).collect(),
+fn templates() -> Result<Templates, PluginError> {
+    match user_storage::get(TEMPLATES)? {
+        Some(text) => serde_json::from_str(&text).map_err(|e| host::invalid(TEMPLATES, e)),
+        None => Ok(Templates::new()),
     }
 }
 
-/// Свои пункты с подставленным типовым текстом: пустое поле берёт фразу из списка.
-fn picked(chosen: &mut Map<String, Value>, params: &Value) {
-    for i in 1..=6 {
-        let name = format!("custom{i}");
-        let typed = params[&name].as_str().is_some_and(|t| !t.trim().is_empty());
-        let phrase = params[format!("phrase{i}")].as_str().unwrap_or("");
-        if !typed && !phrase.is_empty() {
-            chosen.insert(name, phrase.into());
-        }
-    }
+fn save_templates(templates: &Templates) -> Result<(), PluginError> {
+    let text = serde_json::to_string(templates).map_err(|e| host::invalid(TEMPLATES, e))?;
+    user_storage::set(TEMPLATES, &text)
 }
 
-/// Заполняет окно тем, что записано в прошлый раз.
+/// Списки окна и видимость полей под выбранным пунктом.
 pub fn fields(values: &Value) -> Result<Value, PluginError> {
     let model = Model::read()?;
-    let part = Part::read(&model, title::chosen(values))?;
     let mut reply = Map::new();
     reply.insert("component".into(), json!({ "choices": model.parts() }));
-    let stored = &part.stored_value(CHOICES);
-    for name in FLAGS {
-        reply.insert(name.into(), json!({ "default": stored[name] == true }));
+    let mut choices = vec![json!({ "const": "", "title": "—" })];
+    for (name, title) in tt::KINDS {
+        choices.push(json!({ "const": name, "title": title }));
     }
-    for name in TEXTS {
-        let text = stored[name].as_str().unwrap_or("");
-        reply.insert(name.into(), json!({ "default": text }));
+    for phrase in phrases::choices(&phrases::load()?, "—").into_iter().skip(1) {
+        let text = phrase["const"].as_str().unwrap_or("");
+        choices.push(json!({ "const": format!("{PHRASE}{text}"), "title": phrase["title"] }));
     }
-    // Выбранная из списка фраза сразу видна в поле пункта, там её можно поправить.
-    let library = phrases::load()?;
-    let choices = phrases::choices(&library, "—");
-    for i in 1..=6 {
-        let list = format!("phrase{i}");
-        let phrase = values[&list].as_str().unwrap_or("");
-        if !phrase.is_empty() {
-            reply.insert(format!("custom{i}"), json!({ "default": phrase }));
-        }
-        reply.insert(list, json!({ "choices": choices }));
+    for i in 1..=2 {
+        let kind = values[format!("item{i}")].as_str().unwrap_or("");
+        reply.insert(format!("item{i}"), json!({ "choices": choices }));
+        let variants: Vec<Value> = tt::variants(kind)
+            .into_iter()
+            .map(|(name, title)| json!({ "const": name, "title": title }))
+            .collect();
+        let variant = if variants.is_empty() {
+            json!({ "visible": false })
+        } else {
+            json!({ "visible": true, "choices": variants, "default": variants[0]["const"] })
+        };
+        reply.insert(format!("variant{i}"), variant);
+        let value = match tt::value_hint(kind) {
+            Some(hint) => json!({ "visible": true, "hint": hint }),
+            None => json!({ "visible": false }),
+        };
+        reply.insert(format!("value{i}"), value);
     }
-    // Следующий пункт появляется, когда заполнен предыдущий: пустые поля не мешают.
-    let filled = |i: usize| {
-        let custom = format!("custom{i}");
-        let text = values.get(&custom).unwrap_or(&stored[&custom]);
-        [text, &values[format!("phrase{i}")]]
-            .iter()
-            .any(|v| v.as_str().is_some_and(|t| !t.trim().is_empty()))
-    };
-    for i in 2..=6 {
-        let visible = filled(i - 1) || (i..=6).any(filled);
-        for name in [format!("phrase{i}"), format!("custom{i}")] {
-            let field = reply.entry(name).or_insert_with(|| json!({}));
-            field["visible"] = visible.into();
-        }
+    let mut names = vec![json!({ "const": "", "title": "—" })];
+    for name in templates()?.keys() {
+        names.push(json!({ "const": name, "title": name }));
     }
+    let chosen = values["template"].as_str().unwrap_or("");
+    reply.insert("template".into(), json!({ "choices": names }));
+    reply.insert("forget".into(), json!({ "visible": !chosen.is_empty() }));
     Ok(Value::Object(reply))
 }
 
@@ -157,6 +129,17 @@ struct Placed {
     over_view: u32,
 }
 
+/// Заметка `id`, если она ещё стоит на листе.
+fn on_sheet<'a>(sheet: &Value, id: Option<&'a str>) -> Option<&'a str> {
+    id.filter(|id| {
+        sheet["notes"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .any(|n| n == *id)
+    })
+}
+
 /// Ставит, переписывает или убирает заметку на листе. Возвращает номер заметки, если она есть.
 fn place(
     text: Option<&str>,
@@ -164,13 +147,7 @@ fn place(
     sheet: &Value,
     placed: &mut Placed,
 ) -> Result<Option<String>, PluginError> {
-    let old = old.filter(|id| {
-        sheet["notes"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .any(|n| n == *id)
-    });
+    let old = on_sheet(sheet, old);
     let Some(text) = text else {
         if let Some(id) = old {
             host::run("drawing.note.delete", json!({ "note": id }))?;
@@ -231,109 +208,204 @@ fn place(
     Ok(Some(id))
 }
 
-/// Записывает выбор в деталь и на первый лист каждого её чертежа.
-pub fn run(params: &Value) -> Result<Value, PluginError> {
-    let part = Part::read(&Model::read()?, title::chosen(params))?;
-    let before = part.stored_value(CHOICES);
-    let mut chosen = before.as_object().cloned().unwrap_or_default();
-    for name in FLAGS.iter().chain(&TEXTS) {
-        if !params[*name].is_null() {
-            chosen.insert((*name).into(), params[*name].clone());
-        }
-    }
-    picked(&mut chosen, params);
-    if params["remember"] == true {
-        let mut library = phrases::load()?;
-        let own = (1..=6).filter_map(|i| chosen.get(&format!("custom{i}")));
-        for text in own.filter_map(Value::as_str) {
-            library.add(text);
-        }
-        phrases::save(&library)?;
-    }
-    let mut requirements = choices(&Value::Object(chosen.clone()));
-    let text = requirements.text();
-    let mut notes = part
-        .stored_value(NOTES)
-        .as_object()
-        .cloned()
-        .unwrap_or_default();
-    let mut placed = Placed::default();
-
+/// Первый лист детали на каждом чертеже, по очереди; открытый чертёж идёт первым и остаётся
+/// открытым.
+fn each_sheet(
+    part: u64,
+    mut visit: impl FnMut(&str, &Value, &Value) -> Result<(), PluginError>,
+) -> Result<(), PluginError> {
     let list = host::run("drawing.list", json!({}))?;
-    let drawings = list["drawings"].as_array().cloned().unwrap_or_default();
+    let mut drawings = list["drawings"].as_array().cloned().unwrap_or_default();
+    drawings.sort_by_key(|d| d["open"] != true);
     let open = drawings
         .iter()
         .find(|d| d["open"] == true)
-        .map(|d| &d["id"]);
-    let mut current = open;
+        .map(|d| d["id"].clone());
+    let mut current = open.clone();
     for drawing in &drawings {
-        if current != Some(&drawing["id"]) {
+        if current.as_ref() != Some(&drawing["id"]) {
             super::mass::open(&drawing["id"])?;
-            current = Some(&drawing["id"]);
+            current = Some(drawing["id"].clone());
         }
         let inspected = host::run("drawing.inspect", json!({}))?;
         let Some(sheet) = inspected["sheets"]
             .as_array()
             .into_iter()
             .flatten()
-            .find(|sheet| title::documents(&inspected, sheet, part.id))
+            .find(|sheet| title::documents(&inspected, sheet, part))
         else {
             continue;
         };
-        // Свой выбор шрифта не трогается, заменяется только встроенный.
-        if text.is_some() && inspected["font"] == "" {
-            host::run("drawing.set", json!({ "font": super::FONT }))?;
-        }
         let key = format!(
             "{}:{}",
             drawing["id"].as_str().unwrap_or_default(),
             sheet["id"].as_str().unwrap_or_default()
         );
-        // «Размер» или «Размеры» — по числу размеров со звёздочкой на этом чертеже.
-        requirements.single_reference =
-            requirements.reference_sizes && reference::count(&inspected, part.id)? == 1;
-        let text = requirements.text();
-        match place(
-            text.as_deref(),
-            notes.get(&key).and_then(Value::as_str),
-            sheet,
-            &mut placed,
-        )? {
-            Some(id) => notes.insert(key, id.into()),
-            None => notes.remove(&key),
-        };
+        visit(&key, &inspected, sheet)?;
     }
     match open {
-        Some(id) if current != open => super::mass::open(id)?,
+        Some(id) if current.as_ref() != Some(&id) => super::mass::open(&id)?,
         None if current.is_some() => {
             host::run("drawing.close", json!({}))?;
         }
         _ => {}
     }
+    Ok(())
+}
+
+/// Пункты как они есть сейчас: с листа, где заметка уже стояла, а пока листа нет — из детали.
+/// Стёртая на листе заметка значит «пунктов нет».
+fn current(part: &Part) -> Result<Vec<String>, PluginError> {
+    let notes = part.stored_value(NOTES);
+    let mut found = None;
+    each_sheet(part.id, |key, _, sheet| {
+        let Some(id) = notes[key].as_str() else {
+            return Ok(());
+        };
+        if found.is_some() {
+            return Ok(());
+        }
+        found = Some(match on_sheet(sheet, Some(id)) {
+            Some(id) => {
+                let note = host::run("drawing.note.inspect", json!({ "note": id }))?;
+                tt::items(note["text"].as_str().unwrap_or(""))
+            }
+            None => Vec::new(),
+        });
+        Ok(())
+    })?;
+    Ok(found
+        .unwrap_or_else(|| tt::items(part.stored_value(TEXT).as_str().unwrap_or(""))))
+}
+
+/// Записывает пункты в деталь и на первый лист каждого её чертежа.
+fn write(part: &Part, items: &[String]) -> Result<Placed, PluginError> {
+    let mut notes = part
+        .stored_value(NOTES)
+        .as_object()
+        .cloned()
+        .unwrap_or_default();
+    let mut placed = Placed::default();
+    each_sheet(part.id, |key, inspected, sheet| {
+        // «Размер» или «Размеры» — по числу размеров со звёздочкой на этом чертеже.
+        let mut items = items.to_vec();
+        let marks = reference::count(inspected, part.id)?;
+        if marks > 0 && items.iter().any(|i| *i == tt::reference(1) || *i == tt::reference(2)) {
+            tt::set_reference(&mut items, marks);
+        }
+        let text = tt::text(&items);
+        // Свой выбор шрифта не трогается, заменяется только встроенный.
+        if text.is_some() && inspected["font"] == "" {
+            host::run("drawing.set", json!({ "font": super::FONT }))?;
+        }
+        let old = notes.get(key).and_then(Value::as_str);
+        match place(text.as_deref(), old, sheet, &mut placed)? {
+            Some(id) => notes.insert(key.into(), id.into()),
+            None => notes.remove(key),
+        };
+        Ok(())
+    })?;
 
     let mut stored = part.metadata[title::STORE]
         .as_object()
         .cloned()
         .unwrap_or_default();
     let was = stored.clone();
-    stored.insert(CHOICES.into(), Value::Object(chosen));
+    let text = tt::text(items).unwrap_or_default();
+    stored.insert(TEXT.into(), text.into());
     stored.insert(NOTES.into(), Value::Object(notes));
     if stored != was {
         let mut values = Map::new();
         values.insert(title::STORE.into(), Value::Object(stored));
         part.set_metadata(values)?;
     }
+    Ok(placed)
+}
 
-    let mut message = if placed.sheets == 0 && text.is_some() {
-        "Пункты записаны в деталь. Листов этой детали пока нет: после создания чертежа откройте окно и нажмите «Записать» ещё раз.".to_string()
-    } else if text.is_some() {
-        format!("Технические требования на листах: {}.", placed.sheets)
+/// Пункт о справочных размерах вслед за звёздочками на чертеже.
+pub(super) fn mark(component: u64, marks: usize) -> Result<(), PluginError> {
+    let part = Part::read(&Model::read()?, component)?;
+    let mut items = current(&part)?;
+    tt::set_reference(&mut items, marks);
+    write(&part, &items)?;
+    Ok(())
+}
+
+/// Размеры со звёздочкой на чертежах детали.
+fn marks(part: u64) -> Result<usize, PluginError> {
+    let mut marks = 0;
+    each_sheet(part, |_, inspected, _| {
+        marks = marks.max(reference::count(inspected, part)?);
+        Ok(())
+    })?;
+    Ok(marks)
+}
+
+/// Вставляет выбранное в окне в требования детали.
+pub fn run(params: &Value) -> Result<Value, PluginError> {
+    let part = Part::read(&Model::read()?, title::chosen(params))?;
+    let text = |name: &str| params[name].as_str().unwrap_or("").trim().to_string();
+    let mut saved = templates()?;
+    let mut items = if params["clear"] == true {
+        Vec::new()
     } else {
-        format!("Технические требования убраны с листов: {}.", placed.sheets)
+        current(&part)?
+    };
+    let template = text("template");
+    if params["forget"] == true {
+        if saved.remove(&template).is_some() {
+            save_templates(&saved)?;
+        }
+    } else if let Some(chosen) = saved.get(&template) {
+        items = chosen.clone();
+    }
+
+    let mut unfilled = false;
+    for i in 1..=2 {
+        let kind = text(&format!("item{i}"));
+        if let Some(phrase) = kind.strip_prefix(PHRASE) {
+            tt::add(&mut items, phrase.to_string());
+        } else if !kind.is_empty() {
+            let marks = if kind == "reference" {
+                marks(part.id)?
+            } else {
+                0
+            };
+            let variant = text(&format!("variant{i}"));
+            match tt::item(&kind, &variant, &text(&format!("value{i}")), marks) {
+                Some(item) => tt::add(&mut items, item),
+                None => unfilled = true,
+            }
+        }
+    }
+    let own = text("own");
+    for item in tt::items(&own) {
+        tt::add(&mut items, item);
+    }
+    if params["remember"] == true && !own.is_empty() {
+        let mut library = phrases::load()?;
+        library.add(&own);
+        phrases::save(&library)?;
+    }
+    let name = text("save_as");
+    if !name.is_empty() && !items.is_empty() {
+        saved.insert(name.clone(), items.clone());
+        save_templates(&saved)?;
+    }
+
+    let placed = write(&part, &items)?;
+    let mut message = if unfilled {
+        "Впишите значение пункта.".to_string()
+    } else if items.is_empty() {
+        "Пунктов нет.".to_string()
+    } else if placed.sheets == 0 {
+        format!("Записано в деталь, пунктов: {}. Чертежа пока нет.", items.len())
+    } else {
+        format!("Пунктов в требованиях: {}.", items.len())
     };
     if placed.over_view > 0 {
-        message += " Текст залезает на вид: подвиньте вид выше или в сторону.";
+        message += " Текст залезает на вид.";
     }
     host::say(&message);
-    Ok(json!({ "sheets": placed.sheets, "message": message }))
+    Ok(json!({ "sheets": placed.sheets, "items": items.len(), "message": message }))
 }

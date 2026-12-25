@@ -3,13 +3,14 @@
   "design": "plate.sc",
   "params": {
     "component": "0",
-    "reference_sizes": true,
-    "tolerances": "14",
-    "custom1": "Маркировать на бирке"
+    "item1": "reference",
+    "item2": "deviations",
+    "variant2": "14",
+    "own": "Маркировать на бирке."
   },
   "expect": {
     "reply": {
-      "result": {"sheets": 1, "message": "Технические требования на листах: 1."}
+      "result": {"sheets": 1, "items": 3, "message": "Пунктов в требованиях: 3."}
     }
   }
 }

@@ -100,12 +100,7 @@ pub fn run() -> Result<Value, PluginError> {
     }
     let component = sheet["documents"]["component"].as_u64().unwrap_or(0);
     let total = count(&host::run("drawing.inspect", json!({}))?, component)?;
-    host::quiet(|| {
-        requirements::run(&json!({
-            "component": component.to_string(),
-            "reference_sizes": total > 0,
-        }))
-    })?;
+    host::quiet(|| requirements::mark(component, total))?;
     // Коротко: в панели видно две строки.
     let message = match (mark, total) {
         (true, 1) => "Готово: «Размер для справок».",
