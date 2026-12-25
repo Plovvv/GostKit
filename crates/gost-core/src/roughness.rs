@@ -43,24 +43,36 @@ pub struct Roughness {
 pub struct Size {
     /// Высота прописных букв и она же высота `h` короткой ветви (п. 1.3: как цифры размеров).
     pub h: f64,
-    /// Высота полки `H`, от 1,5 до 5 `h` (п. 1.3).
+    /// Высота полки `H`, от 1,5 до 5 `h` (п. 1.3). На черт. 12–14 это около 2 `h`.
     pub top: f64,
+    /// Основной линией, а не тонкой: знак в углу крупнее и толще (п. 2.6).
+    pub thick: bool,
 }
 
 /// Знак на изображении: цифры размерных чисел 3,5 мм.
-pub const ON_VIEW: Size = Size { h: 3.5, top: 8.0 };
+pub const ON_VIEW: Size = Size {
+    h: 3.5,
+    top: 7.0,
+    thick: false,
+};
 /// Знак в правом верхнем углу, примерно в 1,5 раза крупнее (п. 2.6). Буквы 5 мм по ряду шрифта.
-pub const CORNER: Size = Size { h: 5.0, top: 11.5 };
+pub const CORNER: Size = Size {
+    h: 5.0,
+    top: 10.5,
+    thick: true,
+};
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Piece {
-    Line([f64; 2], [f64; 2]),
+    /// Отрезок; последнее поле: основной линией.
+    Line([f64; 2], [f64; 2], bool),
     /// Дуга против часовой стрелки; углы в радианах.
     Arc {
         center: [f64; 2],
         radius: f64,
         start: f64,
         sweep: f64,
+        thick: bool,
     },
     /// `at` это начало базовой линии.
     Text {
@@ -80,56 +92,60 @@ const PAD: f64 = 0.5;
 const LEADER: f64 = 10.0;
 const ARROW: f64 = 3.5;
 
+/// Базовая линия значения над остриём, в долях высоты букв (черт. 12).
+const BASE: f64 = 0.35;
+
 /// Где начинается значение: правее длинной ветви на высоте верха букв.
 fn value_x(size: Size) -> f64 {
-    (size.top - 1.0) * SLOPE + PAD
+    size.h * (BASE + 1.0) * SLOPE + 0.4 * size.h
 }
 
-/// Галочка без значения: две ветви и то, чем различаются знаки.
-fn check(at: f64, size: Size, sign: Sign, pieces: &mut Vec<Piece>) {
-    let Size { h, top } = size;
-    pieces.push(Piece::Line([at - h * SLOPE, h], [at, 0.0]));
-    pieces.push(Piece::Line([at, 0.0], [at + top * SLOPE, top]));
+/// Галочка без значения: две ветви и то, чем различаются знаки. `apex` это остриё.
+fn check(apex: [f64; 2], size: Size, sign: Sign, pieces: &mut Vec<Piece>) {
+    let Size { h, top, thick } = size;
+    let [at, low] = apex;
+    let short = [at - h * SLOPE, low + h];
+    pieces.push(Piece::Line(short, apex, thick));
+    pieces.push(Piece::Line(apex, [at + top * SLOPE, low + top], thick));
     match sign {
         Sign::Any => {}
-        Sign::Removal => pieces.push(Piece::Line([at - h * SLOPE, h], [at + h * SLOPE, h])),
+        Sign::Removal => pieces.push(Piece::Line(short, [at + h * SLOPE, low + h], thick)),
         // Окружность, вписанная в треугольник между ветвями.
         Sign::NoRemoval => pieces.push(Piece::Arc {
-            center: [at, h * 2.0 / 3.0],
+            center: [at, low + h * 2.0 / 3.0],
             radius: h / 3.0,
             start: 0.0,
             sweep: std::f64::consts::TAU,
+            thick,
         }),
     }
 }
 
 /// Знак с надписями. `value_mm` и `process_mm` это ширина набранных строк.
 pub fn mark(roughness: &Roughness, size: Size, value_mm: f64, process_mm: f64) -> Vec<Piece> {
-    let Size { h, top } = size;
+    let Size { h, top, thick } = size;
     let mut pieces = Vec::new();
-    check(0.0, size, roughness.sign, &mut pieces);
+    check([0.0, 0.0], size, roughness.sign, &mut pieces);
     let x = value_x(size);
+    let wide = |text: &str, mm: f64| if text.is_empty() { 0.0 } else { mm };
+    let value = wide(&roughness.value, value_mm);
+    let process = wide(&roughness.process, process_mm);
     let mut end = top * SLOPE;
-    let width = f64::max(
-        if roughness.value.is_empty() {
-            0.0
-        } else {
-            value_mm
-        },
-        if roughness.process.is_empty() {
-            0.0
-        } else {
-            process_mm
-        },
-    );
+    if value > 0.0 {
+        end = x + value;
+    }
+    // «(√)» стоит за значением, полка накрывает и его.
+    if roughness.rest {
+        end = rest_sign(end, size, &mut pieces);
+    }
+    let end = f64::max(end, if process > 0.0 { x + process } else { 0.0 });
     // Без надписей полка не нужна (п. 1.2).
-    if width > 0.0 {
-        end = x + width + PAD;
-        pieces.push(Piece::Line([top * SLOPE, top], [end, top]));
+    if value > 0.0 || process > 0.0 {
+        pieces.push(Piece::Line([top * SLOPE, top], [end + PAD, top], thick));
     }
     if !roughness.value.is_empty() {
         pieces.push(Piece::Text {
-            at: [x, top - 1.0 - h],
+            at: [x, BASE * h],
             text: roughness.value.clone(),
             cap: h,
         });
@@ -141,36 +157,38 @@ pub fn mark(roughness: &Roughness, size: Size, value_mm: f64, process_mm: f64) -
             cap: h,
         });
     }
-    if roughness.rest {
-        rest_sign(end, size, &mut pieces);
-    }
     pieces
 }
 
-/// «(√)» правее обозначения: скобки по высоте углового знака, галочка как на изображении (п. 2.7).
-fn rest_sign(from: f64, size: Size, pieces: &mut Vec<Piece>) {
+/// «(√)» правее значения: скобки по высоте букв, галочка как на изображении и тонкая (п. 2.7).
+/// Возвращает правый край.
+fn rest_sign(from: f64, size: Size, pieces: &mut Vec<Piece>) -> f64 {
     let small = ON_VIEW;
-    // Дуга скобки: хорда высотой `top`, стрела прогиба 1,6 мм.
-    let half = size.top / 2.0;
-    let bow = 1.6;
+    // Дуга скобки: хорда чуть выше букв, стрела прогиба в пятую долю их высоты.
+    let half = 0.6 * size.h;
+    let middle = (BASE + 0.5) * size.h;
+    let bow = 0.2 * size.h;
     let radius = (half * half + bow * bow) / (2.0 * bow);
     let angle = (half / radius).asin();
-    let open = from + 2.0;
-    let apex = open + bow + 0.8 + small.h * SLOPE;
-    let close = apex + small.top * SLOPE + 0.8;
+    let open = from + 0.4 * size.h;
+    let apex = open + bow + 0.5 + small.h * SLOPE;
+    let close = apex + small.top * SLOPE + 0.5;
     pieces.push(Piece::Arc {
-        center: [open + radius, half],
+        center: [open + radius, middle],
         radius,
         start: std::f64::consts::PI - angle,
         sweep: 2.0 * angle,
+        thick: size.thick,
     });
-    check(apex, small, Sign::Any, pieces);
+    check([apex, (BASE - 0.2) * size.h], small, Sign::Any, pieces);
     pieces.push(Piece::Arc {
-        center: [close + bow - radius, half],
+        center: [close + bow - radius, middle],
         radius,
         start: -angle,
         sweep: 2.0 * angle,
+        thick: size.thick,
     });
+    close + bow
 }
 
 /// Правый край и верх знака от острия, мм: чтобы поставить его в угол листа.
@@ -179,13 +197,14 @@ pub fn extent(pieces: &[Piece], value_mm: f64) -> [f64; 2] {
     let mut up = 0.0_f64;
     for piece in pieces {
         let [x, y] = match piece {
-            Piece::Line(a, b) => [a[0].max(b[0]), a[1].max(b[1])],
+            Piece::Line(a, b, _) => [a[0].max(b[0]), a[1].max(b[1])],
             // Правая скобка выпирает на середине высоты.
             Piece::Arc {
                 center,
                 radius,
                 start,
                 sweep,
+                ..
             } if *start <= 0.0 && start + sweep >= 0.0 => [center[0] + radius, center[1]],
             Piece::Arc { center, .. } => [center[0], center[1]],
             Piece::Text { at, cap, .. } => [at[0] + value_mm, at[1] + cap],
@@ -229,22 +248,24 @@ pub fn on_leader(roughness: &Roughness, turn: f64, value_mm: f64, process_mm: f6
     };
     let mut pieces = vec![
         Piece::Fill([[0.0, 0.0], back(ARROW, 0.6), back(ARROW, -0.6)]),
-        Piece::Line([0.0, 0.0], knee),
-        Piece::Line(knee, [knee[0] + side * shelf, knee[1]]),
+        Piece::Line([0.0, 0.0], knee, false),
+        Piece::Line(knee, [knee[0] + side * shelf, knee[1]], false),
     ];
     let shift = |p: [f64; 2]| [p[0] + dx, p[1] + knee[1]];
     pieces.extend(symbol.into_iter().map(|piece| match piece {
-        Piece::Line(a, b) => Piece::Line(shift(a), shift(b)),
+        Piece::Line(a, b, thick) => Piece::Line(shift(a), shift(b), thick),
         Piece::Arc {
             center,
             radius,
             start,
             sweep,
+            thick,
         } => Piece::Arc {
             center: shift(center),
             radius,
             start,
             sweep,
+            thick,
         },
         Piece::Text { at, text, cap } => Piece::Text {
             at: shift(at),

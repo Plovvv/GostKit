@@ -1,0 +1,18 @@
+{
+  "entry": "roughness",
+  "design": "plate.sc",
+  "params": {
+    "place": "surface",
+    "value": "Ra 6,3",
+    "sign": "any",
+    "rest": false,
+    "process": ""
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "message": "Выберите в модели плоскую или цилиндрическую грань и нажмите кнопку ещё раз."
+      }
+    }
+  }
+}

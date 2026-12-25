@@ -1,7 +1,6 @@
 //! «Шероховатость»: знак по ГОСТ 2.309-73 на поверхности или общий в правом верхнем углу листа.
 //!
-//! Знак это значок SolidCraft. Если в модели выбрана грань, он встаёт на вид, где она видна ребром;
-//! без выбора на середину открытого листа, оттуда его перетаскивают мышью.
+//! Знак это значок SolidCraft. Он встаёт на вид, где выбранная в модели грань видна ребром.
 
 use super::FONT;
 use crate::craft::plugin::types::PluginError;
@@ -74,18 +73,25 @@ fn width(text: &str, cap: f64, sheet: &Value) -> Result<f64, PluginError> {
 
 fn json_pieces(pieces: &[Piece]) -> Value {
     let line = |a: &[f64; 2], b: &[f64; 2]| json!({ "type": "line", "a": a, "b": b });
+    let stroke = |path: Value, thick: bool| {
+        let weight = if thick { "visible" } else { "thin" };
+        json!({ "stroke": { "path": [path], "line": weight } })
+    };
     pieces
         .iter()
         .map(|piece| match piece {
-            Piece::Line(a, b) => json!({ "stroke": { "path": [line(a, b)], "line": "thin" } }),
+            Piece::Line(a, b, thick) => stroke(line(a, b), *thick),
             Piece::Arc {
                 center,
                 radius,
                 start,
                 sweep,
-            } => json!({ "stroke": { "path": [{
-                "type": "arc", "center": center, "radius": radius, "start": start, "sweep": sweep,
-            }], "line": "thin" } }),
+                thick,
+            } => stroke(
+                json!({ "type": "arc", "center": center, "radius": radius,
+                    "start": start, "sweep": sweep }),
+                *thick,
+            ),
             // SolidCraft ставит строку серединой на `at`, а не базовой линией.
             Piece::Text { at, text, cap } => json!({ "text": {
                 "at": [at[0], at[1] + cap / 2.0], "content": [{ "text": text }], "cap_mm": cap,
@@ -139,8 +145,8 @@ fn drawings() -> Result<Vec<Value>, PluginError> {
     Ok(list["drawings"].as_array().cloned().unwrap_or_default())
 }
 
-/// Открытый чертёж, иначе первый; шрифт GostKit вместо встроенного.
-fn open_sheet(drawings: &[Value]) -> Result<Option<Value>, PluginError> {
+/// Открывает нужный чертёж (открытый, иначе первый) и ставит в нём шрифт GostKit.
+fn open_drawing(drawings: &[Value]) -> Result<Option<Value>, PluginError> {
     let Some(drawing) = drawings
         .iter()
         .find(|d| d["open"] == true)
@@ -149,14 +155,7 @@ fn open_sheet(drawings: &[Value]) -> Result<Option<Value>, PluginError> {
         return Ok(None);
     };
     super::mass::open(&drawing["id"])?;
-    let inspected = font()?;
-    let sheets = inspected["sheets"].as_array();
-    let sheet = sheets.and_then(|s| {
-        s.iter()
-            .find(|sheet| sheet["id"] == inspected["active_sheet"])
-            .or_else(|| s.first())
-    });
-    Ok(sheet.map(|sheet| json!({ "sheet": sheet, "drawing": inspected })))
+    Ok(Some(font()?))
 }
 
 /// Свой выбор шрифта не трогается, заменяется только встроенный.
@@ -177,16 +176,16 @@ fn sizes(roughness: &Roughness, size: Size, sheet: &Value) -> Result<(f64, f64),
 
 /// Общий знак: правый верхний угол первого листа, прежний заменяется.
 fn common(roughness: &Roughness) -> Result<Value, PluginError> {
-    let Some(found) = open_sheet(&drawings()?)? else {
+    let Some(drawing) = open_drawing(&drawings()?)? else {
         return Ok(say("Сначала создайте чертёж."));
     };
-    let first = &found["drawing"]["sheets"][0];
+    let first = &drawing["sheets"][0];
     let (Some(width_mm), Some(height_mm)) =
         (first["size_mm"][0].as_f64(), first["size_mm"][1].as_f64())
     else {
         return Ok(say("Не удалось узнать размер листа."));
     };
-    for symbol in found["drawing"]["symbols"].as_array().into_iter().flatten() {
+    for symbol in drawing["symbols"].as_array().into_iter().flatten() {
         if symbol["name"]
             .as_str()
             .is_some_and(|n| n.starts_with(COMMON))
@@ -233,17 +232,18 @@ fn selected() -> Result<Option<Face>, PluginError> {
         .flatten()
         .find_map(|item| {
             let surface = &item["surface"];
-            let picked = point(&item["point"]);
+            // Без места щелчка знак мог бы встать мимо грани.
+            let picked = point(&item["point"])?;
             match surface["type"].as_str()? {
                 "plane" => Some(Face {
-                    point: picked.or_else(|| point(&surface["point"]))?,
+                    point: picked,
                     normal: Some(point(&surface["normal"])?),
                     cylinder: None,
                 }),
                 "cylinder" => {
                     let origin = point(&surface["origin"])?;
                     Some(Face {
-                        point: picked.unwrap_or(origin),
+                        point: picked,
                         normal: None,
                         cylinder: Some((
                             origin,
@@ -337,26 +337,14 @@ fn stand(
     }
 }
 
-fn surface(roughness: &Roughness, turn: f64) -> Result<Value, PluginError> {
-    let face = selected()?;
-    let drawings = drawings()?;
-    let Some(face) = face else {
-        let Some(found) = open_sheet(&drawings)? else {
-            return Ok(say("Сначала создайте чертёж."));
-        };
-        let sheet = &found["sheet"];
-        let middle = |i: usize| sheet["size_mm"][i].as_f64().unwrap_or(200.0) / 2.0;
-        stand(
-            roughness,
-            &sheet["id"],
-            json!({ "sheet": sheet["id"] }),
-            [middle(0), middle(1)],
-            turn,
-        )?;
+/// Знак на поверхности ставится только по выбранной грани: без неё он повис бы в воздухе.
+fn surface(roughness: &Roughness) -> Result<Value, PluginError> {
+    let Some(face) = selected()? else {
         return Ok(say(
-            "Знак стоит в середине листа: перетащите его мышью на место.",
+            "Выберите в модели плоскую или цилиндрическую грань и нажмите кнопку ещё раз.",
         ));
     };
+    let drawings = drawings()?;
     for drawing in &drawings {
         super::mass::open(&drawing["id"])?;
         let inspected = host::run("drawing.inspect", json!({}))?;
@@ -382,7 +370,7 @@ fn surface(roughness: &Roughness, turn: f64) -> Result<Value, PluginError> {
         }
     }
     Ok(say(
-        "Нет вида, на котором эта поверхность видна ребром. Добавьте такой вид или снимите выбор: знак встанет на лист, и его можно перетащить.",
+        "Нет вида, на котором эта поверхность видна ребром. Добавьте такой вид на чертёж.",
     ))
 }
 
@@ -395,7 +383,7 @@ pub fn run(params: &Value) -> Result<Value, PluginError> {
     let reply = if params["place"] == "common" {
         common(&roughness)?
     } else {
-        surface(&roughness, params["turn"].as_f64().unwrap_or(0.0))?
+        surface(&roughness)?
     };
     match before {
         Some(id) => super::mass::open(&id)?,

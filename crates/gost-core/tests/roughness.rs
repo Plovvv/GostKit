@@ -13,7 +13,7 @@ fn ra(sign: Sign, rest: bool) -> Roughness {
 
 fn lines(pieces: &[Piece]) -> impl Iterator<Item = ([f64; 2], [f64; 2])> + '_ {
     pieces.iter().filter_map(|piece| match piece {
-        Piece::Line(a, b) => Some((*a, *b)),
+        Piece::Line(a, b, _) => Some((*a, *b)),
         _ => None,
     })
 }
@@ -41,6 +41,8 @@ fn value_sits_under_the_shelf_and_right_of_the_leg() {
     else {
         panic!("нет значения");
     };
+    // Значение стоит у основания галочки, а не висит под полкой (черт. 12).
+    assert!(at[1] > 0.0 && at[1] < cap / 2.0);
     assert!(at[1] + cap < ON_VIEW.top);
     assert!(at[0] > (at[1] + cap) / 3f64.sqrt());
     // Обе ветви, перекладина и полка.
@@ -61,6 +63,21 @@ fn rest_sign_widens_the_mark() {
     let plain = mark(&ra(Sign::Any, false), CORNER, 20.0, 0.0);
     let rest = mark(&ra(Sign::Any, true), CORNER, 20.0, 0.0);
     assert!(extent(&rest, 20.0)[0] > extent(&plain, 20.0)[0] + 8.0);
+}
+
+#[test]
+fn shelf_covers_the_rest_sign_and_only_the_corner_is_thick() {
+    let pieces = mark(&ra(Sign::Any, true), CORNER, 20.0, 0.0);
+    let shelf = lines(&pieces)
+        .find(|(a, b)| a[1] == CORNER.top && b[1] == CORNER.top)
+        .unwrap();
+    assert!(shelf.1[0] >= extent(&pieces, 0.0)[0]);
+    let thin = pieces
+        .iter()
+        .filter(|p| matches!(p, Piece::Line(_, _, false)))
+        .count();
+    // Тонкие только две ветви галочки в скобках.
+    assert_eq!(thin, 2);
 }
 
 #[test]

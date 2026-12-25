@@ -6,8 +6,7 @@
     "value": "Ra 6,3",
     "sign": "any",
     "rest": true,
-    "process": "",
-    "turn": 0
+    "process": ""
   },
   "expect": {
     "reply": {

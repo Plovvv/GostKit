@@ -126,8 +126,7 @@
         "value": {"type": "string", "title": "Значение", "default": "Ra 3,2"},
         "sign": {"type": "string", "title": "Знак", "default": "any", "oneOf": [{"const": "any", "title": "Обработка любая"}, {"const": "removal", "title": "Удаление слоя"}, {"const": "no_removal", "title": "Без удаления слоя"}]},
         "rest": {"type": "boolean", "title": "Добавить (√): остальные поверхности", "default": false},
-        "process": {"type": "string", "title": "Способ обработки", "default": ""},
-        "turn": {"type": "number", "title": "Поворот без выбранной грани, °", "default": 0}
+        "process": {"type": "string", "title": "Способ обработки", "default": ""}
         }
       },
       "slots": [{"kind": "ribbon", "name": "Model", "label": "Шероховатость"}, {"kind": "menu", "name": "File", "label": "Шероховатость"}]
