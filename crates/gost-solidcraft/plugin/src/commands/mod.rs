@@ -1,6 +1,8 @@
 //! Команды плагина, по модулю на команду.
 
 mod about;
+mod circles;
+mod diameter;
 mod format;
 mod holes;
 mod mass;
@@ -41,6 +43,7 @@ pub fn run(entry: &str, params: &Value) -> Result<Value, PluginError> {
         "title-accept" => title::accept(),
         "requirements" => requirements::run(params),
         "reference-size" => reference::run(),
+        "diameter" => diameter::run(),
         "phrases" => phrases::run(params),
         "spec" => spec::run(params),
         "spec-section" => spec::set(params),

@@ -1,0 +1,12 @@
+{
+  "entry": "diameter",
+  "design": "unit.sc",
+  "params": {},
+  "expect": {
+    "reply": {
+      "result": {
+        "message": "Откройте чертёж и нажмите ещё раз."
+      }
+    }
+  }
+}

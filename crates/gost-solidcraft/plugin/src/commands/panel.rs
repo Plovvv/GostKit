@@ -1,6 +1,6 @@
 //! Кнопки панели «ГОСТ»: «Оформить по ГОСТ» и открытие окон.
 
-use super::{format, holes, mass, position, roughness, spec, title};
+use super::{diameter, format, holes, mass, position, roughness, spec, title};
 use crate::craft::plugin::forms;
 use crate::craft::plugin::types::PluginError;
 use crate::craft::plugin::ui;
@@ -40,9 +40,20 @@ pub fn apply() -> Result<Value, PluginError> {
     host::quiet(accept_all)?;
     let holes = host::quiet(holes::update)?;
     host::quiet(position::update)?;
+    let diameters = diameters()?;
     let mut message = format!("Оформлено по ГОСТ, листов: {}.", framed["sheets"]);
     if !taken.is_empty() {
         message += &format!(" Перенесено с листа в модель: {}.", taken.join(", "));
+    }
+    if diameters.shelved > 0 {
+        message += &format!(" Диаметры на полке: {}.", diameters.shelved);
+    }
+    // Удаление не должно проходить молча.
+    if diameters.removed > 0 {
+        message += &format!(
+            " Убрано повторных размеров отверстий: {}.",
+            diameters.removed
+        );
     }
     // Из сообщений шагов остаётся только то, что человеку надо поправить самому.
     for (step, signs) in [
@@ -57,6 +68,56 @@ pub fn apply() -> Result<Value, PluginError> {
     }
     host::say(&message);
     Ok(json!({ "sheets": framed["sheets"], "message": message }))
+}
+
+/// Размеры диаметров на всех чертежах модели, с возвратом к открытому.
+fn diameters() -> Result<diameter::Done, PluginError> {
+    let list = host::run("drawing.list", json!({}))?;
+    let drawings = list["drawings"].as_array().cloned().unwrap_or_default();
+    let before = drawings.iter().find(|d| d["open"] == true);
+    let mut done = diameter::Done::default();
+    for drawing in &drawings {
+        mass::open(&drawing["id"])?;
+        let one = diameter::convert_all(&[])?;
+        done.shelved += one.shelved;
+        done.removed += one.removed;
+        captions()?;
+    }
+    match before {
+        Some(drawing) => mass::open(&drawing["id"])?,
+        None if !drawings.is_empty() => {
+            host::run("drawing.close", json!({}))?;
+        }
+        None => {}
+    }
+    Ok(done)
+}
+
+/// Убирает из подписей видов открытого чертежа английские слова, которые ставит SolidCraft:
+/// «DETAIL B / SCALE 4:1» становится «B / 4:1» (ГОСТ 2.305-2008, п. 8.2). Свои слова человека не
+/// трогаются, буквы и масштаб остаются живыми.
+fn captions() -> Result<(), PluginError> {
+    let drawing = host::run("drawing.inspect", json!({}))?;
+    let sheets = drawing["sheets"].as_array().into_iter().flatten();
+    for view in sheets.flat_map(|sheet| sheet["views"].as_array().into_iter().flatten()) {
+        let id = &view["id"];
+        let info = host::run("drawing.view.inspect", json!({ "view": id }))?;
+        let mut set = serde_json::Map::new();
+        let label = &info["label"];
+        if matches!(label["words"].as_str(), Some("VIEW" | "DETAIL")) {
+            set.insert("words".into(), "".into());
+        }
+        if label["scale_words"] == "SCALE" {
+            set.insert("scale_words".into(), "".into());
+        }
+        if !set.is_empty() {
+            host::run(
+                "drawing.view.edit",
+                json!({ "view": id, "set": { "label": set } }),
+            )?;
+        }
+    }
+    Ok(())
 }
 
 /// «Забрать с листа» по всем чертежам модели, с возвратом к открытому. Возвращает названия
