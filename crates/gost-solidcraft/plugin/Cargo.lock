@@ -72,10 +72,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "gost-solidcraft"
+version = "0.1.0"
+dependencies = [
+ "gost-core",
+ "gost-model",
+ "serde_json",
+]
+
+[[package]]
 name = "gostkit-plugin"
 version = "0.1.0"
 dependencies = [
  "gost-core",
+ "gost-solidcraft",
  "serde_json",
  "wit-bindgen",
 ]
