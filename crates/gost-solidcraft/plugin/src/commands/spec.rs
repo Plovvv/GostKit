@@ -340,7 +340,10 @@ pub fn run(params: &Value) -> Result<Value, PluginError> {
     findings.sort_by_key(|f| f.severity != gost_model::Severity::Error);
     let findings: Vec<&str> = findings.iter().map(|f| f.message.as_str()).collect();
     let rows: usize = spec.groups.iter().map(|g| g.rows.len()).sum();
-    let mut message = format!("Спецификация готова: строк {rows}, листов {}.", pages.len());
+    let mut message = format!(
+        "Спецификация готова: строк {rows}, листов {}. Открыть: кнопка слева сверху, «Чертёж».",
+        pages.len()
+    );
     if !findings.is_empty() {
         message.push_str(&format!(" Проверьте ({}):", findings.len()));
         for finding in findings.iter().take(3) {
