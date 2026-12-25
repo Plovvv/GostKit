@@ -23,3 +23,15 @@ fn own_and_changed_phrases_are_kept_apart_from_the_standard_ones() {
     assert_eq!(phrases, Phrases::default());
     assert!(!phrases.set("Нет такой.", None));
 }
+
+#[test]
+fn own_phrases_survive_a_changed_standard_list() {
+    // Так выглядят настройки после версии, в которой были встроенные фразы, убранные теперь.
+    let stored =
+        r#"{"added":["Моя фраза."],"changed":{"Старая.":"Старая по-моему.","Убранная.":null}}"#;
+    let mut phrases: Phrases = serde_json::from_str(stored).unwrap();
+    phrases.adopt();
+    assert_eq!(phrases.list().len(), STANDARD.len() + 2);
+    assert!(phrases.added.contains(&"Старая по-моему.".to_string()));
+    assert!(phrases.changed.is_empty());
+}

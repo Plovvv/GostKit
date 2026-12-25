@@ -98,6 +98,21 @@ pub fn fields(values: &Value) -> Result<Value, PluginError> {
         }
         reply.insert(list, json!({ "choices": choices }));
     }
+    // Следующий пункт появляется, когда заполнен предыдущий: пустые поля не мешают.
+    let filled = |i: usize| {
+        let custom = format!("custom{i}");
+        let text = values.get(&custom).unwrap_or(&stored[&custom]);
+        [text, &values[format!("phrase{i}")]]
+            .iter()
+            .any(|v| v.as_str().is_some_and(|t| !t.trim().is_empty()))
+    };
+    for i in 2..=6 {
+        let visible = filled(i - 1) || (i..=6).any(filled);
+        for name in [format!("phrase{i}"), format!("custom{i}")] {
+            let field = reply.entry(name).or_insert_with(|| json!({}));
+            field["visible"] = visible.into();
+        }
+    }
     Ok(Value::Object(reply))
 }
 

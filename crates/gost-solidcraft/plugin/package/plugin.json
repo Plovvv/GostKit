@@ -62,41 +62,41 @@
         "through_holes": {"type": "boolean", "title": "Все отверстия сквозные", "default": false},
         "sharp_edges": {"type": "boolean", "title": "Острые кромки притупить", "default": false},
         "coating": {"type": "string", "title": "Покрытие", "default": ""},
-        "phrase1": {"type": "string", "title": "Пункт 1 из списка", "default": "", "x-solidcraft-choices": "hook", "x-solidcraft-section": "Свои пункты"},
-        "custom1": {"type": "string", "title": "Текст пункта 1", "default": ""},
-        "phrase2": {"type": "string", "title": "Пункт 2 из списка", "default": "", "x-solidcraft-choices": "hook"},
-        "custom2": {"type": "string", "title": "Текст пункта 2", "default": ""},
-        "phrase3": {"type": "string", "title": "Пункт 3 из списка", "default": "", "x-solidcraft-choices": "hook"},
-        "custom3": {"type": "string", "title": "Текст пункта 3", "default": ""},
-        "phrase4": {"type": "string", "title": "Пункт 4 из списка", "default": "", "x-solidcraft-choices": "hook"},
-        "custom4": {"type": "string", "title": "Текст пункта 4", "default": ""},
-        "phrase5": {"type": "string", "title": "Пункт 5 из списка", "default": "", "x-solidcraft-choices": "hook"},
-        "custom5": {"type": "string", "title": "Текст пункта 5", "default": ""},
-        "phrase6": {"type": "string", "title": "Пункт 6 из списка", "default": "", "x-solidcraft-choices": "hook"},
-        "custom6": {"type": "string", "title": "Текст пункта 6", "default": ""},
-        "remember": {"type": "boolean", "title": "Запомнить тексты в списке", "default": false}
+        "phrase1": {"type": "string", "title": "1. Готовая фраза", "default": "", "x-solidcraft-choices": "hook", "x-solidcraft-section": "Ещё пункты"},
+        "custom1": {"type": "string", "title": "1. Текст на листе", "default": ""},
+        "phrase2": {"type": "string", "title": "2. Готовая фраза", "default": "", "x-solidcraft-choices": "hook"},
+        "custom2": {"type": "string", "title": "2. Текст на листе", "default": ""},
+        "phrase3": {"type": "string", "title": "3. Готовая фраза", "default": "", "x-solidcraft-choices": "hook"},
+        "custom3": {"type": "string", "title": "3. Текст на листе", "default": ""},
+        "phrase4": {"type": "string", "title": "4. Готовая фраза", "default": "", "x-solidcraft-choices": "hook"},
+        "custom4": {"type": "string", "title": "4. Текст на листе", "default": ""},
+        "phrase5": {"type": "string", "title": "5. Готовая фраза", "default": "", "x-solidcraft-choices": "hook"},
+        "custom5": {"type": "string", "title": "5. Текст на листе", "default": ""},
+        "phrase6": {"type": "string", "title": "6. Готовая фраза", "default": "", "x-solidcraft-choices": "hook"},
+        "custom6": {"type": "string", "title": "6. Текст на листе", "default": ""},
+        "remember": {"type": "boolean", "title": "Добавить мои тексты в список фраз", "default": false}
         }
       },
-      "slots": [{"kind": "ribbon", "name": "Model", "label": "Технические требования"}]
+      "slots": [{"kind": "ribbon", "name": "Model", "label": "Технические требования"}, { "kind": "menu", "name": "File", "label": "Технические требования" }]
     }, {
       "name": "phrases",
-      "title": "Типовой текст",
+      "title": "Список фраз",
       "effect": "edit",
       "dialog_hook": true,
       "input_schema": {
         "type": "object",
-        "title": "Типовой текст",
+        "title": "Список фраз",
         "x-solidcraft-field-order": "declared",
-        "x-solidcraft-submit-label": "Записать",
+        "x-solidcraft-submit-label": "Сохранить",
         "x-solidcraft-preview": false,
         "properties": {
-        "phrase": {"type": "string", "title": "Фраза", "default": "", "x-solidcraft-choices": "hook"},
-        "text": {"type": "string", "title": "Текст", "default": ""},
-        "delete": {"type": "boolean", "title": "Удалить фразу", "default": false},
-        "reset": {"type": "boolean", "title": "Вернуть стандартный список", "default": false}
+        "phrase": {"type": "string", "title": "Что изменить", "default": "", "x-solidcraft-choices": "hook"},
+        "text": {"type": "string", "title": "Текст фразы", "default": ""},
+        "delete": {"type": "boolean", "title": "Удалить эту фразу", "default": false},
+        "reset": {"type": "boolean", "title": "Убрать все мои правки списка", "default": false}
         }
       },
-      "slots": [{"kind": "ribbon", "name": "Model", "label": "Типовой текст"}]
+      "slots": [{"kind": "ribbon", "name": "Model", "label": "Список фраз"}, { "kind": "menu", "name": "File", "label": "Список фраз" }]
     }, {
       "name": "mass",
       "effect": "edit",

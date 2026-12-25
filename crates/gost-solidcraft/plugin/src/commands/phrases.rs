@@ -1,4 +1,4 @@
-//! «Типовой текст»: правка списка фраз для технических требований.
+//! «Список фраз»: правка списка фраз для технических требований.
 //!
 //! Список лежит в настройках пользователя SolidCraft (`user-storage`), а не в детали: он общий
 //! для всех чертежей и переживает обновление GostKit.
@@ -15,7 +15,12 @@ const SHOWN: usize = 48;
 
 pub fn load() -> Result<Phrases, PluginError> {
     match user_storage::get(KEY)? {
-        Some(text) => serde_json::from_str(&text).map_err(|e| host::invalid(KEY, e)),
+        Some(text) => {
+            let mut phrases: Phrases =
+                serde_json::from_str(&text).map_err(|e| host::invalid(KEY, e))?;
+            phrases.adopt();
+            Ok(phrases)
+        }
         None => Ok(Phrases::default()),
     }
 }
@@ -46,9 +51,9 @@ pub fn choices(phrases: &Phrases, none: &str) -> Vec<Value> {
 pub fn fields(values: &Value) -> Result<Value, PluginError> {
     let chosen = values["phrase"].as_str().unwrap_or("");
     Ok(json!({
-        "phrase": { "choices": choices(&load()?, "Новая фраза") },
+        "phrase": { "choices": choices(&load()?, "Добавить новую") },
         "text": { "default": chosen },
-        "delete": { "enabled": !chosen.is_empty() },
+        "delete": { "visible": !chosen.is_empty() },
     }))
 }
 
