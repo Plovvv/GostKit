@@ -7,6 +7,7 @@ pub mod export;
 pub mod hole_label;
 pub mod mass;
 pub mod phrases;
+pub mod positions;
 pub mod profiles;
 pub mod requirements;
 pub mod roughness;

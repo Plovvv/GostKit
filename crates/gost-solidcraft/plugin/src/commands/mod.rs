@@ -6,6 +6,7 @@ mod holes;
 mod mass;
 mod panel;
 mod phrases;
+mod position;
 mod requirements;
 mod roughness;
 mod spec;
@@ -43,6 +44,8 @@ pub fn run(entry: &str, params: &Value) -> Result<Value, PluginError> {
         "hole-label" => holes::add(),
         "hole-label-update" => holes::update(),
         "roughness" => roughness::run(params),
+        "position" => position::add(),
+        "position-update" => position::update(),
         "roughness-common" => {
             let mut params = params.clone();
             params["place"] = "common".into();

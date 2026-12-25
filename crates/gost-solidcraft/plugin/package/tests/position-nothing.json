@@ -1,0 +1,12 @@
+{
+  "entry": "position",
+  "design": "unit.sc",
+  "params": {},
+  "expect": {
+    "reply": {
+      "result": {
+        "message": "В «Дизайне» щёлкните по грани детали и нажмите «Позиция» ещё раз."
+      }
+    }
+  }
+}

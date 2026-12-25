@@ -1,6 +1,6 @@
 //! Кнопки панели «ГОСТ»: «Оформить по ГОСТ» и открытие окон.
 
-use super::{format, holes, mass, roughness, spec, title};
+use super::{format, holes, mass, position, roughness, spec, title};
 use crate::craft::plugin::forms;
 use crate::craft::plugin::types::PluginError;
 use crate::host;
@@ -37,6 +37,7 @@ pub fn apply() -> Result<Value, PluginError> {
     // Ещё раз: на новой рамке обновить массу и фамилии.
     host::quiet(accept_all)?;
     let holes = host::quiet(holes::update)?;
+    host::quiet(position::update)?;
     let mut message = format!("Оформлено по ГОСТ, листов: {}.", framed["sheets"]);
     if !taken.is_empty() {
         message += &format!(" Перенесено с листа в модель: {}.", taken.join(", "));

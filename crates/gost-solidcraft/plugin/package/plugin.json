@@ -465,6 +465,34 @@
         "model_group": false
       },
       {
+        "name": "position",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "title": "Позиция",
+          "properties": {},
+          "x-solidcraft-dialog": false
+        },
+        "slots": [
+          {
+            "kind": "ribbon",
+            "name": "Model",
+            "label": "Позиция"
+          }
+        ]
+      },
+      {
+        "name": "position-update",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "title": "Обновить позиции",
+          "properties": {},
+          "x-solidcraft-dialog": false
+        },
+        "model_group": false
+      },
+      {
         "name": "spec",
         "effect": "edit",
         "input_schema": {
@@ -958,7 +986,9 @@
                     8,
                     9,
                     10,
-                    11
+                    11,
+                    20,
+                    21
                   ]
                 }
               },
@@ -1012,6 +1042,20 @@
               {
                 "widget": {
                   "text": "Знак в углу листа на всю деталь. Можно прямо с чертежа."
+                }
+              },
+              {
+                "widget": {
+                  "button": {
+                    "label": "Позиция",
+                    "icon": null,
+                    "entry": "position"
+                  }
+                }
+              },
+              {
+                "widget": {
+                  "text": "Сборочный чертёж: щёлкните в модели по грани детали."
                 }
               }
             ]
