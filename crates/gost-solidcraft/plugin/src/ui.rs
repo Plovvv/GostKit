@@ -5,7 +5,7 @@ use crate::Plugin;
 use crate::craft::plugin::types::PluginError;
 use crate::craft::plugin::ui::{
     ButtonSpec, Declarations, DesignKind, DockZone, Layout, ListSpec, Node, PanelSpec, RibbonGroup,
-    RibbonTab, UiEvent, Widget, WorkspaceSpec,
+    RibbonTab, Tab, UiEvent, Widget, WorkspaceSpec,
 };
 use crate::exports::craft::plugin::ui_provider::Guest;
 use serde_json::Value;
@@ -35,13 +35,26 @@ fn zone(value: &Value) -> DockZone {
     }
 }
 
+fn button(button: &Value) -> ButtonSpec {
+    ButtonSpec {
+        label: text(&button["label"]),
+        icon: None,
+        entry: text(&button["entry"]),
+    }
+}
+
 fn widget(value: &Value) -> Widget {
-    if let Some(button) = value.get("button") {
-        Widget::Button(ButtonSpec {
-            label: text(&button["label"]),
-            icon: None,
-            entry: text(&button["entry"]),
-        })
+    if let Some(spec) = value.get("button") {
+        Widget::Button(button(spec))
+    } else if let Some(tabs) = value.get("tabs") {
+        Widget::Tabs(
+            list(tabs)
+                .map(|tab| Tab {
+                    label: text(&tab["label"]),
+                    child: index(&tab["child"]),
+                })
+                .collect(),
+        )
     } else if let Some(list_) = value.get("item-list") {
         Widget::ItemList(ListSpec {
             bind: text(&list_["bind"]),

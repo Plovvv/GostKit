@@ -3,6 +3,7 @@
 use super::{format, holes, mass, position, roughness, spec, title};
 use crate::craft::plugin::forms;
 use crate::craft::plugin::types::PluginError;
+use crate::craft::plugin::ui;
 use crate::host;
 use serde_json::{Value, json};
 
@@ -83,4 +84,10 @@ fn accept_all() -> Result<Vec<String>, PluginError> {
         None => {}
     }
     Ok(taken)
+}
+
+/// Возвращает панель «ГОСТ», если её закрыли.
+pub fn show() -> Result<Value, PluginError> {
+    ui::show_panel("gost", true)?;
+    Ok(json!({}))
 }

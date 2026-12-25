@@ -31,6 +31,7 @@ pub fn fields(entry: &str, values: &Value) -> Result<Value, PluginError> {
 pub fn run(entry: &str, params: &Value) -> Result<Value, PluginError> {
     match entry {
         "about" => Ok(about::run()),
+        "show-panel" => panel::show(),
         "apply" => panel::apply(),
         "sheet-format" => format::run(params),
         "title-block" => title::run(params),
