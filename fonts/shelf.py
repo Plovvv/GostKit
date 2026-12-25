@@ -9,6 +9,7 @@ U+E000..E009  цифры на полке одной ширины
 U+E00A        отрезок полки без цифры (половина цифры)
 U+E00C, E00D  черта вверх к соседней полке у левого и у правого конца (общая выноска)
 U+E00E        пустая строка
+U+E00F        точка на конце линии внутри детали
 U+E010..E01F  невидимые шестнадцатеричные цифры: в них записано, о какой детали номер
 
 Середина полки на 400 ниже строки: ровно там SolidCraft кончает линию примечания из двух строк.
@@ -16,6 +17,7 @@ U+E010..E01F  невидимые шестнадцатеричные цифры: 
 оставляет между текстом и линией (с запасом для высоты 5 мм, при 7 мм выступ чуть больше).
 """
 
+import math
 import sys
 
 from fontTools.pens.recordingPen import DecomposingRecordingPen
@@ -62,6 +64,15 @@ def add(path):
         pen = TTGlyphPen(None)
         box(pen, x, SHELF - LINE // 2, x + LINE, SHELF + PITCH + LINE // 2)
         made[code] = (pen.glyph(), 0)
+    # Точка 1,5 мм (при высоте 7) посередине примечания из одной строки.
+    pen = TTGlyphPen(None)
+    ring = [
+        (round(SPACER / 2 + 162 * math.cos(-k * math.pi / 4)), round(700 + 162 * math.sin(-k * math.pi / 4)))
+        for k in range(8)
+    ]
+    pen.qCurveTo(*ring, None)
+    pen.closePath()
+    made[0xE00F] = (pen.glyph(), SPACER)
     for code in [0xE00E, *range(0xE010, 0xE020)]:
         made[code] = (TTGlyphPen(None).glyph(), 0)
     for code, (glyph, advance) in made.items():

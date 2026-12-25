@@ -113,6 +113,23 @@ fn position_of(
     positions.get(&occurrences.get(&top)?.0).copied()
 }
 
+/// Занятое телами место в модели по их именам в сборке.
+type Boxes = BTreeMap<String, [Point; 2]>;
+
+fn boxes() -> Result<Boxes, PluginError> {
+    let measured = host::run("inspect.measure", json!({}))?;
+    Ok(measured["bodies"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|body| {
+            let name = body["name"].as_str()?.to_string();
+            let bbox = &body["bbox"];
+            Some((name, [point(&bbox["min"])?, point(&bbox["max"])?]))
+        })
+        .collect())
+}
+
 /// Вид чертежа, на который ставятся выноски.
 struct View {
     drawing: Value,
@@ -216,6 +233,111 @@ impl View {
             }
         }
         Ok(false)
+    }
+
+    /// Точка внутри видимой части детали рядом с `edge`, мм на виде: сверху лежит она же и на
+    /// миллиметр вокруг. Нет такой, значит места мало и выноска остаётся стрелкой на кромке.
+    fn inside(
+        &self,
+        path: &Value,
+        edge: Point,
+        occurrences: &Occurrences,
+        boxes: &Boxes,
+    ) -> Result<Option<[f64; 2]>, PluginError> {
+        let shift = |p: Point, axis: Point, by: f64| {
+            [
+                p[0] + axis[0] * by,
+                p[1] + axis[1] * by,
+                p[2] + axis[2] * by,
+            ]
+        };
+        // Тела вида с их занятым местом в осях вида (по горизонтали, по вертикали, в глубину).
+        let mut bodies: Vec<(String, bool, [[f64; 2]; 3])> = self
+            .bodies
+            .iter()
+            .filter(|b| b["drawn"] != false)
+            .filter_map(|b| {
+                let name = self.world_name(b, occurrences)?;
+                let [min, max] = boxes.get(&name)?;
+                let spans = [self.x, self.y, self.towards].map(|axis| {
+                    let ends = |i: usize| {
+                        let (a, b) = (min[i] * axis[i], max[i] * axis[i]);
+                        [a.min(b), a.max(b)]
+                    };
+                    let [x, y, z] = [ends(0), ends(1), ends(2)];
+                    [x[0] + y[0] + z[0], x[1] + y[1] + z[1]]
+                });
+                Some((name, b["path"] == *path, spans))
+            })
+            .collect();
+        // Ближние к зрителю первыми.
+        bodies.sort_by(|a, b| a.2[2][0].total_cmp(&b.2[2][0]));
+        let millimetre = 1.0 / self.scale;
+        for far in [3.0, 5.0, 2.0] {
+            for (axis, side) in [(self.x, -1.0), (self.x, 1.0), (self.y, -1.0), (self.y, 1.0)] {
+                let at = shift(edge, axis, side * far * millimetre);
+                let around = [
+                    at,
+                    shift(at, self.x, millimetre),
+                    shift(at, self.x, -millimetre),
+                    shift(at, self.y, millimetre),
+                    shift(at, self.y, -millimetre),
+                ];
+                // Для каждого луча: глубина первого входа в тело и своё ли оно.
+                let mut first: [Option<(f64, bool)>; 5] = [None; 5];
+                for (name, own, [across, up, depth]) in &bodies {
+                    if first.iter().all(|h| h.is_some_and(|(w, _)| w <= depth[0])) {
+                        break;
+                    }
+                    let within = |p: Point| {
+                        (across[0]..=across[1]).contains(&dot(p, self.x))
+                            && (up[0]..=up[1]).contains(&dot(p, self.y))
+                    };
+                    let rays: Vec<usize> = (0..5).filter(|i| within(around[*i])).collect();
+                    if rays.is_empty() {
+                        continue;
+                    }
+                    let step = ((depth[1] - depth[0]) / 40.0).max(0.25);
+                    let depths: Vec<f64> = (0..40)
+                        .map(|i| depth[0] + 0.05 + f64::from(i) * step)
+                        .take_while(|w| *w < depth[1])
+                        .collect();
+                    if depths.is_empty() {
+                        continue;
+                    }
+                    let points: Vec<Point> = rays
+                        .iter()
+                        .flat_map(|i| {
+                            let p = around[*i];
+                            let here = dot(p, self.towards);
+                            depths.iter().map(move |w| shift(p, self.towards, w - here))
+                        })
+                        .collect();
+                    let Ok(reply) = host::run(
+                        "inspect.classify_points",
+                        json!({ "body": name, "points": points }),
+                    ) else {
+                        continue;
+                    };
+                    let classes = reply["results"].as_array().cloned().unwrap_or_default();
+                    for (i, ray) in rays.iter().zip(classes.chunks(depths.len())) {
+                        let entry = ray
+                            .iter()
+                            .position(|r| r["class"] == "inside")
+                            .and_then(|k| depths.get(k));
+                        if let Some(&w) = entry
+                            && first[*i].is_none_or(|(old, _)| w < old)
+                        {
+                            first[*i] = Some((w, *own));
+                        }
+                    }
+                }
+                if first.iter().all(|hit| hit.is_some_and(|(_, own)| own)) {
+                    return Ok(Some(self.project(at)));
+                }
+            }
+        }
+        Ok(None)
     }
 
     /// Имя тела в сборке: у первого вхождения как у детали, у остальных с именами вхождений.
