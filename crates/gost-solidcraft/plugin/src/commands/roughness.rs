@@ -86,8 +86,9 @@ fn json_pieces(pieces: &[Piece]) -> Value {
             } => json!({ "stroke": { "path": [{
                 "type": "arc", "center": center, "radius": radius, "start": start, "sweep": sweep,
             }], "line": "thin" } }),
+            // SolidCraft ставит строку серединой на `at`, а не базовой линией.
             Piece::Text { at, text, cap } => json!({ "text": {
-                "at": at, "content": [{ "text": text }], "cap_mm": cap,
+                "at": [at[0], at[1] + cap / 2.0], "content": [{ "text": text }], "cap_mm": cap,
             } }),
             Piece::Fill([a, b, c]) => {
                 json!({ "fill": { "path": [line(a, b), line(b, c), line(c, a)] } })
