@@ -180,9 +180,7 @@ fn place(
         return Ok(old.map(str::to_string));
     };
     // Высота основной надписи: форма 1 или форма 2 у текстовых документов.
-    let cells = sheet["title_block_cells"].as_array();
-    let has = |name: &str| cells.into_iter().flatten().any(|c| c["name"] == name);
-    let block = if !has("technical_control") && has("checker") {
+    let block = if super::title::form_of(sheet) == Some(gost_core::title_block::Form::Text) {
         40.0
     } else {
         55.0

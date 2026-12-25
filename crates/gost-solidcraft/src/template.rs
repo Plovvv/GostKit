@@ -113,26 +113,30 @@ fn symbol_value(fill: Fill) -> Option<Value> {
     }
 }
 
+/// Графы с фамилиями: «Разраб.» показывает значок, остальные плагин пишет надписями.
+fn signature(graph: &str) -> bool {
+    matches!(
+        graph,
+        "developer" | "checker" | "technical_control" | "norm_control" | "approver"
+    )
+}
+
 fn title_block(kind: Form, thick: f64) -> Value {
     let form = kind.block();
     let cells: Vec<Value> = form
         .graphs
         .iter()
         // Значения в строке 5 мм клетка SolidCraft не даёт набрать выше 2,6: они идут значками.
-        // «Разраб.» показывает значок, а пустая клетка под ним нужна, чтобы фамилию можно было
-        // набрать на листе: кнопка плагина перенесёт её в модель.
-        .filter(|graph| symbol_value(graph.fill).is_none() || graph.fill == Fill::Author)
+        // Клеток под фамилиями нет совсем: в строке 5 мм клетка набирает не выше 2,6, и
+        // набранное двойным щелчком ложилось мелким поверх фамилии или рядом с ней.
+        .filter(|graph| symbol_value(graph.fill).is_none() && !signature(&graph.id))
         .map(|graph| {
             let [x0, y0, x1, y1] = graph.rect;
             // Нижняя строка граничит с рамкой: снизу у неё половина основной линии, сверху
             // половина тонкой, и по 1 мм отступа SolidCraft. При s = 0,7 в строке 5 мм
             // остаётся 2,475 мм, поэтому шрифт там 2,45 вместо 2,5 (допуск ГОСТ 2.304).
             let room = y1 - y0 - thick * 0.75 - 2.0;
-            let typed_over = graph.fill == Fill::Author;
-            let cap = if typed_over {
-                // Выше клетка в строке 5 мм не даёт.
-                2.5
-            } else if y0 == 0.0 {
+            let cap = if y0 == 0.0 {
                 graph.cap.min((room * 20.0).floor() / 20.0)
             } else {
                 graph.cap
@@ -143,10 +147,9 @@ fn title_block(kind: Form, thick: f64) -> Value {
                 "rect_mm": [x0 - tb::WIDTH, y0, x1 - tb::WIDTH, y1],
                 "label": top_space(graph.fill),
                 "kind": {"text": {
-                    "content": if typed_over { json!([]) } else { content(graph.fill) },
+                    "content": content(graph.fill),
                     "cap_mm": cap,
-                    // Набранное встаёт справа и не ложится на фамилию значка.
-                    "align": if typed_over { "right" } else if graph.left { "left" } else { "centre" },
+                    "align": if graph.left { "left" } else { "centre" },
                     "fit": {"wrap": false},
                 }},
             })

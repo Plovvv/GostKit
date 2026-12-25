@@ -217,15 +217,24 @@ fn current<'a>(part: &'a Part, field: &str) -> &'a str {
     }
 }
 
-/// Места надписей с фамилиями на листе: графа и точка. Пусто, если на листе нет граф подписей.
-fn places(sheet: &Value) -> Vec<(&'static str, [f64; 2])> {
+/// Форма основной надписи листа по его графам: у чертежа есть «Масса», у первого листа
+/// текстового документа «Наименование», у следующих только «Обозначение».
+pub(super) fn form_of(sheet: &Value) -> Option<Form> {
     let cells = sheet["title_block_cells"].as_array();
     let has = |name: &str| cells.into_iter().flatten().any(|c| c["name"] == name);
-    let form = if has("technical_control") {
-        Form::First
-    } else if has("checker") {
-        Form::Text
+    if has("mass") {
+        Some(Form::First)
+    } else if has("name") {
+        Some(Form::Text)
     } else {
+        has("designation").then_some(Form::Next)
+    }
+}
+
+/// Места надписей с фамилиями на листе: графа и точка. Пусто, если на листе нет граф подписей.
+fn places(sheet: &Value) -> Vec<(&'static str, [f64; 2])> {
+    // На листах 2а подписей нет.
+    let Some(form @ (Form::First | Form::Text)) = form_of(sheet) else {
         return Vec::new();
     };
     let Some(width) = sheet["size_mm"][0].as_f64() else {

@@ -1,7 +1,7 @@
 //! «Спецификация»: лист по ГОСТ Р 2.106-2019 из состава сборки, и «Раздел и формат» детали.
 //!
 //! Рамку плагин начертить не может (команды для неё нет), поэтому спецификация делается из
-//! пустого чертежа в рамке ГОСТ, а потом обновляется на месте.
+//! пустого чертежа в рамке ГОСТ (кнопка создаёт его сама), а потом обновляется на месте.
 
 use gost_core::sheet::{self, Align, Page, Text};
 use gost_core::spec::Spec;
@@ -129,7 +129,7 @@ fn draw_rows(page: &Page, number: usize, sheet: &Value) -> Result<(), PluginErro
 fn open_drawing() -> Result<Value, PluginError> {
     let list = host_run("drawing.list", json!({}))?;
     let drawings = list["drawings"].as_array().cloned().unwrap_or_default();
-    // Прежняя спецификация, иначе открытый чертёж, иначе единственный в модели.
+    // Прежняя спецификация, иначе открытый пустой чертёж, иначе новый.
     let target = drawings
         .iter()
         .find(|d| d["name"] == DRAWING)
@@ -142,24 +142,33 @@ fn open_drawing() -> Result<Value, PluginError> {
         if drawing["open"] != true {
             super::mass::open(&drawing["id"])?;
         }
-        let inspected = host_run("drawing.inspect", json!({}))?;
-        let sheets = inspected["sheets"].as_array().cloned().unwrap_or_default();
-        let empty = sheets
-            .iter()
-            .all(|s| s["views"].as_array().is_none_or(Vec::is_empty));
-        let framed = sheets.first().is_some_and(|s| {
-            s["margins"]["left_mm"].as_f64() == Some(20.0)
-                && s["margins"]["right_mm"].as_f64() == Some(5.0)
-        });
-        if framed && empty {
+        if let Some(inspected) = blank()? {
             return Ok(inspected);
         }
     }
-    Err(invalid(
-        "drawing",
-        "создайте новый пустой чертёж (без видов): он сразу в рамке ГОСТ. Затем нажмите \
-         «Спецификация» ещё раз",
-    ))
+    host_run("drawing.create", json!({}))?;
+    blank()?.ok_or_else(|| {
+        invalid(
+            "drawing",
+            "новый чертёж получился без рамки ГОСТ. Запустите установщик GostKit ещё раз: \
+             он назначает шаблоны ГОСТ для новых чертежей",
+        )
+    })
+}
+
+/// Открытый чертёж, если в нём можно чертить спецификацию: рамка ГОСТ и ни одного вида,
+/// или это уже спецификация.
+fn blank() -> Result<Option<Value>, PluginError> {
+    let inspected = host_run("drawing.inspect", json!({}))?;
+    let sheets = inspected["sheets"].as_array().cloned().unwrap_or_default();
+    let empty = sheets
+        .iter()
+        .all(|s| s["views"].as_array().is_none_or(Vec::is_empty));
+    let framed = sheets.first().is_some_and(|s| {
+        s["margins"]["left_mm"].as_f64() == Some(20.0)
+            && s["margins"]["right_mm"].as_f64() == Some(5.0)
+    });
+    Ok((framed && empty).then_some(inspected))
 }
 
 /// Чертит спецификацию. Старые листы и значки убираются, набранное в основной надписи

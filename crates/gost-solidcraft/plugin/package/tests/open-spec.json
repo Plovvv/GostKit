@@ -1,0 +1,4 @@
+{
+  "entry": "open-spec",
+  "expect": {"error": "interactive_required"}
+}

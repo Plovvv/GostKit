@@ -1,0 +1,4 @@
+{
+  "entry": "open-spec-section",
+  "expect": {"error": "interactive_required"}
+}

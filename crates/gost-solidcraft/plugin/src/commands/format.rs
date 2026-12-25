@@ -49,16 +49,10 @@ fn form(sheet: &Value, at: usize, framed: bool) -> Form {
     if at > 0 && !framed {
         return Form::Next;
     }
-    let cells = sheet["title_block_cells"].as_array();
-    let has = |name: &str| cells.into_iter().flatten().any(|c| c["name"] == name);
-    if has("technical_control") {
-        Form::First
-    } else if has("checker") {
-        Form::Text
-    } else if at == 0 {
-        Form::First
-    } else {
-        Form::Next
+    match super::title::form_of(sheet) {
+        Some(form @ (Form::First | Form::Text)) => form,
+        _ if at == 0 => Form::First,
+        _ => Form::Next,
     }
 }
 

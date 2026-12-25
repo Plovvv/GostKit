@@ -4,6 +4,7 @@ mod about;
 mod format;
 mod holes;
 mod mass;
+mod panel;
 mod phrases;
 mod requirements;
 mod roughness;
@@ -29,6 +30,7 @@ pub fn fields(entry: &str, values: &Value) -> Result<Value, PluginError> {
 pub fn run(entry: &str, params: &Value) -> Result<Value, PluginError> {
     match entry {
         "about" => Ok(about::run()),
+        "apply" => panel::apply(),
         "sheet-format" => format::run(params),
         "title-block" => title::run(params),
         "title-accept" => title::accept(),
@@ -41,6 +43,7 @@ pub fn run(entry: &str, params: &Value) -> Result<Value, PluginError> {
         "hole-label" => holes::add(),
         "hole-label-update" => holes::update(),
         "roughness" => roughness::run(params),
+        _ if entry.starts_with("open-") => panel::open(&entry["open-".len()..]),
         _ => Err(crate::host::invalid(
             "entry",
             format!("нет команды `{entry}`"),

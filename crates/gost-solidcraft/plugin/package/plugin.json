@@ -6,7 +6,9 @@
   "capabilities": [
     "commands@0.2",
     "dialog@0.1",
-    "user-storage@0.1"
+    "user-storage@0.1",
+    "ui@0.1",
+    "forms@0.1"
   ],
   "runtime": {
     "module": "gostkit.wasm",
@@ -41,7 +43,8 @@
       "assembly.bom.item.set",
       "document.metadata",
       "drawing.sheet.add",
-      "drawing.sheet.delete"
+      "drawing.sheet.delete",
+      "drawing.create"
     ],
     "entries": [
       {
@@ -94,18 +97,7 @@
             }
           }
         },
-        "slots": [
-          {
-            "kind": "ribbon",
-            "name": "Model",
-            "label": "Формат листа"
-          },
-          {
-            "kind": "menu",
-            "name": "File",
-            "label": "Формат листа"
-          }
-        ]
+        "model_group": false
       },
       {
         "name": "title-block",
@@ -206,18 +198,7 @@
           "properties": {},
           "x-solidcraft-dialog": false
         },
-        "slots": [
-          {
-            "kind": "ribbon",
-            "name": "Model",
-            "label": "Забрать с листа"
-          },
-          {
-            "kind": "menu",
-            "name": "File",
-            "label": "Забрать с листа"
-          }
-        ]
+        "model_group": false
       },
       {
         "name": "requirements",
@@ -374,11 +355,6 @@
             "kind": "ribbon",
             "name": "Model",
             "label": "Технические требования"
-          },
-          {
-            "kind": "menu",
-            "name": "File",
-            "label": "Технические требования"
           }
         ]
       },
@@ -417,18 +393,7 @@
             }
           }
         },
-        "slots": [
-          {
-            "kind": "ribbon",
-            "name": "Model",
-            "label": "Список фраз"
-          },
-          {
-            "kind": "menu",
-            "name": "File",
-            "label": "Список фраз"
-          }
-        ]
+        "model_group": false
       },
       {
         "name": "mass",
@@ -439,13 +404,7 @@
           "properties": {},
           "x-solidcraft-dialog": false
         },
-        "slots": [
-          {
-            "kind": "ribbon",
-            "name": "Model",
-            "label": "Обновить массу"
-          }
-        ]
+        "model_group": false
       },
       {
         "name": "mass-check",
@@ -456,13 +415,7 @@
           "properties": {},
           "x-solidcraft-dialog": false
         },
-        "slots": [
-          {
-            "kind": "ribbon",
-            "name": "Model",
-            "label": "Проверить массу"
-          }
-        ]
+        "model_group": false
       },
       {
         "name": "hole-label",
@@ -490,13 +443,7 @@
           "properties": {},
           "x-solidcraft-dialog": false
         },
-        "slots": [
-          {
-            "kind": "ribbon",
-            "name": "Model",
-            "label": "Обновить подписи"
-          }
-        ]
+        "model_group": false
       },
       {
         "name": "spec",
@@ -550,11 +497,6 @@
           {
             "kind": "ribbon",
             "name": "Model",
-            "label": "Спецификация"
-          },
-          {
-            "kind": "menu",
-            "name": "File",
             "label": "Спецификация"
           }
         ]
@@ -635,18 +577,7 @@
             }
           }
         },
-        "slots": [
-          {
-            "kind": "ribbon",
-            "name": "Model",
-            "label": "Раздел и формат"
-          },
-          {
-            "kind": "menu",
-            "name": "File",
-            "label": "Раздел и формат"
-          }
-        ]
+        "model_group": false
       },
       {
         "name": "roughness",
@@ -715,11 +646,6 @@
             "kind": "ribbon",
             "name": "Model",
             "label": "Шероховатость"
-          },
-          {
-            "kind": "menu",
-            "name": "File",
-            "label": "Шероховатость"
           }
         ]
       },
@@ -732,32 +658,114 @@
           "properties": {},
           "x-solidcraft-dialog": false
         },
+        "model_group": false
+      },
+      {
+        "name": "apply",
+        "title": "Оформить по ГОСТ",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "x-solidcraft-dialog": false,
+          "properties": {},
+          "title": "Оформить по ГОСТ"
+        },
         "slots": [
           {
             "kind": "ribbon",
             "name": "Model",
-            "label": "О GostKit"
+            "label": "Оформить по ГОСТ"
+          },
+          {
+            "kind": "menu",
+            "name": "File",
+            "label": "Оформить по ГОСТ"
           }
         ]
+      },
+      {
+        "name": "open-title-block",
+        "title": "Основная надпись",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "x-solidcraft-dialog": false,
+          "properties": {},
+          "title": "Основная надпись"
+        },
+        "model_group": false
+      },
+      {
+        "name": "open-requirements",
+        "title": "Технические требования",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "x-solidcraft-dialog": false,
+          "properties": {},
+          "title": "Технические требования"
+        },
+        "model_group": false
+      },
+      {
+        "name": "open-roughness",
+        "title": "Шероховатость",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "x-solidcraft-dialog": false,
+          "properties": {},
+          "title": "Шероховатость"
+        },
+        "model_group": false
+      },
+      {
+        "name": "open-spec-section",
+        "title": "Раздел и формат",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "x-solidcraft-dialog": false,
+          "properties": {},
+          "title": "Раздел и формат"
+        },
+        "model_group": false
+      },
+      {
+        "name": "open-phrases",
+        "title": "Список фраз",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "x-solidcraft-dialog": false,
+          "properties": {},
+          "title": "Список фраз"
+        },
+        "model_group": false
+      },
+      {
+        "name": "open-spec",
+        "title": "Спецификация",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "x-solidcraft-dialog": false,
+          "properties": {},
+          "title": "Спецификация"
+        },
+        "model_group": false
       }
     ],
     "ribbon_groups": [
       {
         "label": "ГОСТ",
         "entries": [
+          "apply",
           "title-block",
-          "sheet-format",
-          "title-accept",
           "requirements",
-          "phrases",
-          "mass",
-          "mass-check",
-          "hole-label",
-          "hole-label-update",
-          "spec",
-          "spec-section",
           "roughness",
-          "about"
+          "hole-label",
+          "spec"
         ]
       }
     ],
@@ -765,6 +773,216 @@
       "fuel": 1000000000,
       "memory_mib": 32,
       "deadline_ms": 5000
+    },
+    "ui": {
+      "ui_version": 1,
+      "panels": [
+        {
+          "id": "gost",
+          "title": "ГОСТ",
+          "zones": [
+            "right",
+            "left"
+          ],
+          "default_height": 620,
+          "layout": {
+            "root": 0,
+            "nodes": [
+              {
+                "widget": {
+                  "group": [
+                    7,
+                    12,
+                    17
+                  ]
+                }
+              },
+              {
+                "widget": {
+                  "button": {
+                    "label": "Оформить по ГОСТ",
+                    "icon": null,
+                    "entry": "apply"
+                  }
+                }
+              },
+              {
+                "widget": {
+                  "text": "Чинит рамку после смены формата, переносит набранное на листе, обновляет массу и подписи."
+                }
+              },
+              {
+                "widget": {
+                  "button": {
+                    "label": "Основная надпись",
+                    "icon": null,
+                    "entry": "open-title-block"
+                  }
+                }
+              },
+              {
+                "widget": {
+                  "text": "Обозначение, наименование, материал, фамилии. Меняйте здесь, а не на листе."
+                }
+              },
+              {
+                "widget": {
+                  "button": {
+                    "label": "Технические требования",
+                    "icon": null,
+                    "entry": "open-requirements"
+                  }
+                }
+              },
+              {
+                "widget": {
+                  "text": "Пункты над основной надписью."
+                }
+              },
+              {
+                "widget": {
+                  "group": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6
+                  ]
+                }
+              },
+              {
+                "widget": {
+                  "button": {
+                    "label": "Шероховатость",
+                    "icon": null,
+                    "entry": "open-roughness"
+                  }
+                }
+              },
+              {
+                "widget": {
+                  "text": "Сначала в модели щёлкните по грани."
+                }
+              },
+              {
+                "widget": {
+                  "button": {
+                    "label": "Подписать отверстие",
+                    "icon": null,
+                    "entry": "hole-label"
+                  }
+                }
+              },
+              {
+                "widget": {
+                  "text": "Сначала в модели щёлкните по отверстию."
+                }
+              },
+              {
+                "widget": {
+                  "group": [
+                    8,
+                    9,
+                    10,
+                    11
+                  ]
+                }
+              },
+              {
+                "widget": {
+                  "button": {
+                    "label": "Спецификация",
+                    "icon": null,
+                    "entry": "open-spec"
+                  }
+                }
+              },
+              {
+                "widget": {
+                  "text": "Отдельный чертёж из состава сборки."
+                }
+              },
+              {
+                "widget": {
+                  "button": {
+                    "label": "Раздел и формат детали",
+                    "icon": null,
+                    "entry": "open-spec-section"
+                  }
+                }
+              },
+              {
+                "widget": {
+                  "text": "Куда деталь попадёт в спецификации."
+                }
+              },
+              {
+                "widget": {
+                  "group": [
+                    13,
+                    14,
+                    15,
+                    16
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "workspaces": [
+        {
+          "id": "gost",
+          "name": "ГОСТ",
+          "icon": "ws_design",
+          "applies_to": [
+            "part",
+            "assembly",
+            "drawing"
+          ],
+          "ribbon": [
+            {
+              "name": "ГОСТ",
+              "groups": [
+                {
+                  "name": "Чертёж",
+                  "entries": [
+                    "apply",
+                    "open-title-block",
+                    "open-requirements"
+                  ]
+                },
+                {
+                  "name": "Знаки",
+                  "entries": [
+                    "open-roughness",
+                    "hole-label"
+                  ]
+                },
+                {
+                  "name": "Сборка",
+                  "entries": [
+                    "open-spec",
+                    "open-spec-section"
+                  ]
+                }
+              ]
+            }
+          ],
+          "panels": [
+            [
+              "right",
+              [
+                "gost"
+              ]
+            ]
+          ],
+          "builtin_panels": [
+            "browser"
+          ]
+        }
+      ]
     }
   }
 }

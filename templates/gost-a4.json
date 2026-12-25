@@ -119,26 +119,6 @@
           {
             "kind": {
               "text": {
-                "align": "right",
-                "cap_mm": 2.5,
-                "content": [],
-                "fit": {
-                  "wrap": false
-                }
-              }
-            },
-            "label": null,
-            "name": "developer",
-            "rect_mm": [
-              -168.0,
-              25.0,
-              -145.0,
-              30.0
-            ]
-          },
-          {
-            "kind": {
-              "text": {
                 "align": "left",
                 "cap_mm": 1.8,
                 "content": [],
@@ -160,26 +140,6 @@
             "kind": {
               "text": {
                 "align": "left",
-                "cap_mm": 2.5,
-                "content": [],
-                "fit": {
-                  "wrap": false
-                }
-              }
-            },
-            "label": null,
-            "name": "checker",
-            "rect_mm": [
-              -168.0,
-              20.0,
-              -145.0,
-              25.0
-            ]
-          },
-          {
-            "kind": {
-              "text": {
-                "align": "left",
                 "cap_mm": 1.8,
                 "content": [],
                 "fit": {
@@ -194,26 +154,6 @@
               20.0,
               -120.0,
               25.0
-            ]
-          },
-          {
-            "kind": {
-              "text": {
-                "align": "left",
-                "cap_mm": 2.5,
-                "content": [],
-                "fit": {
-                  "wrap": false
-                }
-              }
-            },
-            "label": null,
-            "name": "technical_control",
-            "rect_mm": [
-              -168.0,
-              15.0,
-              -145.0,
-              20.0
             ]
           },
           {
@@ -280,26 +220,6 @@
             "kind": {
               "text": {
                 "align": "left",
-                "cap_mm": 2.5,
-                "content": [],
-                "fit": {
-                  "wrap": false
-                }
-              }
-            },
-            "label": null,
-            "name": "norm_control",
-            "rect_mm": [
-              -168.0,
-              5.0,
-              -145.0,
-              10.0
-            ]
-          },
-          {
-            "kind": {
-              "text": {
-                "align": "left",
                 "cap_mm": 1.8,
                 "content": [],
                 "fit": {
@@ -314,26 +234,6 @@
               5.0,
               -120.0,
               10.0
-            ]
-          },
-          {
-            "kind": {
-              "text": {
-                "align": "left",
-                "cap_mm": 2.5,
-                "content": [],
-                "fit": {
-                  "wrap": false
-                }
-              }
-            },
-            "label": null,
-            "name": "approver",
-            "rect_mm": [
-              -168.0,
-              0.0,
-              -145.0,
-              5.0
             ]
           },
           {

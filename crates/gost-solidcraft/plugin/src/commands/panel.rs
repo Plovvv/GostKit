@@ -1,0 +1,52 @@
+//! Кнопки панели «ГОСТ»: «Оформить по ГОСТ» и открытие окон.
+
+use super::{format, holes, mass, title};
+use crate::craft::plugin::forms;
+use crate::craft::plugin::types::PluginError;
+use crate::host;
+use serde_json::{Value, json};
+
+/// Нажатие в панели не открывает окно команды: его открывает эта кнопка.
+pub fn open(entry: &str) -> Result<Value, PluginError> {
+    forms::open(entry, "{}")?;
+    Ok(json!({}))
+}
+
+/// Всё, что раньше делали четыре кнопки: забрать набранное с листа, переделать рамку под формат,
+/// обновить массу, фамилии и подписи отверстий.
+pub fn apply() -> Result<Value, PluginError> {
+    // Сначала набранное: новая основная надпись его уже не покажет.
+    accept_all()?;
+    let framed = format::run(&json!({}))?;
+    if framed["sheets"] == 0 {
+        let message =
+            "Нет чертежа в рамке ГОСТ. Создайте чертёж (Файл, «Новый чертёж») и нажмите ещё раз.";
+        host::say(message);
+        return Ok(json!({ "sheets": 0, "message": message }));
+    }
+    // Ещё раз: на новой рамке обновить массу и фамилии.
+    accept_all()?;
+    holes::update()?;
+    let message = format!("Оформлено по ГОСТ, листов: {}.", framed["sheets"]);
+    host::say(&message);
+    Ok(json!({ "sheets": framed["sheets"], "message": message }))
+}
+
+/// «Забрать с листа» по всем чертежам модели, с возвратом к открытому.
+fn accept_all() -> Result<(), PluginError> {
+    let list = host::run("drawing.list", json!({}))?;
+    let drawings = list["drawings"].as_array().cloned().unwrap_or_default();
+    let before = drawings.iter().find(|d| d["open"] == true);
+    for drawing in &drawings {
+        mass::open(&drawing["id"])?;
+        title::accept()?;
+    }
+    match before {
+        Some(drawing) => mass::open(&drawing["id"])?,
+        None if !drawings.is_empty() => {
+            host::run("drawing.close", json!({}))?;
+        }
+        None => {}
+    }
+    Ok(())
+}

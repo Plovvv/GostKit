@@ -1,0 +1,4 @@
+{
+  "entry": "open-roughness",
+  "expect": {"error": "interactive_required"}
+}
