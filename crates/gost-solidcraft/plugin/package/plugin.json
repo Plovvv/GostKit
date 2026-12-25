@@ -950,58 +950,7 @@
           }
         }
       ],
-      "workspaces": [
-        {
-          "id": "gost",
-          "name": "ГОСТ",
-          "icon": "ws_design",
-          "applies_to": [
-            "part",
-            "assembly",
-            "drawing"
-          ],
-          "ribbon": [
-            {
-              "name": "ГОСТ",
-              "groups": [
-                {
-                  "name": "Чертёж",
-                  "entries": [
-                    "apply",
-                    "open-title-block",
-                    "open-requirements"
-                  ]
-                },
-                {
-                  "name": "Знаки",
-                  "entries": [
-                    "open-roughness",
-                    "hole-label"
-                  ]
-                },
-                {
-                  "name": "Сборка",
-                  "entries": [
-                    "open-spec",
-                    "open-spec-section"
-                  ]
-                }
-              ]
-            }
-          ],
-          "panels": [
-            [
-              "right",
-              [
-                "gost"
-              ]
-            ]
-          ],
-          "builtin_panels": [
-            "browser"
-          ]
-        }
-      ]
+      "workspaces": []
     }
   }
 }
