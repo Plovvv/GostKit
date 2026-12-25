@@ -19,13 +19,55 @@ from fontTools.pens.transformPen import TransformPen
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont
 
+# Знак диаметра как на чертежах: круглый кружок и косая черта (ГОСТ 2.304-81). У OpenGost это
+# прописная «Ø» высотой с цифру, на чертеже она читается как вытянутая буква.
+# Единицы шрифта: высота цифры 1400, толщина линии 100.
+SIGN = ("Oslash", "uni2300")
+RADIUS, LINE, CENTRE, BEARING = 390, 100, 640, 90
+
+
+def ring(pen, radius, turn):
+    """Окружность из восьми квадратичных дуг; `turn` -1 по часовой (снаружи), 1 против."""
+    far = radius / math.cos(math.pi / 8)
+    x = BEARING + RADIUS
+    points = [
+        (
+            round(x + far * math.cos(turn * (k + 0.5) * math.pi / 4)),
+            round(CENTRE + far * math.sin(turn * (k + 0.5) * math.pi / 4)),
+        )
+        for k in range(8)
+    ]
+    pen.qCurveTo(*points, None)
+    pen.closePath()
+
+
+def diameter_sign():
+    """Знак без наклона: наклон он получает вместе со всеми знаками."""
+    pen = TTGlyphPen(None)
+    ring(pen, RADIUS, -1)
+    ring(pen, RADIUS - LINE, 1)
+    # Черта от строки до 1300, после наклона идёт под углом около 55°.
+    x, run, width = BEARING + RADIUS, 560, 108
+    low, high = x - (run + width) // 2, x + (run - width) // 2
+    pen.moveTo((low, 0))
+    pen.lineTo((high, 1300))
+    pen.lineTo((high + width, 1300))
+    pen.lineTo((low + width, 0))
+    pen.closePath()
+    return pen.glyph()
+
+
 def main(source, angle):
     family = f"GostKit Type A {angle}"
     target = os.path.join(os.path.dirname(__file__), family.replace(" ", "") + "-Regular.ttf")
     lean = math.tan(math.radians(90 - int(angle)))
     font = TTFont(source)
-    glyphs = font.getGlyphSet()
     glyf = font["glyf"]
+    for name in SIGN:
+        glyf[name] = diameter_sign()
+        glyf[name].recalcBounds(glyf)
+        font["hmtx"][name] = (2 * (BEARING + RADIUS), glyf[name].xMin)
+    glyphs = font.getGlyphSet()
     # Наклон вокруг середины прописной буквы: надпись не уезжает вбок при центровке.
     shift = -lean * font["OS/2"].sCapHeight / 2
     drawn = {}

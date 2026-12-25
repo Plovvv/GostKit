@@ -7,9 +7,10 @@
 //! после изменения модели или переноса числа руками его переставляет повторное нажатие.
 //!
 //! Выноска SolidCraft всегда смотрит в середину текста, а полка должна быть под числом. Поэтому к
-//! числу добавлены пустые строки: сверху, когда выноска идёт вверх, и снизу, когда вниз.
+//! числу добавлены пустые строки: одна сверху, когда выноска идёт вверх, и две снизу, когда вниз.
+//! «N отв.» стоит второй строкой и оказывается под полкой (п. 5.42).
 
-use super::circles::{self, without_count};
+use super::circles::{self, is_count, without_count};
 use crate::craft::plugin::types::PluginError;
 use crate::host;
 use serde_json::{Value, json};
@@ -133,21 +134,42 @@ fn bare(own: Option<&str>) -> String {
     lines.join("\n")
 }
 
-/// Текст с количеством отверстий перед числом. Своё «отв.» человека не переделывается.
+/// Текст с количеством отверстий под числом. Своё «отв.» человека не переделывается.
 fn counted(own: &str, count: Option<usize>) -> String {
-    match count {
-        Some(n) if !without_count(own).contains("отв") => {
-            format!("{n} отв. {}", without_count(own))
-        }
-        _ => own.to_string(),
+    let Some(n) = count else {
+        return own.to_string();
+    };
+    // Прежнее количество (своей строкой или перед числом) пишется заново.
+    let mut lines: Vec<&str> = own
+        .lines()
+        .filter(|line| !is_count(line))
+        .map(without_count)
+        .collect();
+    if lines.iter().any(|line| line.contains("отв")) {
+        return own.to_string();
     }
+    let below = format!("{n} отв.");
+    lines.insert(lines.len().min(1), &below);
+    lines.join("\n")
 }
 
 fn padded(own: &str, up: bool) -> String {
     if up {
         format!(" \n{own}")
     } else {
-        format!("{own}\n \n \n ")
+        format!("{own}\n \n ")
+    }
+}
+
+/// Насколько ниже (выноска вверх) или выше середины всей рамки проходит полка: она идёт под
+/// цифрами первой непустой строки. `high` половина высоты рамки, `lines` строк в ней.
+fn drop_from_middle(high: f64, cap: f64, lines: usize, up: bool) -> f64 {
+    if up {
+        // Рамка: от верха прописной первой строки до низа последней.
+        let pitch = (2.0 * high - cap) / (lines.max(2) - 1) as f64;
+        pitch + cap + CLEAR - high
+    } else {
+        high - cap - CLEAR
     }
 }
 
@@ -267,9 +289,7 @@ fn shelve(
     let leg = (middle[0] - end[0]).hypot(middle[1] - end[1]);
     let gap = leg - (half * length / out[0].abs()).min(high * length / out[1].abs());
 
-    // Насколько ниже или выше середины всей рамки проходит полка: вверх цифры стоят в нижней
-    // строке рамки, вниз в верхней.
-    let drop = if up { high + CLEAR } else { high - cap - CLEAR };
+    let drop = drop_from_middle(high, cap, text.lines().count(), up);
     let angle = slope(drop, half, gap);
     let rim = half / angle.cos() + gap;
     let distance = (was[0] - centre[0])

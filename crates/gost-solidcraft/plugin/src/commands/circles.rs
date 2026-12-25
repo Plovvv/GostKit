@@ -77,7 +77,13 @@ fn to_diameters(ids: &[&str]) -> Result<Vec<String>, PluginError> {
     Ok(changed)
 }
 
-/// Убирает из текста размера прежнее «N отв. ».
+/// Строка «N отв.» под числом.
+pub(super) fn is_count(line: &str) -> bool {
+    line.strip_suffix(" отв.")
+        .is_some_and(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()))
+}
+
+/// Убирает из текста размера прежнее «N отв. » перед числом.
 pub(super) fn without_count(line: &str) -> &str {
     match line.split_once(" отв. ") {
         Some((n, rest)) if !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()) => rest,
@@ -189,7 +195,10 @@ pub(super) fn prepare(drawing: &str, ids: &[&str], tidy: bool) -> Result<Prepare
             continue;
         }
         let own = record["override_text"].as_str().is_some_and(|text| {
-            let lines: Vec<&str> = text.lines().filter(|l| !l.trim().is_empty()).collect();
+            let lines: Vec<&str> = text
+                .lines()
+                .filter(|l| !l.trim().is_empty() && !is_count(l))
+                .collect();
             !matches!(lines.as_slice(), [line] if without_count(line) == "{value}")
         });
         let own = own || !record["tolerance"].is_null();
