@@ -1,31 +1,57 @@
-use gost_core::requirements::Requirements;
+use gost_core::requirements::{add, item, items, set_reference, text};
 
 #[test]
-fn items_are_numbered_and_grouped() {
-    let text = Requirements {
-        coating: " Хим.Окс.прм ".into(),
-        tolerances: "14".into(),
-        radius: "5 мм".into(),
-        reference_sizes: true,
-        hardness: "40…45 HRC".into(),
-        custom: vec![String::new(), "Маркировать на бирке.".into()],
-        ..Default::default()
-    }
-    .text();
+fn hand_edited_text_is_renumbered() {
+    let typed = "1 Окалину удалить.\n\nсвоя строка без номера\n7.  Ещё одна.\n2,5 мм припуск.";
     assert_eq!(
-        text.as_deref(),
-        Some(
-            "1\u{a0}40…45 HRC.\n\
-             2\u{a0}*\u{a0}Размеры для справок.\n\
-             3\u{a0}Неуказанные предельные отклонения размеров H14, h14, ±IT14/2.\n\
-             4\u{a0}Неуказанные радиусы скруглений 5\u{a0}мм.\n\
-             5\u{a0}Покрытие: Хим.Окс.прм.\n\
-             6\u{a0}Маркировать на бирке."
-        )
+        items(typed),
+        [
+            "Окалину удалить.",
+            "своя строка без номера",
+            "Ещё одна.",
+            "2,5 мм припуск."
+        ]
+    );
+    assert_eq!(
+        text(&items("5 Один.\nДва.")).unwrap(),
+        "1\u{a0}Один.\n2\u{a0}Два."
+    );
+    assert_eq!(text(&[]), None);
+}
+
+#[test]
+fn tolerances_name_the_standard_and_replace_each_other() {
+    let grade = item("deviations", "12", "").unwrap();
+    assert_eq!(grade, "Общие допуски по ГОСТ 30893.1: H12, h12, ±IT12/2.");
+    let class = item("deviations", "f", "").unwrap();
+    assert_eq!(class, "Общие допуски по ГОСТ 30893.1-f.");
+    let mut all = vec!["Окалину удалить.".to_string()];
+    add(&mut all, grade);
+    add(&mut all, class.clone());
+    assert_eq!(all, ["Окалину удалить.".to_string(), class]);
+}
+
+#[test]
+fn values_are_required_where_the_item_needs_them() {
+    assert_eq!(item("radius", "", " "), None);
+    assert_eq!(
+        item("radius", "", "5 мм").unwrap(),
+        "Неуказанные радиусы скруглений 5\u{a0}мм."
+    );
+    assert_eq!(
+        item("hardness", "", "40...45 HRC").unwrap(),
+        "Твёрдость 40...45 HRC."
     );
 }
 
 #[test]
-fn nothing_chosen_gives_no_text() {
-    assert_eq!(Requirements::default().text(), None);
+fn reference_item_follows_the_marks() {
+    let mut all = vec!["Окалину удалить.".to_string()];
+    set_reference(&mut all, 1);
+    assert_eq!(all[0], "*\u{a0}Размер для справок.");
+    set_reference(&mut all, 2);
+    assert_eq!(all[0], "*\u{a0}Размеры для справок.");
+    assert_eq!(all.len(), 2);
+    set_reference(&mut all, 0);
+    assert_eq!(all, ["Окалину удалить."]);
 }

@@ -1,7 +1,7 @@
 //! Проверка новой версии GostKit и обновление.
 //!
 //! Раз в час запускается планировщиком, спрашивает GitHub не чаще раза в сутки. Если вышла
-//! новая версия, показывает окно. После согласия скачивает `GostKit-setup.zip`, сверяет
+//! новая версия, показывает окно. После согласия скачивает архив выпуска, сверяет
 //! SHA-256, дожидается, пока человек сам закроет SolidCraft (программы не завершает),
 //! и запускает новую установку.
 //!
@@ -29,7 +29,6 @@ use sha2::{Digest, Sha256};
 
 const LATEST: &str = "https://api.github.com/repos/Plovvv/GostKit/releases/latest";
 const DOWNLOADS: &str = "https://github.com/Plovvv/GostKit/releases/download/";
-const ASSET: &str = "GostKit-setup.zip";
 const CURRENT: &str = env!("CARGO_PKG_VERSION");
 const DAY: u64 = 24 * 60 * 60;
 const LIMIT: u64 = 100 * 1024 * 1024;
@@ -41,6 +40,11 @@ const WAIT: Duration = Duration::from_secs(8 * 60 * 60);
 const DIALOG: &str = include_str!("../dialog.ps1");
 
 type Outcome<T = ()> = Result<T, Box<dyn Error>>;
+
+/// Архив выпуска, тот же, что скачивает человек.
+fn asset_name(version: &str) -> String {
+    format!("GostKit-{version}-windows.zip")
+}
 
 struct Options {
     now: bool,
@@ -127,7 +131,7 @@ fn offer(release: &[u8], current: &str, downloads: &str) -> Option<Offer> {
     let asset = release["assets"]
         .as_array()?
         .iter()
-        .find(|asset| asset["name"].as_str() == Some(ASSET))?;
+        .find(|asset| asset["name"].as_str() == Some(asset_name(found).as_str()))?;
     let url = asset["browser_download_url"].as_str()?;
     let sha256 = asset["digest"].as_str()?.strip_prefix("sha256:")?;
     (url.starts_with(downloads) && sha256.len() == 64).then(|| Offer {
@@ -217,7 +221,7 @@ fn run(options: &Options) -> Outcome {
 }
 
 fn update(options: &Options, home: &Path, work: &Path, offer: &Offer) -> Outcome {
-    let archive = work.join(ASSET);
+    let archive = work.join(asset_name(&offer.version));
     download(&offer.url, &archive)?;
     if sha256(&archive)? != offer.sha256 {
         return Err("скачанный файл не совпал с контрольной суммой".into());
@@ -234,7 +238,9 @@ fn update(options: &Options, home: &Path, work: &Path, offer: &Offer) -> Outcome
     if !hidden(&mut tar).status()?.success() {
         return Err("не удалось распаковать".into());
     }
-    let setup = unpacked.join("gostkit-setup.exe");
+    let setup = unpacked
+        .join(format!("GostKit-{}", offer.version))
+        .join("gostkit-setup.exe");
 
     let folder = fs::read_to_string(home.join("solidcraft.txt")).ok();
     let mut reopen = false;
@@ -294,7 +300,7 @@ mod tests {
 
     fn release(tag: &str, url: &str) -> Vec<u8> {
         json!({"tag_name": tag, "assets": [{
-            "name": ASSET,
+            "name": asset_name(tag.trim_start_matches('v')),
             "browser_download_url": url,
             "digest": format!("sha256:{}", "a".repeat(64)),
         }]})
@@ -304,12 +310,12 @@ mod tests {
 
     #[test]
     fn only_a_newer_release_from_our_repository_is_offered() {
-        let url = format!("{DOWNLOADS}v0.10.0/{ASSET}");
+        let url = format!("{DOWNLOADS}v0.10.0/{}", asset_name("0.10.0"));
         let found = offer(&release("v0.10.0", &url), "0.9.0", DOWNLOADS);
         assert_eq!(found.map(|offer| offer.version), Some("0.10.0".into()));
         assert_eq!(offer(&release("v0.9.0", &url), "0.9.0", DOWNLOADS), None);
         assert_eq!(offer(&release("latest", &url), "0.9.0", DOWNLOADS), None);
-        let other = format!("https://example.com/{ASSET}");
+        let other = format!("https://example.com/{}", asset_name("1.0.0"));
         assert_eq!(offer(&release("v1.0.0", &other), "0.9.0", DOWNLOADS), None);
     }
 

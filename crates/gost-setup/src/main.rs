@@ -352,6 +352,26 @@ fn schedule_updates(places: &Places, add: bool) -> Outcome {
     Ok(())
 }
 
+/// Занятый шрифт (его держит SolidCraft без окна или сама Windows) переписать нельзя, но можно
+/// отодвинуть в сторону и положить новый на его место.
+fn replace_font(font: &Path, target: &Path) -> Outcome {
+    if fs::copy(font, target).is_ok() {
+        return Ok(());
+    }
+    let mut aside = target.as_os_str().to_owned();
+    aside.push(".old");
+    let aside = PathBuf::from(aside);
+    // Прошлый отодвинутый файл уже никем не занят; если занят, ниже будет понятная ошибка.
+    let _ = fs::remove_file(&aside);
+    fs::rename(target, &aside)
+        .map_err(|error| format!("шрифт занят, перезагрузите компьютер ({error})"))?;
+    if let Err(error) = fs::copy(font, target) {
+        fs::rename(&aside, target)?;
+        return Err(error.into());
+    }
+    Ok(())
+}
+
 fn template_path(places: &Places, file: &str) -> String {
     places
         .home()
@@ -379,7 +399,10 @@ fn install(options: &Options, places: &Places, cli: &Path) -> Outcome {
         "  2. Шаблоны рамок: {}",
         places.home().join("templates").display()
     );
-    println!("  3. Плагин GostKit в SolidCraft (без доступа к вашим файлам и сети).");
+    println!(
+        "  3. Плагин GostKit в SolidCraft. Из ваших файлов он может только читать папку шаблонов"
+    );
+    println!("     GostKit (п. 2). Других файлов и сети он не видит.");
     println!("  4. Новые чертежи SolidCraft: деталь на A4, сборка на A3, виды по первому углу.");
     println!("     В поле «Шрифт интерфейса» появится IBMPlexSans.ttf: вид программы не меняется,");
     println!("     но без этого SolidCraft заменяет шрифт ГОСТ на чертеже своим.");
@@ -430,7 +453,7 @@ fn install(options: &Options, places: &Places, cli: &Path) -> Outcome {
         if target.is_file() {
             backup(&target)?;
         }
-        fs::copy(&font, &target)?;
+        replace_font(&font, &target)?;
     }
     register_font(places, true)?;
     println!("Шрифт и шаблоны поставлены.");
@@ -442,7 +465,12 @@ fn install(options: &Options, places: &Places, cli: &Path) -> Outcome {
         json!({
             "path": plugin,
             "replace": true,
-            "approve": {"fuel": 1_000_000_000_u64, "memory_mib": 32},
+            "approve": {
+                "command_groups": ["file"],
+                "folders": [{"name": "templates", "path": templates, "read": true, "write": false}],
+                "fuel": 1_000_000_000_u64,
+                "memory_mib": 32,
+            },
         }),
     )?;
     println!("Плагин поставлен.");

@@ -1,0 +1,4 @@
+{
+  "entry": "open-phrases",
+  "expect": {"error": "interactive_required"}
+}

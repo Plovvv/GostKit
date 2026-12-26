@@ -1,0 +1,4 @@
+{
+  "entry": "open-title-block",
+  "expect": {"error": "interactive_required"}
+}

@@ -1,0 +1,10 @@
+{
+  "entry": "sheet-format",
+  "design": "plate.sc",
+  "params": {"format": "a3"},
+  "expect": {
+    "reply": {
+      "result": {"sheets": 1, "message": "Рамка переоформлена на листах: 1."}
+    }
+  }
+}

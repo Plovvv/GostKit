@@ -1,0 +1,8 @@
+{
+  "entry": "title-accept",
+  "design": "washer.sc",
+  "params": {},
+  "expect": {
+    "error": "command_failed"
+  }
+}
