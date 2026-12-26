@@ -52,9 +52,25 @@ fn main() -> Result<(), Box<dyn Error>> {
         fs::copy(case.path(), package.join("tests").join(case.file_name()))?;
     }
 
+    // Значки команд: пути записаны в манифесте как `icons/ИМЯ.svg`.
+    fs::create_dir_all(package.join("icons"))?;
+    let mut icons = Vec::new();
+    for icon in fs::read_dir(root.join("package/icons"))? {
+        let icon = icon?;
+        let name = icon.file_name().to_string_lossy().into_owned();
+        let data = fs::read(icon.path())?;
+        fs::write(package.join("icons").join(&name), &data)?;
+        icons.push((format!("icons/{name}"), data));
+    }
+    icons.sort();
+
     let mut archive = zip::ZipWriter::new(fs::File::create(dist.join("gostkit.zip"))?);
     for (name, data) in [("plugin.json", &manifest), ("gostkit.wasm", &component)] {
         archive.start_file(name, SimpleFileOptions::default())?;
+        archive.write_all(data)?;
+    }
+    for (name, data) in &icons {
+        archive.start_file(name.as_str(), SimpleFileOptions::default())?;
         archive.write_all(data)?;
     }
     archive.finish()?;
