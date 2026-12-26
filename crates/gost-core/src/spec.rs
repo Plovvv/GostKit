@@ -81,35 +81,46 @@ pub fn number(value: f64) -> String {
     text.replace('.', ",")
 }
 
-/// Сравнение «по алфавиту и возрастанию цифр» (п. 4.2.5): числа сравниваются как числа.
+/// Сравнение «по алфавиту и возрастанию цифр» (п. 4.2.5): числа сравниваются как числа,
+/// дробные тоже («М2», «М2,5», «М3»).
 pub fn natural(a: &str, b: &str) -> Ordering {
+    // Кусок: текст, затем целая часть числа (плюс один, ноль значит «числа нет») и дробная.
     let key = |s: &str| {
-        let mut parts: Vec<(String, u128)> = Vec::new();
+        let mut parts: Vec<(String, u128, String)> = Vec::new();
         let mut text = String::new();
-        let mut digits: Option<u128> = None;
-        for c in s.chars() {
-            if let Some(d) = c.to_digit(10) {
-                digits = Some(
-                    digits
-                        .unwrap_or(0)
-                        .saturating_mul(10)
-                        .saturating_add(u128::from(d)),
-                );
-            } else {
-                if let Some(n) = digits.take() {
-                    parts.push((std::mem::take(&mut text), n.saturating_add(1)));
-                }
+        let mut chars = s.chars().peekable();
+        while let Some(c) = chars.next() {
+            let Some(first) = c.to_digit(10) else {
                 text.extend(c.to_lowercase().map(|c| if c == 'ё' { 'е' } else { c }));
+                continue;
+            };
+            let mut number = u128::from(first);
+            while let Some(d) = chars.peek().and_then(|c| c.to_digit(10)) {
+                number = number.saturating_mul(10).saturating_add(u128::from(d));
+                chars.next();
             }
+            let mut fraction = String::new();
+            let mut after = chars.clone();
+            if after.next() == Some(',') && after.peek().is_some_and(char::is_ascii_digit) {
+                chars.next();
+                while let Some(d) = chars.next_if(char::is_ascii_digit) {
+                    fraction.push(d);
+                }
+            }
+            parts.push((
+                std::mem::take(&mut text),
+                number.saturating_add(1),
+                fraction,
+            ));
         }
-        parts.push((text, digits.map_or(0, |n| n.saturating_add(1))));
+        parts.push((text, 0, String::new()));
         parts
     };
     key(a).cmp(&key(b)).then_with(|| a.cmp(b))
 }
 
-/// Порядок стандартных изделий (п. 4.2.6): наименование, обозначение стандарта, размеры.
-/// Группы по назначению из данных не видны.
+/// Порядок стандартных изделий (п. 4.2.6): категория стандарта, наименование, обозначение
+/// стандарта, размеры. Группы по назначению из данных не видны.
 fn standard_order(a: &str, b: &str) -> Ordering {
     fn split(name: &str) -> (&str, &str, &str) {
         let (word, rest) = name.split_once(' ').unwrap_or((name, ""));
@@ -122,10 +133,27 @@ fn standard_order(a: &str, b: &str) -> Ordering {
             None => (word, "", rest),
         }
     }
+    // Категории в порядке п. 4.2.6: международные и иностранные, межгосударственные,
+    // национальные, организаций, отраслевые. Без обозначения стандарта — среди ГОСТ.
+    fn category(standard: &str) -> u8 {
+        if standard.starts_with("ISO") || standard.starts_with("DIN") {
+            0
+        } else if standard.starts_with("ГОСТ Р") {
+            2
+        } else if standard.starts_with("СТО") {
+            3
+        } else if standard.starts_with("ОСТ") {
+            4
+        } else {
+            1
+        }
+    }
     let (a, b) = (split(a), split(b));
-    natural(a.0, b.0)
+    category(a.1)
+        .cmp(&category(b.1))
+        .then_with(|| natural(a.0, b.0))
         .then_with(|| natural(a.1, b.1))
-        .then_with(|| natural(a.2, b.2))
+        .then_with(|| natural(a.2.trim(), b.2.trim()))
 }
 
 fn order(section: Option<Section>, a: &Row, b: &Row) -> Ordering {
