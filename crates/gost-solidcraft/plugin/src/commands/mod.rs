@@ -1,8 +1,8 @@
 //! Команды плагина, по модулю на команду.
 
-mod about;
 mod circles;
 mod diameter;
+mod documents;
 mod format;
 mod holes;
 mod mass;
@@ -33,13 +33,13 @@ pub fn fields(entry: &str, values: &Value) -> Result<Value, PluginError> {
         "requirements" => requirements::fields(values),
         "phrases" => phrases::fields(values),
         "spec-section" => spec::fields(values),
+        "title-page" => documents::fields(values),
         _ => title::fields(values),
     }
 }
 
 pub fn run(entry: &str, params: &Value) -> Result<Value, PluginError> {
     match entry {
-        "about" => Ok(about::run()),
         "show-panel" => panel::show(),
         "pick" => panel::pick(params),
         "panel-refresh" => panel::refresh(),
@@ -53,6 +53,9 @@ pub fn run(entry: &str, params: &Value) -> Result<Value, PluginError> {
         "phrases" => phrases::run(params),
         "spec" => spec::run(params),
         "spec-section" => spec::set(params),
+        "purchased-list" => documents::purchased(),
+        "change-log" => documents::change_log(),
+        "title-page" => documents::title(params),
         "mass" => mass::run(true),
         "mass-check" => mass::run(false),
         "hole-label" => holes::add(),

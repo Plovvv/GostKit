@@ -3,6 +3,7 @@
 //! Модули объявлены заранее, чтобы параллельные задачи не правили этот файл.
 
 pub mod checks;
+pub mod documents;
 pub mod export;
 pub mod hole_label;
 pub mod mass;

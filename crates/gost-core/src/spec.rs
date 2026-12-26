@@ -121,7 +121,7 @@ pub fn natural(a: &str, b: &str) -> Ordering {
 
 /// Порядок стандартных изделий (п. 4.2.6): категория стандарта, наименование, обозначение
 /// стандарта, размеры. Группы по назначению из данных не видны.
-fn standard_order(a: &str, b: &str) -> Ordering {
+pub(crate) fn standard_order(a: &str, b: &str) -> Ordering {
     fn split(name: &str) -> (&str, &str, &str) {
         let (word, rest) = name.split_once(' ').unwrap_or((name, ""));
         match ["ГОСТ", "ОСТ", "СТО", "ISO", "DIN"]

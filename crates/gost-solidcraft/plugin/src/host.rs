@@ -11,9 +11,21 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 /// уровня `info` SolidCraft в строке состояния не показывает.
 pub fn say(text: &str) {
     if !MUTED.load(Ordering::Relaxed) {
-        log::log(Level::Warn, text);
+        log::log(Level::Warn, clipped(text, LOG_BYTES));
         show(text);
     }
+}
+
+/// Длиннее SolidCraft в журнал не берёт и обрывает всю команду.
+const LOG_BYTES: usize = 1024;
+
+/// Начало строки не длиннее `bytes` байт, не разрывая букву.
+fn clipped(text: &str, bytes: usize) -> &str {
+    let mut end = bytes.min(text.len());
+    while !text.is_char_boundary(end) {
+        end -= 1;
+    }
+    &text[..end]
 }
 
 /// Длина строки в панели: строки списка не переносятся сами.
@@ -23,7 +35,7 @@ const WIDTH: usize = 28;
 /// панелях SolidCraft не прокручиваются, и в низкой панели нижнее пропадает. Строки нарезаны и
 /// пронумерованы заранее: заполнению панели при смене документа SolidCraft даёт всего миллион
 /// инструкций. Порядок строк — по алфавиту номеров; номер действия кончается именем его записи.
-const ROWS: [(&str, &str); 38] = [
+const ROWS: [(&str, &str); 41] = [
     ("/do/100-apply/name", "Оформить по ГОСТ"),
     ("/do/101-open-title-block/name", "Основная надпись"),
     ("/do/102-open-roughness/name", "Шероховатость"),
@@ -36,6 +48,9 @@ const ROWS: [(&str, &str); 38] = [
     ("/do/109-position-update/name", "Оформить позиции"),
     ("/do/110-open-spec-section/name", "Раздел детали"),
     ("/do/111-diameter/name", "Диаметры по ГОСТ"),
+    ("/do/112-purchased-list/name", "Ведомость покупных"),
+    ("/do/113-change-log/name", "Лист изменений"),
+    ("/do/114-open-title-page/name", "Титульный лист"),
     ("/help/000/name", "Оформить по ГОСТ: чинит"),
     ("/help/001/name", "рамку после смены формата,"),
     ("/help/002/name", "обновляет массу и подписи."),

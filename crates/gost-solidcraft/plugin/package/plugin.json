@@ -879,17 +879,6 @@
         "model_group": false
       },
       {
-        "name": "about",
-        "effect": "edit",
-        "input_schema": {
-          "type": "object",
-          "title": "О GostKit",
-          "properties": {},
-          "x-solidcraft-dialog": false
-        },
-        "model_group": false
-      },
-      {
         "name": "apply",
         "title": "Оформить по ГОСТ",
         "effect": "edit",
@@ -1015,6 +1004,132 @@
             "label": "Спецификация"
           }
         ]
+      },
+      {
+        "name": "purchased-list",
+        "title": "Ведомость покупных",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "x-solidcraft-icon": "icons/purchased-list.svg",
+          "x-solidcraft-dialog": false,
+          "properties": {},
+          "title": "Ведомость покупных"
+        },
+        "model_group": false,
+        "slots": [
+          {
+            "kind": "ribbon",
+            "name": "Model",
+            "label": "Ведомость покупных"
+          }
+        ]
+      },
+      {
+        "name": "change-log",
+        "title": "Лист изменений",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "x-solidcraft-icon": "icons/change-log.svg",
+          "x-solidcraft-dialog": false,
+          "properties": {},
+          "title": "Лист изменений"
+        },
+        "model_group": false,
+        "slots": [
+          {
+            "kind": "ribbon",
+            "name": "Model",
+            "label": "Лист изменений"
+          }
+        ]
+      },
+      {
+        "name": "title-page",
+        "effect": "edit",
+        "dialog_hook": true,
+        "input_schema": {
+          "type": "object",
+          "x-solidcraft-icon": "icons/title-page.svg",
+          "title": "Титульный лист",
+          "x-solidcraft-field-order": "declared",
+          "x-solidcraft-submit-label": "Сделать",
+          "x-solidcraft-preview": false,
+          "properties": {
+            "kind": {
+              "type": "string",
+              "title": "Какой лист",
+              "default": "title",
+              "oneOf": [
+                {
+                  "const": "title",
+                  "title": "Титульный лист"
+                },
+                {
+                  "const": "lu",
+                  "title": "Лист утверждения"
+                }
+              ]
+            },
+            "ministry": {
+              "type": "string",
+              "title": "Министерство",
+              "default": ""
+            },
+            "organization": {
+              "type": "string",
+              "title": "Организация",
+              "default": ""
+            },
+            "agree_post": {
+              "type": "string",
+              "title": "Согласовано: должность",
+              "default": ""
+            },
+            "agree_name": {
+              "type": "string",
+              "title": "Согласовано: фамилия",
+              "default": ""
+            },
+            "approve_post": {
+              "type": "string",
+              "title": "Утверждаю: должность",
+              "default": ""
+            },
+            "approve_name": {
+              "type": "string",
+              "title": "Утверждаю: фамилия",
+              "default": ""
+            },
+            "document": {
+              "type": "string",
+              "title": "Название документа",
+              "default": ""
+            },
+            "code": {
+              "type": "string",
+              "title": "Код документа",
+              "default": ""
+            },
+            "developer": {
+              "type": "string",
+              "title": "Разработал",
+              "default": ""
+            },
+            "norm_controller": {
+              "type": "string",
+              "title": "Нормоконтроль",
+              "default": ""
+            },
+            "year": {
+              "type": "string",
+              "title": "Год",
+              "default": ""
+            }
+          }
+        },
+        "model_group": false
       },
       {
         "name": "reference-size",
@@ -1143,6 +1258,8 @@
           "position",
           "position-update",
           "open-spec",
+          "purchased-list",
+          "change-log",
           "show-panel"
         ]
       }

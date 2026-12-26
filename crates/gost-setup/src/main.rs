@@ -90,6 +90,8 @@ type Outcome<T = ()> = Result<T, Box<dyn Error>>;
 struct Options {
     uninstall: bool,
     yes: bool,
+    /// Поставить без задачи планировщика, проверяющей обновления.
+    no_updates: bool,
     root: Option<PathBuf>,
     solidcraft: Option<PathBuf>,
 }
@@ -143,6 +145,7 @@ fn options() -> Outcome<Options> {
     let mut options = Options {
         uninstall: false,
         yes: false,
+        no_updates: false,
         root: None,
         solidcraft: None,
     };
@@ -151,11 +154,17 @@ fn options() -> Outcome<Options> {
         match arg.to_str() {
             Some("--uninstall") => options.uninstall = true,
             Some("--yes") => options.yes = true,
+            Some("--no-updates") => options.no_updates = true,
             Some("--root") => options.root = Some(args.next().ok_or("--root: нет папки")?.into()),
             Some("--solidcraft") => {
                 options.solidcraft = Some(args.next().ok_or("--solidcraft: нет папки")?.into());
             }
-            _ => return Err("ключи: --uninstall, --yes, --solidcraft ПАПКА, --root ПАПКА".into()),
+            _ => {
+                return Err(
+                    "ключи: --uninstall, --yes, --no-updates, --solidcraft ПАПКА, --root ПАПКА"
+                        .into(),
+                );
+            }
         }
     }
     Ok(options)
@@ -410,8 +419,12 @@ fn install(options: &Options, places: &Places, cli: &Path) -> Outcome {
     println!("     В поле «Шрифт интерфейса» появится IBMPlexSans.ttf: вид программы не меняется,");
     println!("     но без этого SolidCraft заменяет шрифт ГОСТ на чертеже своим.");
     println!("     Перед этим копия настроек. Свой шаблон и свой шрифт не заменяются.");
-    println!("  5. Раз в сутки проверка новой версии на GitHub (задача планировщика Windows).");
-    println!("     Без вашего согласия ничего не скачивается.");
+    if options.no_updates {
+        println!("  5. Проверка обновлений выключена: задача планировщика Windows не создаётся.");
+    } else {
+        println!("  5. Раз в сутки проверка новой версии на GitHub (задача планировщика Windows).");
+        println!("     Без вашего согласия ничего не скачивается.");
+    }
     if !agreed(options)? {
         println!("Ничего не изменено.");
         return Ok(());
@@ -440,7 +453,8 @@ fn install(options: &Options, places: &Places, cli: &Path) -> Outcome {
     let updater = places.source.join(UPDATER);
     if updater.is_file() {
         put_program(&updater, &places.home().join(UPDATER))?;
-        schedule_updates(places, true)?;
+        // Без проверки обновлений задачу прежней установки тоже убираем.
+        schedule_updates(places, !options.no_updates)?;
     }
     // Обновлению нужно знать, где SolidCraft, если его указали вручную.
     if let Some(folder) = cli.parent() {

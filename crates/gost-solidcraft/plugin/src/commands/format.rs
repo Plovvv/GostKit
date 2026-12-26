@@ -224,6 +224,13 @@ pub fn run(params: &Value) -> Result<Value, PluginError> {
     let mut current = before;
     let (mut done, mut skipped, mut outside) = (0, 0, 0);
     for drawing in &drawings {
+        // У титульного листа нет основной надписи, переоформлять нечего.
+        if [super::documents::TITLE, super::documents::APPROVAL]
+            .iter()
+            .any(|name| drawing["name"] == *name)
+        {
+            continue;
+        }
         if current != Some(&drawing["id"]) {
             super::mass::open(&drawing["id"])?;
             current = Some(&drawing["id"]);
