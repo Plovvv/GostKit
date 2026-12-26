@@ -40,13 +40,16 @@ pub fn apply() -> Result<Value, PluginError> {
     host::quiet(accept_all)?;
     let holes = host::quiet(holes::update)?;
     host::quiet(position::update)?;
-    let diameters = diameters()?;
+    let (diameters, axes) = diameters()?;
     let mut message = format!("Оформлено по ГОСТ, листов: {}.", framed["sheets"]);
     if !taken.is_empty() {
         message += &format!(" Перенесено с листа в модель: {}.", taken.join(", "));
     }
     if diameters.shelved > 0 {
         message += &format!(" Диаметры на полке: {}.", diameters.shelved);
+    }
+    if axes > 0 {
+        message += &format!(" Осевые линии включены на видах: {axes}.");
     }
     // Удаление не должно проходить молча.
     if diameters.removed > 0 {
@@ -70,18 +73,20 @@ pub fn apply() -> Result<Value, PluginError> {
     Ok(json!({ "sheets": framed["sheets"], "message": message }))
 }
 
-/// Размеры диаметров на всех чертежах модели, с возвратом к открытому.
-fn diameters() -> Result<diameter::Done, PluginError> {
+/// Размеры диаметров и виды на всех чертежах модели, с возвратом к открытому. Второе число:
+/// на скольких видах включились осевые линии.
+fn diameters() -> Result<(diameter::Done, usize), PluginError> {
     let list = host::run("drawing.list", json!({}))?;
     let drawings = list["drawings"].as_array().cloned().unwrap_or_default();
     let before = drawings.iter().find(|d| d["open"] == true);
     let mut done = diameter::Done::default();
+    let mut axes = 0;
     for drawing in &drawings {
         mass::open(&drawing["id"])?;
         let one = diameter::convert_all(&[])?;
         done.shelved += one.shelved;
         done.removed += one.removed;
-        captions()?;
+        axes += views()?;
     }
     match before {
         Some(drawing) => mass::open(&drawing["id"])?,
@@ -90,17 +95,31 @@ fn diameters() -> Result<diameter::Done, PluginError> {
         }
         None => {}
     }
-    Ok(done)
+    Ok((done, axes))
 }
 
-/// Убирает из подписей видов открытого чертежа английские слова, которые ставит SolidCraft:
+/// Приводит в порядок виды открытого чертежа и возвращает, на скольких включились осевые.
+///
+/// Осевые и центровые линии SolidCraft ставит сам, но только по просьбе: без них на разрезах и
+/// боковых видах нет осей отверстий и тел вращения (ГОСТ 2.303-68, табл. 1, п. 4).
+///
+/// Из подписей убираются английские слова, которые ставит SolidCraft:
 /// «DETAIL B / SCALE 4:1» становится «B / 4:1» (ГОСТ 2.305-2008, п. 8.2). Свои слова человека не
 /// трогаются, буквы и масштаб остаются живыми.
-fn captions() -> Result<(), PluginError> {
+fn views() -> Result<usize, PluginError> {
+    let mut axes = 0;
     let drawing = host::run("drawing.inspect", json!({}))?;
     let sheets = drawing["sheets"].as_array().into_iter().flatten();
     for view in sheets.flat_map(|sheet| sheet["views"].as_array().into_iter().flatten()) {
         let id = &view["id"];
+        // Вид, где осевые невозможны (наглядный, не построился), пропускается.
+        let marks = host::run(
+            "drawing.auto_center_mark.set",
+            json!({ "view": id, "enabled": true }),
+        );
+        if marks.is_ok_and(|m| m["changed"] == true) {
+            axes += 1;
+        }
         let info = host::run("drawing.view.inspect", json!({ "view": id }))?;
         let mut set = serde_json::Map::new();
         let label = &info["label"];
@@ -117,7 +136,7 @@ fn captions() -> Result<(), PluginError> {
             )?;
         }
     }
-    Ok(())
+    Ok(axes)
 }
 
 /// «Забрать с листа» по всем чертежам модели, с возвратом к открытому. Возвращает названия

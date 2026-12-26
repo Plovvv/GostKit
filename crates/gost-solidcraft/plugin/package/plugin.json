@@ -29,6 +29,7 @@
       "drawing.note.edit",
       "drawing.view.inspect",
       "drawing.view.edit",
+      "drawing.auto_center_mark.set",
       "drawing.symbol.define",
       "drawing.symbol.place",
       "drawing.symbol.delete",
