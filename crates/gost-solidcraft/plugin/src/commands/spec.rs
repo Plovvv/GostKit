@@ -209,7 +209,8 @@ fn blank() -> Result<Option<Value>, PluginError> {
 /// Чертит спецификацию. Старые листы и значки убираются, набранное в основной надписи
 /// первого листа остаётся.
 fn draw(inspected: &Value, pages: &[Page]) -> Result<(), PluginError> {
-    let sheets = inspected["sheets"].as_array().cloned().unwrap_or_default();
+    // Лист регистрации изменений остаётся как есть.
+    let sheets = super::documents::own_sheets(inspected);
     let Some((first, rest)) = sheets.split_first() else {
         return Err(invalid("drawing", "в чертеже нет листов"));
     };
@@ -220,7 +221,7 @@ fn draw(inspected: &Value, pages: &[Page]) -> Result<(), PluginError> {
         )?;
     }
     for symbol in inspected["symbols"].as_array().into_iter().flatten() {
-        if symbol["name"].as_str().is_some_and(|n| n.starts_with(OURS)) {
+        if super::documents::redrawn(symbol) {
             host_run(
                 "drawing.symbol.delete",
                 json!({"symbol": symbol["id"], "placements": "delete"}),
@@ -243,6 +244,7 @@ fn draw(inspected: &Value, pages: &[Page]) -> Result<(), PluginError> {
 
     let mut first_symbols = frame(&text_sheet, "")?;
     let mut next_symbols = Vec::new();
+    let mut last = first["id"].clone();
     for (number, page) in pages.iter().enumerate() {
         let sheet = if number == 0 {
             first_symbols.extend(table(page, "")?);
@@ -253,7 +255,7 @@ fn draw(inspected: &Value, pages: &[Page]) -> Result<(), PluginError> {
                 next_symbols.extend(table(page, "_next")?);
             }
             let mut params = json!({"name": format!("Лист {}", number + 1), "size": {"standard": "a4"}, "orientation": "portrait",
-                "title_block": next_sheet["sheets"][0]["title_block"]});
+                "title_block": next_sheet["sheets"][0]["title_block"], "after": last});
             if first["documents"].is_object() {
                 params["documents"] = first["documents"].clone();
             }
@@ -268,6 +270,7 @@ fn draw(inspected: &Value, pages: &[Page]) -> Result<(), PluginError> {
             place(symbol, &sheet, at.clone(), *degrees)?;
         }
         draw_rows(page, number, &sheet)?;
+        last = sheet;
     }
     Ok(())
 }
@@ -357,11 +360,7 @@ pub fn run(params: &Value) -> Result<Value, PluginError> {
     let import = bom_import::import(&top, &all, &root, &documents);
     let spec = gost_core::spec::build(&import.assembly);
     let (pages, layout) = sheet::layout(&spec);
-    let logged = super::documents::has_log()?;
     draw(&inspected, &pages)?;
-    if logged {
-        super::documents::add_log()?;
-    }
     if params["number_items"] == true {
         number_items(&spec, &import.rows)?;
     }

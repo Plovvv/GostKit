@@ -192,7 +192,7 @@ fn draw(
     stamped: bool,
     overrides: &Map<String, Value>,
 ) -> Result<(), PluginError> {
-    let sheets = inspected["sheets"].as_array().cloned().unwrap_or_default();
+    let sheets = own_sheets(inspected);
     let Some((first, rest)) = sheets.split_first() else {
         return Err(invalid("drawing", "в чертеже нет листов"));
     };
@@ -203,7 +203,7 @@ fn draw(
         )?;
     }
     for symbol in inspected["symbols"].as_array().into_iter().flatten() {
-        if symbol["name"].as_str().is_some_and(|n| n.starts_with(OURS)) {
+        if redrawn(symbol) {
             host_run(
                 "drawing.symbol.delete",
                 json!({"symbol": symbol["id"], "placements": "delete"}),
@@ -230,6 +230,7 @@ fn draw(
     let only = if stamped { OURS } else { "gost_graphs_19_23" };
     let first_symbols = frame(&first_made, "", only)?;
     let mut next_symbols = Vec::new();
+    let mut last = first["id"].clone();
     for (number, doc) in pages.iter().enumerate() {
         let sheet = if number == 0 {
             first["id"].clone()
@@ -239,7 +240,7 @@ fn draw(
             }
             let (standard, orientation) = size(paper);
             let mut params = json!({"name": format!("Лист {}", number + 1), "size": standard,
-                "orientation": orientation,
+                "orientation": orientation, "after": last,
                 "title_block": next_made["sheets"][0]["title_block"],
                 "title_block_overrides": next_cells(overrides)});
             if first["documents"].is_object() {
@@ -256,8 +257,9 @@ fn draw(
             place(symbol, &sheet, at.clone(), *degrees)?;
         }
         page(doc, number, &sheet)?;
+        last = sheet;
     }
-    Ok(())
+    keep_log(inspected, overrides)
 }
 
 // ───── Лист регистрации изменений ─────
@@ -269,9 +271,43 @@ fn log_sheet(inspected: &Value) -> Option<&Value> {
         .find(|s| s["name"] == LOG_SHEET)
 }
 
-/// Есть ли в открытом чертеже лист регистрации: документ перед переделкой его запоминает.
-pub fn has_log() -> Result<bool, PluginError> {
-    Ok(log_sheet(&host_run("drawing.inspect", json!({}))?).is_some())
+// Лист регистрации это журнал: при переделке документа его самого и всё на нём не трогают.
+// Новые листы встают перед ним, номера листов SolidCraft пересчитывает сам.
+
+/// Листы, которые документ чертит заново: все, кроме листа регистрации.
+pub fn own_sheets(inspected: &Value) -> Vec<Value> {
+    inspected["sheets"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|s| s["name"] != LOG_SHEET)
+        .cloned()
+        .collect()
+}
+
+/// Значок GostKit, который переделка документа чертит заново (не с листа регистрации).
+pub fn redrawn(symbol: &Value) -> bool {
+    symbol["name"]
+        .as_str()
+        .is_some_and(|n| n.starts_with(OURS) && !n.ends_with("_log"))
+}
+
+/// Обновляет обозначение в надписи листа регистрации. Остальные графы остаются как были.
+fn keep_log(inspected: &Value, cells: &Map<String, Value>) -> Result<(), PluginError> {
+    let new = next_cells(cells);
+    let Some(log) = log_sheet(inspected).filter(|_| !new.is_empty()) else {
+        return Ok(());
+    };
+    let mut all = log["title_block_overrides"]
+        .as_object()
+        .cloned()
+        .unwrap_or_default();
+    all.extend(new);
+    host_run(
+        "drawing.sheet.set",
+        json!({"sheet": log["id"], "title_block_overrides": all}),
+    )?;
+    Ok(())
 }
 
 /// Добавляет лист регистрации последним листом открытого чертежа (ГОСТ Р 2.503, п. Б.5).
@@ -331,7 +367,7 @@ pub fn change_log() -> Result<Value, PluginError> {
         .find(|d| d["open"] == true);
     let message = match open {
         Some(one) if one["name"] != TITLE && one["name"] != APPROVAL => {
-            if has_log()? {
+            if log_sheet(&host_run("drawing.inspect", json!({}))?).is_some() {
                 "Лист регистрации изменений в этом чертеже уже есть.".to_owned()
             } else {
                 add_log()?;
@@ -372,13 +408,9 @@ pub fn purchased() -> Result<Value, PluginError> {
     let (items, findings) = bom_import::purchases(&all, &root);
     let pages = documents::purchased_list(&items);
     let inspected = drawing(PURCHASED)?;
-    let logged = log_sheet(&inspected).is_some();
     let [_, a3, ..] = PAPERS;
     let cells = stamp(&root, "ВП", "Ведомость покупных изделий");
     draw(&inspected, a3, &pages, true, &cells)?;
-    if logged {
-        add_log()?;
-    }
     let mut message = format!(
         "Ведомость покупных готова: листов {}. Открыть: кнопка слева сверху, «Чертёж».",
         pages.len()
