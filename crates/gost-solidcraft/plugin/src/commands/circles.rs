@@ -191,7 +191,11 @@ pub(super) fn prepare(drawing: &str, ids: &[&str], tidy: bool) -> Result<Prepare
     for id in ids {
         let dimension = host::run("drawing.dimension.inspect", json!({ "dimension": id }))?;
         let record = &dimension["record"];
-        if !dimension["text"].as_str().is_some_and(|t| t.contains('Ø')) {
+        // SolidCraft до 0.72 пишет знак диаметра как «Ø», с 0.73 как «⌀».
+        if !dimension["text"]
+            .as_str()
+            .is_some_and(|t| t.contains(['Ø', '⌀']))
+        {
             continue;
         }
         let own = record["override_text"].as_str().is_some_and(|text| {
