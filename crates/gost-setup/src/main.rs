@@ -337,15 +337,18 @@ fn schedule_updates(places: &Places, add: bool) -> Outcome {
     if places.trial {
         return Ok(());
     }
-    let mut tasks = Command::new("schtasks");
-    if add {
-        let program = places.home().join(UPDATER);
-        tasks
-            .args(["/create", "/f", "/sc", "hourly", "/tn", TASK, "/tr"])
-            .arg(format!("\"{}\"", program.display()));
+    let mut tasks = if add {
+        let mut register = Command::new("powershell");
+        register
+            .args(["-NoProfile", "-Command", include_str!("task.ps1")])
+            .env("GOSTKIT_TASK", TASK)
+            .env("GOSTKIT_PROGRAM", places.home().join(UPDATER));
+        register
     } else {
-        tasks.args(["/delete", "/f", "/tn", TASK]);
-    }
+        let mut delete = Command::new("schtasks");
+        delete.args(["/delete", "/f", "/tn", TASK]);
+        delete
+    };
     if !hidden(&mut tasks).output()?.status.success() && add {
         println!("Проверку обновлений включить не удалось, остальное поставлено.");
     }
