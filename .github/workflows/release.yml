@@ -79,4 +79,5 @@ jobs:
         run: |
           gh release create "$GITHUB_REF_NAME" --draft --prerelease --verify-tag \
             --title "GostKit $VERSION (пробная версия)" --notes-file notes.md \
-            out/GostKit-*-windows.zip out/SHA256SUMS.txt
+            out/GostKit-*-windows.zip out/SHA256SUMS.txt \
+            crates/gost-solidcraft/plugin/target/dist/gostkit.zip

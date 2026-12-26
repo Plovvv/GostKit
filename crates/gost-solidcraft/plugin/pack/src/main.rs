@@ -113,6 +113,10 @@ fn setup(root: &Path, dist: &Path, manifest: &[u8]) -> Result<(), Box<dyn Error>
         target.join("release/gostkit-setup.exe"),
         out.join("gostkit-setup.exe"),
     )?;
+    fs::copy(
+        target.join("release/gostkit-update.exe"),
+        out.join("gostkit-update.exe"),
+    )?;
     fs::copy(dist.join("gostkit.zip"), out.join("gostkit.zip"))?;
     for name in ["GostKitTypeA75-Regular.ttf", "OFL.txt"] {
         fs::copy(repo.join("fonts").join(name), out.join("fonts").join(name))?;

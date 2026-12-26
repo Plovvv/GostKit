@@ -10,7 +10,7 @@
 | `crates/gost-core` | правила ГОСТ без привязки к САПР (есть тесты) |
 | `crates/gost-solidcraft` | переходник к SolidCraft: шаблоны рамок, профиль, разбор состава |
 | `crates/gost-solidcraft/plugin` | плагин WebAssembly (кнопки) и упаковщик `pack`, отдельное рабочее пространство Cargo |
-| `crates/gost-setup` | установщик для Windows `gostkit-setup.exe` |
+| `crates/gost-setup` | установщик для Windows `gostkit-setup.exe` и проверка обновлений `gostkit-update.exe` |
 | `templates/` | готовые рамки и основные надписи |
 | `fonts/` | чертёжный шрифт, скрипт `slant.py` делает его из OpenGost |
 | `data/` | материалы и крепёж с источниками |
@@ -61,6 +61,15 @@ solidcraft-cli plugin test target/dist/gostkit --require-cases
    `ui.scroll`, `ui.screenshot {"path":…}`. Команды плагина нажимайте в панели (`ui.click`): через
    `engine.execute` они требуют отдельного одобрения.
 
+## Обновления
+
+- `gostkit-update.exe` берёт последний выпуск GitHub, ждёт в нём архив `GostKit-ВЕРСИЯ-windows.zip` с одной
+  папкой `GostKit-ВЕРСИЯ` и сверяет SHA-256, который GitHub пишет у файла.
+- Кнопка самого SolidCraft (`updates.github` в `plugin.json`) берёт из того же выпуска `gostkit.zip`.
+- Черновики и выпуски с пометкой «pre-release» обе проверки пропускают.
+- Проба без выпуска: `gostkit-update.exe --now --root ПАПКА --release file:///…/release.json`. В `release.json`
+  это поля `tag_name` и `assets` (`name`, `browser_download_url`, `digest` вида `sha256:…`).
+
 ## Пределы SolidCraft 0.71.0
 
 Проверены на этой версии; с новой версией перепроверьте.
@@ -82,7 +91,7 @@ solidcraft-cli plugin test target/dist/gostkit --require-cases
 «Publish release» на странице черновика).
 
 1. Поднимите версию в `crates/gost-solidcraft/plugin/package/plugin.json` (из неё берётся имя архива),
-   в `Cargo.toml` плагина и корня, допишите раздел в `CHANGELOG.md`, поправьте номер в `README.md`.
+   в `Cargo.toml` плагина и корня (тест проверяет, что номера совпадают), допишите раздел в `CHANGELOG.md`, поправьте номер в `README.md`.
 2. Проверьте в программе: соберите архив (`cargo run -p pack`), поставьте из него в пробную копию, пройдите
    первый чертёж из README и удаление. Влейте всё в main.
 3. Поставьте тег на main и отправьте его:
@@ -93,7 +102,8 @@ git push origin vВЕРСИЯ
 ```
 
 4. Сценарий соберёт архив в Windows, прогонит тесты, поставит и удалит мод из этого архива в пустой папке и
-   приложит архив и `SHA256SUMS.txt` к черновику. Покажите черновик автору.
+   приложит архив, `gostkit.zip` и `SHA256SUMS.txt` к черновику. Покажите черновик автору. Черновик помечен
+   «pre-release»: чтобы мод предложил эту версию тем, у кого он уже стоит, при публикации снимите пометку.
 
 Пока черновик не опубликован, его можно удалить вместе с тегом и сделать заново.
 
