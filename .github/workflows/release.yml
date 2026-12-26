@@ -1,0 +1,82 @@
+name: Выпуск
+
+# По тегу v* собирает архив для Windows, проверяет установку из него и создаёт ЧЕРНОВИК выпуска.
+# Опубликовать черновик может только человек (docs/DEVELOPMENT.md, раздел «Выпуск»).
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+env:
+  SOLIDCRAFT: 0.71.0
+  # SHA-256 архива из релиза tangency-labs/solidcraft, чтобы проверка не взяла подменённый файл.
+  SOLIDCRAFT_SHA256: 7255073b33f79b702ef6eb9252daa1251c7514181623b05c846a9870c7033848
+
+jobs:
+  draft:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Тег стоит на main, номер совпадает с плагином
+        run: |
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::Тег не на main"; exit 1; }
+          version=$(python -c "import json; print(json.load(open('crates/gost-solidcraft/plugin/package/plugin.json', encoding='utf-8'))['version'])")
+          test "v$version" = "$GITHUB_REF_NAME" || { echo "::error::Тег $GITHUB_REF_NAME, а в plugin.json $version"; exit 1; }
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - run: rustup show
+      - run: cargo test
+      - name: Сборка
+        working-directory: crates/gost-solidcraft/plugin
+        run: cargo run -p pack
+      - name: solidcraft-cli
+        run: |
+          file=solidcraft-cli-$SOLIDCRAFT-windows-x64.zip
+          curl -sSfL -o "$file" "https://github.com/tangency-labs/solidcraft/releases/download/v$SOLIDCRAFT/$file"
+          echo "$SOLIDCRAFT_SHA256 *$file" | sha256sum -c
+          7z x -y -o"$RUNNER_TEMP/sc" "$file" > /dev/null
+          rm "$file"
+          cli=$(find "$(cygpath -u "$RUNNER_TEMP")/sc" -name solidcraft-cli.exe | head -1)
+          echo "CLI_DIR=$(cygpath -w "$(dirname "$cli")")" >> "$GITHUB_ENV"
+          dirname "$cli" >> "$GITHUB_PATH"
+      - name: Тесты плагина
+        working-directory: crates/gost-solidcraft/plugin
+        run: |
+          solidcraft-cli plugin check target/dist/gostkit
+          solidcraft-cli plugin test target/dist/gostkit --require-cases
+      - name: Установка из архива и удаление в пустой папке
+        run: |
+          zip="crates/gost-solidcraft/plugin/target/dist/GostKit-$VERSION-windows.zip"
+          7z x -y -o"$RUNNER_TEMP/unpack" "$zip" > /dev/null
+          setup="$(cygpath -u "$RUNNER_TEMP")/unpack/GostKit-$VERSION/gostkit-setup.exe"
+          root="$RUNNER_TEMP\\trial"
+          "$setup" --root "$root" --yes --solidcraft "$CLI_DIR"
+          trial=$(cygpath -u "$root")
+          test -d "$trial/local/SolidCraft/plugins/gostkit"
+          "$trial/local/GostKit/gostkit-setup.exe" --root "$root" --yes --uninstall --solidcraft "$CLI_DIR"
+          test ! -d "$trial/local/SolidCraft/plugins/gostkit"
+      - name: Контрольная сумма и описание
+        run: |
+          mkdir out
+          cp "crates/gost-solidcraft/plugin/target/dist/GostKit-$VERSION-windows.zip" out/
+          (cd out && sha256sum GostKit-*-windows.zip > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          {
+            echo "Скачайте GostKit-$VERSION-windows.zip ниже, распакуйте весь архив, закройте SolidCraft и запустите gostkit-setup.exe."
+            echo "Инструкция с картинками: https://github.com/$GITHUB_REPOSITORY#readme"
+            echo
+            awk -v v="$VERSION" '/^## /{on = ($2 == v); next} on' CHANGELOG.md
+          } > notes.md
+          grep -q '^- ' notes.md || { echo "::error::В CHANGELOG.md нет раздела $VERSION"; exit 1; }
+      - name: Черновик выпуска
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --draft --prerelease --verify-tag \
+            --title "GostKit $VERSION (пробная версия)" --notes-file notes.md \
+            out/GostKit-*-windows.zip out/SHA256SUMS.txt

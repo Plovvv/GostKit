@@ -27,6 +27,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         ])
         .arg("--target-dir")
         .arg(&target)
+        .env("CARGO_ENCODED_RUSTFLAGS", rustflags(root, &[]))
         .status()?;
     if !status.success() {
         return Err("плагин не собрался".into());
@@ -58,14 +59,35 @@ fn main() -> Result<(), Box<dyn Error>> {
     }
     archive.finish()?;
     if cfg!(windows) {
-        setup(root, &dist)?;
+        setup(root, &dist, &manifest)?;
     }
     println!("{}", dist.display());
     Ok(())
 }
 
-/// Папка `target/dist/GostKit-setup/`: программа установки для Windows и всё, что она ставит.
-fn setup(root: &Path, dist: &Path) -> Result<(), Box<dyn Error>> {
+/// Пути сборки попадают в готовые файлы вместе с именем пользователя: заменяем их на общие.
+fn rustflags(root: &Path, extra: &[&str]) -> String {
+    let repo = root.join("../../..");
+    let repo = std::path::absolute(&repo).unwrap_or(repo);
+    let mut flags: Vec<String> = extra.iter().map(|flag| flag.to_string()).collect();
+    flags.push(format!("--remap-path-prefix={}=gostkit", repo.display()));
+    for (variable, name) in [("CARGO_HOME", "cargo"), ("RUSTUP_HOME", "rustup")] {
+        if let Ok(path) = std::env::var(variable) {
+            flags.push(format!("--remap-path-prefix={path}={name}"));
+        }
+    }
+    for variable in ["USERPROFILE", "HOME"] {
+        if let Ok(path) = std::env::var(variable) {
+            // Первым: rustc берёт последнюю подходящую замену.
+            flags.insert(extra.len(), format!("--remap-path-prefix={path}=home"));
+        }
+    }
+    flags.join("\x1f")
+}
+
+/// Папка `target/dist/GostKit-setup/` (программа установки для Windows и всё, что она ставит)
+/// и архив `target/dist/GostKit-ВЕРСИЯ-windows.zip`, который скачивает человек.
+fn setup(root: &Path, dist: &Path, manifest: &[u8]) -> Result<(), Box<dyn Error>> {
     let repo = root.join("../../..");
     let target = root.join("target/setup");
     let status = Command::new(env!("CARGO"))
@@ -73,7 +95,10 @@ fn setup(root: &Path, dist: &Path) -> Result<(), Box<dyn Error>> {
         .args(["build", "--release", "-p", "gost-setup", "--target-dir"])
         .arg(&target)
         // Программе не нужна установленная библиотека Visual C++.
-        .env("RUSTFLAGS", "-C target-feature=+crt-static")
+        .env(
+            "CARGO_ENCODED_RUSTFLAGS",
+            rustflags(root, &["-Ctarget-feature=+crt-static"]),
+        )
         .status()?;
     if !status.success() {
         return Err("программа установки не собралась".into());
@@ -96,6 +121,46 @@ fn setup(root: &Path, dist: &Path) -> Result<(), Box<dyn Error>> {
         let entry = entry?;
         if entry.file_name().to_string_lossy().starts_with("gost-") {
             fs::copy(entry.path(), out.join("templates").join(entry.file_name()))?;
+        }
+    }
+    for (from, to) in [
+        ("LICENSE", "LICENSE"),
+        ("LICENSE-MIT", "LICENSE-MIT"),
+        ("LICENSE-APACHE", "LICENSE-APACHE"),
+        (
+            "crates/gost-solidcraft/plugin/THIRD_PARTY_NOTICES.md",
+            "THIRD_PARTY_NOTICES.md",
+        ),
+        ("docs/ПРОЧТИ.txt", "ПРОЧТИ.txt"),
+    ] {
+        fs::copy(repo.join(from), out.join(to))?;
+    }
+    let manifest: serde_json::Value = serde_json::from_slice(manifest)?;
+    let version = manifest["version"]
+        .as_str()
+        .ok_or("в plugin.json нет версии")?;
+    let file = fs::File::create(dist.join(format!("GostKit-{version}-windows.zip")))?;
+    let mut archive = zip::ZipWriter::new(file);
+    pack_folder(&mut archive, &out, &format!("GostKit-{version}"))?;
+    archive.finish()?;
+    Ok(())
+}
+
+/// Кладёт папку в архив под именем `prefix`, файлы по алфавиту.
+fn pack_folder(
+    archive: &mut zip::ZipWriter<fs::File>,
+    folder: &Path,
+    prefix: &str,
+) -> Result<(), Box<dyn Error>> {
+    let mut entries = fs::read_dir(folder)?.collect::<Result<Vec<_>, _>>()?;
+    entries.sort_by_key(|entry| entry.file_name());
+    for entry in entries {
+        let name = format!("{prefix}/{}", entry.file_name().to_string_lossy());
+        if entry.file_type()?.is_dir() {
+            pack_folder(archive, &entry.path(), &name)?;
+        } else {
+            archive.start_file(name, SimpleFileOptions::default())?;
+            archive.write_all(&fs::read(entry.path())?)?;
         }
     }
     Ok(())

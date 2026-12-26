@@ -23,7 +23,7 @@ const WIDTH: usize = 28;
 /// панелях SolidCraft не прокручиваются, и в низкой панели нижнее пропадает. Строки нарезаны и
 /// пронумерованы заранее: заполнению панели при смене документа SolidCraft даёт всего миллион
 /// инструкций. Порядок строк — по алфавиту номеров; номер действия кончается именем его записи.
-const ROWS: [(&str, &str); 34] = [
+const ROWS: [(&str, &str); 38] = [
     ("/do/100-apply/name", "Оформить по ГОСТ"),
     ("/do/101-open-title-block/name", "Основная надпись"),
     ("/do/102-open-roughness/name", "Шероховатость"),
@@ -33,9 +33,9 @@ const ROWS: [(&str, &str); 34] = [
     ("/do/106-open-roughness-common/name", "Общая шероховатость"),
     ("/do/107-reference-size/name", "Звёздочка у размера"),
     ("/do/108-hole-label/name", "Подписать отверстие"),
-    ("/do/109-position-update/name", "Обновить позиции"),
+    ("/do/109-position-update/name", "Оформить позиции"),
     ("/do/110-open-spec-section/name", "Раздел детали"),
-    ("/do/111-uncut/name", "Покупные без сечения"),
+    ("/do/111-diameter/name", "Диаметры по ГОСТ"),
     ("/help/000/name", "Оформить по ГОСТ: чинит"),
     ("/help/001/name", "рамку после смены формата,"),
     ("/help/002/name", "обновляет массу и подписи."),
@@ -49,15 +49,19 @@ const ROWS: [(&str, &str); 34] = [
     ("/help/010/name", "Отверстие и позиция: сначала"),
     ("/help/011/name", "щёлкните в модели по"),
     ("/help/012/name", "отверстию или грани детали."),
-    ("/help/013/name", "Позиции: спецификация,"),
-    ("/help/014/name", "чертёж сборки, «Дизайн»,"),
-    ("/help/015/name", "щелчок по грани, «Позиция»,"),
-    ("/help/016/name", "назад в «Чертёж»."),
+    ("/help/013/name", "Позиции: поставьте штатные"),
+    ("/help/014/name", "выноски на чертеже, затем"),
+    ("/help/015/name", "«Оформить позиции». Номер"),
+    ("/help/016/name", "потом таскайте мышью."),
     ("/help/017/name", "Спецификация: делается из"),
     ("/help/018/name", "сборки. Раздел детали: куда"),
     ("/help/019/name", "она в ней попадёт."),
-    ("/help/020/name", "Покупные без сечения: после"),
-    ("/help/021/name", "правки разреза нажмите снова."),
+    ("/help/020/name", "Диаметры по ГОСТ: нажмите"),
+    ("/help/021/name", "ещё раз после изменения"),
+    ("/help/022/name", "модели или переноса числа."),
+    ("/help/023/name", "Галочка «Покупные не сечь»:"),
+    ("/help/024/name", "стандартные и прочие"),
+    ("/help/025/name", "изделия на разрезах целые."),
 ];
 
 fn wrap(text: &str) -> Vec<String> {
@@ -86,10 +90,22 @@ fn datum(path: String, text: &str) -> Datum {
 
 /// Номер действия, по строке которого щёлкнули: сообщение встаёт на её место. Список панели
 /// остаётся там, куда его пролистали, и сообщение в начале списка было бы не видно.
-pub static CLICKED: AtomicUsize = AtomicUsize::new(0);
+pub static CLICKED: AtomicUsize = AtomicUsize::new(NOT_CLICKED);
+
+/// Команду запустили не щелчком по строке (например, из окна): сообщение встаёт в начало.
+const NOT_CLICKED: usize = usize::MAX;
+
+/// Имя записи действия по его номеру в списке.
+pub fn action(at: usize) -> Option<&'static str> {
+    let prefix = format!("/do/1{at:02}-");
+    ROWS.iter()
+        .find_map(|(path, _)| path.strip_prefix(&prefix)?.strip_suffix("/name"))
+}
 
 /// Заполняет списки панели; сообщение, если есть, встаёт перед выбранным действием
-/// (`#` по алфавиту раньше имён записей).
+/// (`!` и `#` по алфавиту раньше имён записей). Первая строка сообщения после щелчка стоит там,
+/// где была кнопка, поэтому она помечена `!` и щелчок по ней повторяет действие: иначе второе
+/// нажатие на том же месте ничего не делало бы.
 pub fn fill(message: &str) {
     let mut rows = Vec::with_capacity(ROWS.len() + 16);
     for (path, text) in ROWS {
@@ -97,10 +113,18 @@ pub fn fill(message: &str) {
     }
     if !message.is_empty() {
         let at = CLICKED.load(Ordering::Relaxed);
+        let clicked = at != NOT_CLICKED;
+        let at = if clicked { at } else { 0 };
         for (i, line) in wrap(message).iter().enumerate() {
-            rows.push(datum(format!("/do/1{at:02}-#{i:02}/name"), line));
+            let mark = if clicked && i == 0 { '!' } else { '#' };
+            rows.push(datum(format!("/do/1{at:02}-{mark}{i:02}/name"), line));
         }
     }
+    // Галочка над списком: очистка панели стирает и её.
+    rows.push(Datum {
+        path: "/opt/uncut".to_string(),
+        value: PanelValue::Flag(crate::commands::uncut_enabled()),
+    });
     // Панели может не быть (запуск без окна): тогда остаётся только сообщение SolidCraft.
     let _ = ui::set_data("gost", &rows);
 }

@@ -1,0 +1,1 @@
+{"entry":"pick","design":"plate.sc","params":{"panel":"gost","event":"select","path":"/do","row":"107-!00","value":null},"expect":{"reply":{"result":{"message":"Щёлкните по размеру и нажмите ещё раз."}}}}

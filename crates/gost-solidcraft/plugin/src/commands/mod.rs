@@ -1,6 +1,8 @@
 //! Команды плагина, по модулю на команду.
 
 mod about;
+mod circles;
+mod diameter;
 mod format;
 mod holes;
 mod mass;
@@ -19,6 +21,11 @@ use serde_json::Value;
 
 /// Чертёжный шрифт GostKit: шаблоны называют его, но `drawing.template.apply` его не переносит.
 const FONT: &str = "GostKit Type A 75";
+
+/// Поставлена ли галочка «Не рассекать»; если настройки не читаются, считаем, что нет.
+pub fn uncut_enabled() -> bool {
+    uncut::enabled().unwrap_or(false)
+}
 
 /// Заполняет окно команды тем, что уже есть в модели.
 pub fn fields(entry: &str, values: &Value) -> Result<Value, PluginError> {
@@ -42,6 +49,7 @@ pub fn run(entry: &str, params: &Value) -> Result<Value, PluginError> {
         "title-accept" => title::accept(),
         "requirements" => requirements::run(params),
         "reference-size" => reference::run(),
+        "diameter" => diameter::run(),
         "phrases" => phrases::run(params),
         "spec" => spec::run(params),
         "spec-section" => spec::set(params),
@@ -52,7 +60,7 @@ pub fn run(entry: &str, params: &Value) -> Result<Value, PluginError> {
         "roughness" => roughness::run(params),
         "position" => position::add(),
         "position-update" => position::update(),
-        "uncut" => uncut::run(),
+        "uncut-toggle" => uncut::toggle(params),
         "roughness-common" => {
             let mut params = params.clone();
             params["place"] = "common".into();

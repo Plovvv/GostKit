@@ -21,6 +21,8 @@
       "drawing.sheet.set",
       "drawing.set",
       "drawing.note.add",
+      "drawing.balloon.delete",
+      "drawing.balloon.inspect",
       "drawing.note.delete",
       "drawing.note.inspect",
       "drawing.note.edit",
@@ -34,6 +36,7 @@
       "drawing.symbol.delete",
       "drawing.symbol.placed.delete",
       "selection.get",
+      "selection.delete",
       "drawing.dimension.inspect",
       "drawing.dimension.edit",
       "inspect.holes",
@@ -52,7 +55,8 @@
       "document.metadata",
       "drawing.sheet.add",
       "drawing.sheet.delete",
-      "drawing.create"
+      "drawing.create",
+      "selection.delete"
     ],
     "entries": [
       {
@@ -414,22 +418,40 @@
         "effect": "edit",
         "input_schema": {
           "type": "object",
-          "title": "Обновить позиции",
+          "title": "Оформить позиции",
           "properties": {},
           "x-solidcraft-dialog": false
         },
         "model_group": false
       },
       {
-        "name": "uncut",
+        "name": "uncut-toggle",
+        "title": "Не рассекать стандартные изделия",
         "effect": "edit",
+        "model_group": false,
         "input_schema": {
           "type": "object",
-          "title": "Покупные без сечения",
-          "properties": {},
-          "x-solidcraft-dialog": false
-        },
-        "model_group": false
+          "title": "Не рассекать стандартные изделия",
+          "x-solidcraft-dialog": false,
+          "properties": {
+            "panel": {
+              "type": "string"
+            },
+            "event": {
+              "type": "string"
+            },
+            "path": {
+              "type": "string"
+            },
+            "row": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "value": {}
+          }
+        }
       },
       {
         "name": "spec",
@@ -994,6 +1016,30 @@
         ]
       },
       {
+        "name": "diameter",
+        "title": "Диаметры по ГОСТ",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "x-solidcraft-dialog": false,
+          "properties": {},
+          "title": "Диаметры по ГОСТ"
+        },
+        "model_group": false,
+        "slots": [
+          {
+            "kind": "ribbon",
+            "name": "Model",
+            "label": "Диаметры по ГОСТ"
+          },
+          {
+            "kind": "menu",
+            "name": "File",
+            "label": "Диаметры по ГОСТ"
+          }
+        ]
+      },
+      {
         "name": "show-panel",
         "title": "Показать панель",
         "effect": "edit",
@@ -1064,12 +1110,12 @@
           "title-block",
           "requirements",
           "reference-size",
+          "diameter",
           "roughness-common",
           "open-roughness",
           "hole-label",
           "position",
           "position-update",
-          "uncut",
           "open-spec",
           "show-panel"
         ]
@@ -1099,7 +1145,7 @@
                   "tabs": [
                     {
                       "label": "Действия",
-                      "child": 1
+                      "child": 3
                     },
                     {
                       "label": "Справка",
@@ -1121,6 +1167,30 @@
                   "item-list": {
                     "bind": "/help",
                     "on_select": null
+                  }
+                }
+              },
+              {
+                "widget": {
+                  "group": [
+                    4,
+                    1
+                  ]
+                }
+              },
+              {
+                "widget": {
+                  "form": {
+                    "bind": "/opt",
+                    "fields": [
+                      {
+                        "key": "uncut",
+                        "label": "Покупные не сечь",
+                        "kind": "toggle",
+                        "choices": [],
+                        "on_change": "uncut-toggle"
+                      }
+                    ]
                   }
                 }
               }

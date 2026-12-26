@@ -45,7 +45,14 @@ fn retext(dimension: &Value, mark: bool) -> Option<Value> {
     }
     let own = dimension["record"]["override_text"].as_str();
     if mark {
-        return Some(format!("{}*", own.unwrap_or("{value}")).into());
+        // Сразу за числом: у диаметра на полке после него идут пустые строки.
+        let own = own.unwrap_or("{value}");
+        let marked = if own.contains("{value}") {
+            own.replacen("{value}", "{value}*", 1)
+        } else {
+            format!("{own}*")
+        };
+        return Some(marked.into());
     }
     let plain = own?.replace('*', "");
     Some(match plain.as_str() {

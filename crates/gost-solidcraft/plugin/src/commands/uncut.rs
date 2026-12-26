@@ -1,12 +1,14 @@
-//! «Покупные без сечения»: стандартные и покупные изделия на разрезах сборки не рассекаются.
+//! Галочка «Покупные не сечь»: стандартные и прочие изделия на разрезах сборки показаны целыми.
 //!
 //! SolidCraft 0.71.0 не умеет исключать деталь из разреза. Поэтому такие детали скрываются в самом
 //! разрезе и рисуются целыми отдельным видом, точно наложенным сверху. Прячутся только те, что
 //! секущая плоскость режет вдоль (ГОСТ 2.305-2008, п. 9.6); разрезанные поперёк остаются
 //! заштрихованными. Наложенный вид не заслоняет линии разреза под собой: видимая граница между
-//! соседними деталями проходит через стержень крепежа.
+//! соседними деталями проходит через стержень крепежа. Свои детали не трогаются.
 
+use super::mass;
 use crate::craft::plugin::types::PluginError;
+use crate::craft::plugin::user_storage;
 use crate::host;
 use gost_solidcraft::bom_import;
 use serde_json::{Value, json};
@@ -14,6 +16,79 @@ use std::collections::{BTreeMap, BTreeSet};
 
 /// Начало имени наложенного вида; дальше номер разреза. По нему вид находится при повторе.
 const NAME: &str = "Без сечения ";
+
+/// Ключ галочки в настройках пользователя SolidCraft; есть значение, значит поставлена.
+const KEY: &str = "uncut";
+
+pub fn enabled() -> Result<bool, PluginError> {
+    Ok(user_storage::get(KEY)?.is_some())
+}
+
+/// Щелчок по галочке: запоминает выбор и сразу переделывает разрезы всех чертежей.
+pub fn toggle(params: &Value) -> Result<Value, PluginError> {
+    let on = params["value"]["flag"] == true;
+    if on {
+        user_storage::set(KEY, "1")?;
+    } else {
+        user_storage::remove(KEY)?;
+    }
+    let done = host::quiet(|| all(on));
+    let done = match done {
+        Ok(done) => done,
+        Err(error) => {
+            host::say("Разрезы переделать не удалось. Откройте чертёж и щёлкните галочку ещё раз.");
+            return Err(error);
+        }
+    };
+    let message = message(on, &done);
+    host::say(&message);
+    Ok(json!({ "on": on, "parts": done.parts, "sections": done.sections, "message": message }))
+}
+
+fn message(on: bool, done: &Done) -> String {
+    let mut message = match (on, done.parts) {
+        (true, 0) => {
+            "Стандартных и прочих изделий, разрезанных вдоль, на разрезах нет.".to_string()
+        }
+        (true, parts) => format!(
+            "Без сечения изделий: {parts}, разрезов: {}. После правки разреза нажмите «Оформить по ГОСТ».",
+            done.sections
+        ),
+        (false, _) => "Разрезы снова обычные.".to_string(),
+    };
+    if done.skipped > 0 {
+        message += &format!(" Повёрнутые разрезы пропущены: {}.", done.skipped);
+    }
+    message
+}
+
+/// Все чертежи модели, с возвратом к открытому.
+fn all(on: bool) -> Result<Done, PluginError> {
+    let list = host::run("drawing.list", json!({}))?;
+    let drawings = list["drawings"].as_array().cloned().unwrap_or_default();
+    let before = drawings.iter().find(|d| d["open"] == true);
+    let mut done = Done::default();
+    for drawing in &drawings {
+        mass::open(&drawing["id"])?;
+        run(&drawing["id"], on, &mut done)?;
+    }
+    match before {
+        Some(drawing) => mass::open(&drawing["id"])?,
+        None if !drawings.is_empty() => {
+            host::run("drawing.close", json!({}))?;
+        }
+        None => {}
+    }
+    Ok(done)
+}
+
+/// Для «Оформить по ГОСТ»: при поставленной галочке обновить разрезы.
+pub fn apply_if_enabled() -> Result<(), PluginError> {
+    if enabled()? {
+        all(true)?;
+    }
+    Ok(())
+}
 
 /// Путь вхождения от корня сборки.
 type Path = Vec<u64>;
@@ -24,16 +99,17 @@ struct Done {
     sections: usize,
     parts: usize,
     skipped: usize,
-    /// Наложенные виды, которые больше не нужны.
-    stale: Vec<String>,
 }
 
-pub fn run() -> Result<Value, PluginError> {
-    let drawing = host::run("drawing.inspect", json!({}))?;
-    let standard = standard_components()?;
-    let owners = owners()?;
-    let mut done = Done::default();
-    for sheet in drawing["sheets"].as_array().into_iter().flatten() {
+/// Открытый чертёж: наложить виды без сечения или убрать их.
+fn run(drawing: &Value, on: bool, done: &mut Done) -> Result<(), PluginError> {
+    let sheets = host::run("drawing.inspect", json!({}))?;
+    let (standard, owners) = if on {
+        (standard_components()?, owners()?)
+    } else {
+        Default::default()
+    };
+    for sheet in sheets["sheets"].as_array().into_iter().flatten() {
         let views = sheet["views"].as_array().cloned().unwrap_or_default();
         // Наложенные виды по именам: drawing.inspect имени вида не называет.
         let mut overlays: BTreeMap<String, String> = BTreeMap::new();
@@ -50,34 +126,59 @@ pub fn run() -> Result<Value, PluginError> {
                 continue;
             };
             let name = format!("{NAME}{id}");
-            let overlay = overlays.get(&name).map(String::as_str);
-            section(sheet, id, &name, overlay, &standard, &owners, &mut done)?;
+            match overlays.remove(&name) {
+                Some(overlay) if !on => restore(drawing, id, &overlay)?,
+                overlay if on => section(
+                    drawing,
+                    sheet,
+                    id,
+                    &name,
+                    overlay.as_deref(),
+                    &standard,
+                    &owners,
+                    done,
+                )?,
+                _ => {}
+            }
+        }
+        // Остались виды от удалённых разрезов.
+        for (name, overlay) in overlays {
+            if name.starts_with(NAME) {
+                delete(drawing, &overlay)?;
+            }
         }
     }
-    let message = if done.parts > 0 {
-        format!(
-            "Без сечения показано деталей: {}, разрезов: {}. Передвинули разрез или поменяли \
-             модель, нажмите ещё раз.",
-            done.parts, done.sections
-        )
+    Ok(())
+}
+
+/// Удаляет наложенный вид. Команды удаления вида нет, есть удаление выделенного.
+fn delete(drawing: &Value, view: &str) -> Result<(), PluginError> {
+    let item = json!({ "type": "drawing", "drawing": drawing, "object": view });
+    host::run("selection.delete", json!({ "items": [item] }))?;
+    Ok(())
+}
+
+/// Возвращает разрезу обычный вид.
+fn restore(drawing: &Value, view: &str, overlay: &str) -> Result<(), PluginError> {
+    let before = inspect(view)?;
+    let ours = paths(&inspect(overlay)?["settings"]["occurrences"]["value"]);
+    let hidden = paths(&before["settings"]["hide"]["value"]);
+    let user: BTreeSet<Path> = hidden.difference(&ours).cloned().collect();
+    edit(view, json!({ "hide": keep(&user) }))?;
+    let now = inspect(view)?;
+    if let (Some(start), Some(moved)) = (origin(&before), origin(&now)) {
+        shift(view, &now, moved, start)?;
+    }
+    keep_label(view, &before)?;
+    delete(drawing, overlay)
+}
+
+fn keep(paths: &BTreeSet<Path>) -> Value {
+    if paths.is_empty() {
+        Value::Null
     } else {
-        "Покупных и стандартных деталей, разрезанных вдоль, на разрезах нет.".to_string()
-    };
-    let message = if done.skipped > 0 {
-        format!("{message} Повёрнутые разрезы пропущены: {}.", done.skipped)
-    } else {
-        message
-    };
-    let message = if done.stale.is_empty() {
-        message
-    } else {
-        format!(
-            "{message} Удалите лишний вид вручную: {}.",
-            done.stale.join(", ")
-        )
-    };
-    host::say(&message);
-    Ok(json!({ "parts": done.parts, "sections": done.sections, "message": message }))
+        json!(paths)
+    }
 }
 
 /// Определения компонентов, которые сами не разрабатываются.
@@ -188,7 +289,9 @@ fn lengthwise(path: &Path, look: &Value) -> Result<bool, PluginError> {
     Ok(along.abs() < 0.5)
 }
 
+#[allow(clippy::too_many_arguments)]
 fn section(
+    drawing: &Value,
     sheet: &Value,
     view: &str,
     name: &str,
@@ -219,13 +322,6 @@ fn section(
             .collect(),
     };
     let user: BTreeSet<Path> = hidden.difference(&ours).cloned().collect();
-    let keep = |paths: &BTreeSet<Path>| {
-        if paths.is_empty() {
-            Value::Null
-        } else {
-            json!(paths)
-        }
-    };
     if hidden != user {
         edit(view, json!({ "hide": keep(&user) }))?;
     }
@@ -261,9 +357,8 @@ fn section(
     }
 
     if uncut.is_empty() {
-        // Удалить вид плагину SolidCraft не даёт.
-        if overlay.is_some() {
-            done.stale.push(name.to_string());
+        if let Some(overlay) = overlay {
+            delete(drawing, overlay)?;
         }
         if let (Some(start), Some(now)) = (start, origin(&seen)) {
             shift(view, &seen, now, start)?;
