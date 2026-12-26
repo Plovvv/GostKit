@@ -83,3 +83,49 @@ fn table_text_does_not_become_an_excel_formula() {
     assert!(table.starts_with('\u{feff}'));
     assert!(table.contains("'=1+1"));
 }
+
+#[test]
+fn standard_products_go_by_category_name_standard_and_size() {
+    // П. 4.2.6: категория стандарта, наименование, обозначение стандарта, размеры.
+    let expected = [
+        "Винт М5×10 ISO 4762",
+        "Болт М10×40 ГОСТ 7798-70",
+        "Винт М2×8 ГОСТ 1491-80",
+        "Винт М2,5×8 ГОСТ 1491-80",
+        "Винт М3×8 ГОСТ 1491-80",
+        "Винт М3×10 ГОСТ 1491-80",
+        "Винт М3×8 ГОСТ 17473-80",
+        "Гайка М10 ГОСТ 5915-70",
+        "Шайба 10 ГОСТ 11371-78",
+        "Болт М8×30 ГОСТ Р ИСО 4014-2013",
+        "Винт М4×12 ОСТ 92-0739-72",
+    ];
+    let mut assembly = example();
+    let pattern = assembly.item("plate").unwrap().clone();
+    let root = assembly.root.clone();
+    let mut children = Vec::new();
+    for (n, name) in expected.iter().enumerate().rev() {
+        let mut item = pattern.clone();
+        item.id = format!("std{n}");
+        item.properties.section = Some(Section::StandardProducts);
+        item.properties.name = (*name).to_owned();
+        item.properties.designation = None;
+        let mut usage = assembly.item(&root).unwrap().children[0].clone();
+        usage.item = item.id.clone();
+        children.push(usage);
+        assembly.items.push(item);
+    }
+    assembly
+        .items
+        .iter_mut()
+        .find(|i| i.id == root)
+        .unwrap()
+        .children = children;
+    let spec = build(&assembly);
+    let names: Vec<&str> = spec.groups[0]
+        .rows
+        .iter()
+        .map(|r| r.name.as_str())
+        .collect();
+    assert_eq!(names, expected);
+}
