@@ -1,0 +1,12 @@
+{
+  "entry": "change-log",
+  "design": "plate.sc",
+  "params": {},
+  "expect": {
+    "reply": {
+      "result": {
+        "message": "Откройте чертёж документа (например, спецификацию) и нажмите ещё раз."
+      }
+    }
+  }
+}

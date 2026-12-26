@@ -1,0 +1,12 @@
+{
+  "entry": "purchased-list",
+  "design": "plate.sc",
+  "params": {},
+  "expect": {
+    "reply": {
+      "result": {
+        "message": "Ведомость покупных делается для сборки. Откройте сборку и нажмите ещё раз."
+      }
+    }
+  }
+}
