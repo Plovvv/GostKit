@@ -14,12 +14,18 @@ mod requirements;
 mod roughness;
 mod spec;
 mod title;
+mod uncut;
 
 use crate::craft::plugin::types::PluginError;
 use serde_json::Value;
 
 /// Чертёжный шрифт GostKit: шаблоны называют его, но `drawing.template.apply` его не переносит.
 const FONT: &str = "GostKit Type A 75";
+
+/// Поставлена ли галочка «Не рассекать»; если настройки не читаются, считаем, что нет.
+pub fn uncut_enabled() -> bool {
+    uncut::enabled().unwrap_or(false)
+}
 
 /// Заполняет окно команды тем, что уже есть в модели.
 pub fn fields(entry: &str, values: &Value) -> Result<Value, PluginError> {
@@ -54,6 +60,7 @@ pub fn run(entry: &str, params: &Value) -> Result<Value, PluginError> {
         "roughness" => roughness::run(params),
         "position" => position::add(),
         "position-update" => position::update(),
+        "uncut-toggle" => uncut::toggle(params),
         "roughness-common" => {
             let mut params = params.clone();
             params["place"] = "common".into();

@@ -7,7 +7,8 @@
 use crate::Plugin;
 use crate::craft::plugin::types::PluginError;
 use crate::craft::plugin::ui::{
-    Declarations, DockZone, Layout, ListSpec, Node, PanelSpec, Tab, UiEvent, Widget,
+    Declarations, DockZone, Field, FieldKind, FormSpec, Layout, ListSpec, Node, PanelSpec, Tab,
+    UiEvent, Widget,
 };
 use crate::exports::craft::plugin::ui_provider::Guest;
 
@@ -16,6 +17,22 @@ fn list(bind: &str, on_select: Option<&str>) -> Node {
         widget: Widget::ItemList(ListSpec {
             bind: bind.into(),
             on_select: on_select.map(Into::into),
+        }),
+    }
+}
+
+/// Галочка над списком действий.
+fn checkbox(bind: &str, key: &str, label: &str, on_change: &str) -> Node {
+    Node {
+        widget: Widget::Form(FormSpec {
+            bind: bind.into(),
+            fields: vec![Field {
+                key: key.into(),
+                label: label.into(),
+                kind: FieldKind::Toggle,
+                choices: Vec::new(),
+                on_change: Some(on_change.into()),
+            }],
         }),
     }
 }
@@ -30,7 +47,7 @@ fn tab(label: &str, child: u32) -> Tab {
 impl Guest for Plugin {
     fn describe() -> Declarations {
         let tabs = Node {
-            widget: Widget::Tabs(vec![tab("Действия", 1), tab("Справка", 2)]),
+            widget: Widget::Tabs(vec![tab("Действия", 3), tab("Справка", 2)]),
         };
         Declarations {
             ui_version: 1,
@@ -40,7 +57,15 @@ impl Guest for Plugin {
                 zones: vec![DockZone::Right, DockZone::Left],
                 layout: Layout {
                     root: 0,
-                    nodes: vec![tabs, list("/do", Some("pick")), list("/help", None)],
+                    nodes: vec![
+                        tabs,
+                        list("/do", Some("pick")),
+                        list("/help", None),
+                        Node {
+                            widget: Widget::Group(vec![4, 1]),
+                        },
+                        checkbox("/opt", "uncut", "Покупные не сечь", "uncut-toggle"),
+                    ],
                 },
             }],
             workspaces: Vec::new(),

@@ -23,7 +23,7 @@ const WIDTH: usize = 28;
 /// панелях SolidCraft не прокручиваются, и в низкой панели нижнее пропадает. Строки нарезаны и
 /// пронумерованы заранее: заполнению панели при смене документа SolidCraft даёт всего миллион
 /// инструкций. Порядок строк — по алфавиту номеров; номер действия кончается именем его записи.
-const ROWS: [(&str, &str); 35] = [
+const ROWS: [(&str, &str); 38] = [
     ("/do/100-apply/name", "Оформить по ГОСТ"),
     ("/do/101-open-title-block/name", "Основная надпись"),
     ("/do/102-open-roughness/name", "Шероховатость"),
@@ -59,6 +59,9 @@ const ROWS: [(&str, &str); 35] = [
     ("/help/020/name", "Диаметры по ГОСТ: нажмите"),
     ("/help/021/name", "ещё раз после изменения"),
     ("/help/022/name", "модели или переноса числа."),
+    ("/help/023/name", "Галочка «Покупные не сечь»:"),
+    ("/help/024/name", "стандартные и прочие"),
+    ("/help/025/name", "изделия на разрезах целые."),
 ];
 
 fn wrap(text: &str) -> Vec<String> {
@@ -117,6 +120,11 @@ pub fn fill(message: &str) {
             rows.push(datum(format!("/do/1{at:02}-{mark}{i:02}/name"), line));
         }
     }
+    // Галочка над списком: очистка панели стирает и её.
+    rows.push(Datum {
+        path: "/opt/uncut".to_string(),
+        value: PanelValue::Flag(crate::commands::uncut_enabled()),
+    });
     // Панели может не быть (запуск без окна): тогда остаётся только сообщение SolidCraft.
     let _ = ui::set_data("gost", &rows);
 }

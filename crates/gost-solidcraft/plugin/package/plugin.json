@@ -30,11 +30,15 @@
       "drawing.view.inspect",
       "drawing.view.edit",
       "drawing.auto_center_mark.set",
+      "drawing.view.base",
+      "drawing.scene",
+      "occurrence.properties",
       "drawing.symbol.define",
       "drawing.symbol.place",
       "drawing.symbol.delete",
       "drawing.symbol.placed.delete",
       "selection.get",
+      "selection.delete",
       "drawing.dimension.inspect",
       "drawing.dimension.edit",
       "inspect.holes",
@@ -421,6 +425,35 @@
           "x-solidcraft-dialog": false
         },
         "model_group": false
+      },
+      {
+        "name": "uncut-toggle",
+        "title": "Не рассекать стандартные изделия",
+        "effect": "edit",
+        "model_group": false,
+        "input_schema": {
+          "type": "object",
+          "title": "Не рассекать стандартные изделия",
+          "x-solidcraft-dialog": false,
+          "properties": {
+            "panel": {
+              "type": "string"
+            },
+            "event": {
+              "type": "string"
+            },
+            "path": {
+              "type": "string"
+            },
+            "row": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "value": {}
+          }
+        }
       },
       {
         "name": "spec",
@@ -1114,7 +1147,7 @@
                   "tabs": [
                     {
                       "label": "Действия",
-                      "child": 1
+                      "child": 3
                     },
                     {
                       "label": "Справка",
@@ -1136,6 +1169,30 @@
                   "item-list": {
                     "bind": "/help",
                     "on_select": null
+                  }
+                }
+              },
+              {
+                "widget": {
+                  "group": [
+                    4,
+                    1
+                  ]
+                }
+              },
+              {
+                "widget": {
+                  "form": {
+                    "bind": "/opt",
+                    "fields": [
+                      {
+                        "key": "uncut",
+                        "label": "Покупные не сечь",
+                        "kind": "toggle",
+                        "choices": [],
+                        "on_change": "uncut-toggle"
+                      }
+                    ]
                   }
                 }
               }
