@@ -3,7 +3,9 @@
   "name": "GostKit",
   "version": "0.1.0",
   "description": "Оформление по ГОСТ (ЕСКД).",
-  "updates": {"github": "Plovvv/GostKit"},
+  "updates": {
+    "github": "Plovvv/GostKit"
+  },
   "capabilities": [
     "commands@0.2",
     "dialog@0.1",
@@ -201,7 +203,9 @@
               "title": "Организация",
               "default": ""
             }
-          }
+          },
+          "x-solidcraft-icon": "icons/title-block.svg",
+          "description": "Графы основной надписи: название, обозначение, материал, фамилии."
         },
         "slots": [
           {
@@ -296,7 +300,8 @@
               "default": false
             }
           },
-          "description": "За раз добавляется один пункт. Для следующего откройте окно ещё раз."
+          "description": "За раз добавляется один пункт. Для следующего откройте окно ещё раз.",
+          "x-solidcraft-icon": "icons/requirements.svg"
         },
         "slots": [
           {
@@ -372,7 +377,9 @@
           "type": "object",
           "title": "Подписать отверстие",
           "properties": {},
-          "x-solidcraft-dialog": false
+          "x-solidcraft-dialog": false,
+          "x-solidcraft-icon": "icons/hole-label.svg",
+          "description": "Подпись выбранного отверстия на чертеже."
         },
         "slots": [
           {
@@ -400,7 +407,9 @@
           "type": "object",
           "title": "Позиция",
           "properties": {},
-          "x-solidcraft-dialog": false
+          "x-solidcraft-dialog": false,
+          "x-solidcraft-icon": "icons/position.svg",
+          "description": "Номер позиции для детали, выбранной в сборке."
         },
         "slots": [
           {
@@ -417,7 +426,9 @@
           "type": "object",
           "title": "Оформить позиции",
           "properties": {},
-          "x-solidcraft-dialog": false
+          "x-solidcraft-dialog": false,
+          "x-solidcraft-icon": "icons/position-update.svg",
+          "description": "Перенумеровывает и выравнивает позиции по спецификации."
         },
         "model_group": false
       },
@@ -686,7 +697,8 @@
               "default": ""
             }
           },
-          "description": "Знак в правом верхнем углу первого листа, на всю деталь."
+          "description": "Знак в правом верхнем углу первого листа, на всю деталь.",
+          "x-solidcraft-icon": "icons/roughness-common.svg"
         },
         "slots": [
           {
@@ -851,7 +863,9 @@
           "type": "object",
           "x-solidcraft-dialog": false,
           "properties": {},
-          "title": "Оформить по ГОСТ"
+          "title": "Оформить по ГОСТ",
+          "x-solidcraft-icon": "icons/apply.svg",
+          "description": "Чинит рамку после смены формата, обновляет массу и подписи."
         },
         "slots": [
           {
@@ -910,7 +924,9 @@
           "type": "object",
           "x-solidcraft-dialog": false,
           "properties": {},
-          "title": "Шероховатость"
+          "title": "Шероховатость",
+          "x-solidcraft-icon": "icons/open-roughness.svg",
+          "description": "Знак на грань, выбранную в модели."
         },
         "model_group": false,
         "slots": [
@@ -953,7 +969,9 @@
           "type": "object",
           "x-solidcraft-dialog": false,
           "properties": {},
-          "title": "Спецификация"
+          "title": "Спецификация",
+          "x-solidcraft-icon": "icons/open-spec.svg",
+          "description": "Спецификация из сборки."
         },
         "model_group": false,
         "slots": [
@@ -972,7 +990,9 @@
           "type": "object",
           "x-solidcraft-dialog": false,
           "properties": {},
-          "title": "Звёздочка у размера"
+          "title": "Звёздочка у размера",
+          "x-solidcraft-icon": "icons/reference-size.svg",
+          "description": "Ставит * у выбранного размера: справочный."
         },
         "model_group": false,
         "slots": [
@@ -991,7 +1011,9 @@
           "type": "object",
           "x-solidcraft-dialog": false,
           "properties": {},
-          "title": "Диаметры по ГОСТ"
+          "title": "Диаметры по ГОСТ",
+          "x-solidcraft-icon": "icons/diameter.svg",
+          "description": "Ставит знак диаметра и «N отв.» по ГОСТ."
         },
         "model_group": false,
         "slots": [
@@ -1015,7 +1037,9 @@
           "type": "object",
           "x-solidcraft-dialog": false,
           "properties": {},
-          "title": "Показать панель"
+          "title": "Показать панель",
+          "x-solidcraft-icon": "icons/show-panel.svg",
+          "description": "Открывает панель «ГОСТ»."
         },
         "model_group": false,
         "slots": [
