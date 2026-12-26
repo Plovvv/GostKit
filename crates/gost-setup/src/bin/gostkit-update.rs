@@ -6,7 +6,9 @@
 //! и запускает новую установку.
 //!
 //! `--now` проверяет сразу. `--root ПАПКА --release АДРЕС` это пробный запуск: всё внутри
-//! папки, описание выпуска берётся с указанного адреса.
+//! папки, описание выпуска берётся с указанного адреса. С `--wait-for ТЕКСТ` проба ещё и ждёт,
+//! пока закроются копии SolidCraft, у которых этот текст есть в строке запуска, и открывает
+//! SolidCraft снова отдельной копией (её номер в `ПАПКА/reopened.pid`).
 
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
@@ -50,6 +52,7 @@ struct Options {
     now: bool,
     root: Option<PathBuf>,
     release: Option<String>,
+    wait_for: Option<String>,
 }
 
 #[derive(Debug, PartialEq)]
@@ -74,19 +77,23 @@ fn options() -> Outcome<Options> {
         now: false,
         root: None,
         release: None,
+        wait_for: None,
     };
     let mut args = env::args().skip(1);
     while let Some(arg) = args.next() {
         match arg.as_str() {
             "--now" => options.now = true,
             "--root" => options.root = Some(args.next().ok_or("--root: нет папки")?.into()),
+            "--wait-for" => {
+                options.wait_for = Some(args.next().ok_or("--wait-for: нет текста")?);
+            }
             "--release" => options.release = Some(args.next().ok_or("--release: нет адреса")?),
             _ => return Err("неизвестный ключ".into()),
         }
     }
     // Чужой адрес выпуска годится только для пробы, иначе им можно подменить обновление.
-    if options.release.is_some() && options.root.is_none() {
-        return Err("--release только вместе с --root".into());
+    if (options.release.is_some() || options.wait_for.is_some()) && options.root.is_none() {
+        return Err("--release и --wait-for только вместе с --root".into());
     }
     Ok(options)
 }
@@ -244,8 +251,12 @@ fn update(options: &Options, home: &Path, work: &Path, offer: &Offer) -> Outcome
 
     let folder = fs::read_to_string(home.join("solidcraft.txt")).ok();
     let mut reopen = false;
-    if options.root.is_none() {
-        let open = || running::solidcraft().ok_or("не удалось проверить, закрыт ли SolidCraft");
+    // Проба без `--wait-for` на открытые окна не смотрит.
+    if options.root.is_none() || options.wait_for.is_some() {
+        let open = || {
+            running::solidcraft(options.wait_for.as_deref())
+                .ok_or("не удалось проверить, закрыт ли SolidCraft")
+        };
         if open()? {
             reopen = true;
             if !dialog(
@@ -282,7 +293,7 @@ fn update(options: &Options, home: &Path, work: &Path, offer: &Offer) -> Outcome
     }
 
     if let (true, Some(folder)) = (reopen, &folder) {
-        Command::new(Path::new(folder.trim()).join("solidcraft.exe")).spawn()?;
+        reopen_solidcraft(options, Path::new(folder.trim()))?;
     }
     dialog(
         options,
@@ -290,6 +301,26 @@ fn update(options: &Options, home: &Path, work: &Path, offer: &Offer) -> Outcome
         "Готово",
         "",
     )?;
+    Ok(())
+}
+
+fn reopen_solidcraft(options: &Options, folder: &Path) -> Outcome {
+    let mut solidcraft = Command::new(folder.join("solidcraft.exe"));
+    // Задача планировщика работает с пониженным приоритетом, и без этого он достался бы
+    // открытой заново программе.
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const NORMAL_PRIORITY_CLASS: u32 = 0x0000_0020;
+        solidcraft.creation_flags(NORMAL_PRIORITY_CLASS);
+    }
+    let Some(root) = &options.root else {
+        solidcraft.spawn()?;
+        return Ok(());
+    };
+    // Проба не должна передать запуск уже открытому окну человека.
+    let child = solidcraft.arg("--new-instance").spawn()?;
+    fs::write(root.join("reopened.pid"), child.id().to_string())?;
     Ok(())
 }
 

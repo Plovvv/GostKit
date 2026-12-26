@@ -249,7 +249,7 @@ fn require_closed(places: &Places) -> Outcome {
     if places.trial {
         return Ok(());
     }
-    let open = running::solidcraft().ok_or("не удалось проверить, закрыт ли SolidCraft")?;
+    let open = running::solidcraft(None).ok_or("не удалось проверить, закрыт ли SolidCraft")?;
     if open {
         return Err("SolidCraft открыт. Закройте его и запустите установку ещё раз".into());
     }
