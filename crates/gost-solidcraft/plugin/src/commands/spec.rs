@@ -125,6 +125,11 @@ fn draw_rows(page: &Page, number: usize, sheet: &Value) -> Result<(), PluginErro
     Ok(())
 }
 
+/// Чертёж другого документа: спецификацию в нём не чертят.
+fn other(drawing: &Value) -> bool {
+    super::documents::is_other(drawing["name"].as_str().unwrap_or(""))
+}
+
 /// Открытый чертёж спецификации или пустой чертёж в рамке ГОСТ, в котором её сделать.
 fn open_drawing() -> Result<Value, PluginError> {
     let list = host_run("drawing.list", json!({}))?;
@@ -133,9 +138,9 @@ fn open_drawing() -> Result<Value, PluginError> {
     let target = drawings
         .iter()
         .find(|d| d["name"] == DRAWING)
-        .or_else(|| drawings.iter().find(|d| d["open"] == true))
+        .or_else(|| drawings.iter().find(|d| d["open"] == true && !other(d)))
         .or(match drawings.as_slice() {
-            [only] => Some(only),
+            [only] if !other(only) => Some(only),
             _ => None,
         });
     if let Some(drawing) = target {
@@ -352,7 +357,11 @@ pub fn run(params: &Value) -> Result<Value, PluginError> {
     let import = bom_import::import(&top, &all, &root, &documents);
     let spec = gost_core::spec::build(&import.assembly);
     let (pages, layout) = sheet::layout(&spec);
+    let logged = super::documents::has_log()?;
     draw(&inspected, &pages)?;
+    if logged {
+        super::documents::add_log()?;
+    }
     if params["number_items"] == true {
         number_items(&spec, &import.rows)?;
     }
