@@ -459,8 +459,14 @@ fn log_middle(column: usize) -> f64 {
 /// Лист регистрации изменений (ГОСТ Р 2.503-2023, приложение Б, форма 3), A4.
 pub fn change_log() -> DocPage {
     let mut grid = Vec::new();
-    for &x in &LOG_X[1..10] {
-        grid.push(line([x, LOG_BOTTOM], [x, LOG_TOP], true));
+    for (column, &x) in LOG_X.iter().enumerate().take(10).skip(1) {
+        // Линии внутри «Номеров листов» не заходят в их общий заголовок.
+        let top = if matches!(column, 2..=4) {
+            LOG_SPLIT
+        } else {
+            LOG_TOP
+        };
+        grid.push(line([x, LOG_BOTTOM], [x, top], true));
     }
     for (y, x0, x1) in [
         (LOG_TOP, LOG_X[0], LOG_X[10]),
@@ -534,8 +540,9 @@ pub fn change_log() -> DocPage {
             &mut texts,
             log_middle(column),
             (LOG_TOP + LOG_HEAD) / 2.0,
-            LOG_X[column + 1] - LOG_X[column] - 2.0,
-            CAP,
+            LOG_X[column + 1] - LOG_X[column] - 1.0,
+            // «Подпись» в графе 16 мм крупнее не входит одним словом.
+            if column == 8 { 2.5 } else { CAP },
             Align::Centre,
             label,
         );
