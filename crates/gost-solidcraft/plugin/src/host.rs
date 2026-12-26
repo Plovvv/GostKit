@@ -11,9 +11,21 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 /// уровня `info` SolidCraft в строке состояния не показывает.
 pub fn say(text: &str) {
     if !MUTED.load(Ordering::Relaxed) {
-        log::log(Level::Warn, text);
+        log::log(Level::Warn, clipped(text, LOG_BYTES));
         show(text);
     }
+}
+
+/// Длиннее SolidCraft в журнал не берёт и обрывает всю команду.
+const LOG_BYTES: usize = 1024;
+
+/// Начало строки не длиннее `bytes` байт, не разрывая букву.
+fn clipped(text: &str, bytes: usize) -> &str {
+    let mut end = bytes.min(text.len());
+    while !text.is_char_boundary(end) {
+        end -= 1;
+    }
+    &text[..end]
 }
 
 /// Длина строки в панели: строки списка не переносятся сами.

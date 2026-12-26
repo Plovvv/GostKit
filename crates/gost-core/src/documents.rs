@@ -298,13 +298,13 @@ fn grid(form: Form) -> Vec<Line> {
     let low = TOP - HEAD - rows as f64 * ROW;
     let mut lines: Vec<Line> = (1..11)
         .map(|column| {
-            // Между графами количества линии начинаются ниже общего заголовка.
-            let bottom = if matches!(column, 7..=9) {
+            // Линии между графами количества не заходят в общий заголовок.
+            let top = if matches!(column, 7..=9) {
                 QUANTITY
             } else {
-                low
+                TOP
             };
-            line([X[column], bottom], [X[column], TOP], true)
+            line([X[column], low], [X[column], top], true)
         })
         .collect();
     lines.push(line([X[0], TOP - HEAD], [X[11], TOP - HEAD], true));
@@ -352,18 +352,19 @@ fn headers() -> (Vec<Text>, Vec<Text>) {
         Align::Centre,
         "Количество",
     ));
+    // Подписи в две строки: в графе 16 мм одной строкой им тесно.
+    let y = (QUANTITY + TOP - HEAD) / 2.0;
     for (column, label) in [
-        (6, "на изделие"),
-        (7, "в комплекты"),
-        (8, "на регулир."),
-        (9, "всего"),
+        (6, ["на", "изделие"].as_slice()),
+        (7, &["в ком-", "плекты"]),
+        (8, &["на регу-", "лировку"]),
+        (9, &["всего"]),
     ] {
-        texts.push(text(
-            [middle(column), (QUANTITY + TOP - HEAD) / 2.0],
-            2.5,
-            Align::Centre,
-            label,
-        ));
+        let first = y + (label.len() - 1) as f64 * 2.0;
+        for (row, part) in label.iter().enumerate() {
+            let at = [middle(column), first - row as f64 * 4.0];
+            texts.push(text(at, 2.5, Align::Centre, part));
+        }
     }
     (texts, vertical)
 }
