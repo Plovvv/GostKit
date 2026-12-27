@@ -82,10 +82,10 @@ fn shelf_covers_the_rest_sign_and_only_the_corner_is_thick() {
 
 #[test]
 fn upside_down_surfaces_need_a_leader() {
-    for turn in [0.0, 45.0, 90.0, -45.0, 360.0] {
+    for turn in [0.0, 45.0, 90.0, -45.0, -59.0, 360.0] {
         assert!(fits_directly(turn), "{turn}");
     }
-    for turn in [180.0, -90.0, 270.0, 135.0, -135.0] {
+    for turn in [180.0, -90.0, 270.0, 135.0, -135.0, -60.0, -75.0, 95.0] {
         assert!(!fits_directly(turn), "{turn}");
     }
 }
@@ -93,7 +93,7 @@ fn upside_down_surfaces_need_a_leader() {
 #[test]
 fn leader_leaves_along_the_normal() {
     for turn in [180.0, -90.0] {
-        let pieces = on_leader(&ra(Sign::Any, false), turn, 15.0, 0.0);
+        let pieces = on_leader(&ra(Sign::Any, false), turn, 10.0, 15.0, 0.0);
         let (tip, knee) = lines(&pieces).next().unwrap();
         assert_eq!(tip, [0.0, 0.0]);
         let angle = knee[1].atan2(knee[0]).to_degrees();

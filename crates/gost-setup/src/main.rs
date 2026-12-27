@@ -6,6 +6,7 @@
 //! Рядом с программой лежат `gostkit.zip`, `templates/` и `fonts/`.
 //! `--root ПАПКА` ставит в пробную папку вместо настоящих настроек и не трогает реестр.
 
+mod ai;
 mod hidden;
 mod running;
 mod settings;
@@ -68,6 +69,8 @@ const CHOICES: [Choice; 4] = [
 const UI_FONT: &str = "ui_font";
 const UPDATER: &str = "gostkit-update.exe";
 const TASK: &str = "GostKit update check";
+/// Отметка отказа от настройки ИИ: обновление ставит новую версию без вопросов и читает её.
+const NO_AI: &str = "no-ai.txt";
 
 /// Можно ли заменить значение: встроенный шаблон или угол, пустой шрифт интерфейса. Свой
 /// файл шаблона и свой шрифт не заменяются.
@@ -90,6 +93,10 @@ type Outcome<T = ()> = Result<T, Box<dyn Error>>;
 struct Options {
     uninstall: bool,
     yes: bool,
+    /// Поставить без задачи планировщика, проверяющей обновления.
+    no_updates: bool,
+    /// Не трогать настройки ИИ-программ.
+    no_ai: bool,
     root: Option<PathBuf>,
     solidcraft: Option<PathBuf>,
 }
@@ -99,6 +106,8 @@ struct Places {
     source: PathBuf,
     roaming: PathBuf,
     local: PathBuf,
+    /// Папка пользователя: там настройки части ИИ-программ.
+    profile: PathBuf,
     /// Пробная установка: реестр и запущенные программы не проверяются.
     trial: bool,
 }
@@ -143,6 +152,8 @@ fn options() -> Outcome<Options> {
     let mut options = Options {
         uninstall: false,
         yes: false,
+        no_updates: false,
+        no_ai: false,
         root: None,
         solidcraft: None,
     };
@@ -151,11 +162,18 @@ fn options() -> Outcome<Options> {
         match arg.to_str() {
             Some("--uninstall") => options.uninstall = true,
             Some("--yes") => options.yes = true,
+            Some("--no-updates") => options.no_updates = true,
+            Some("--no-ai") => options.no_ai = true,
             Some("--root") => options.root = Some(args.next().ok_or("--root: нет папки")?.into()),
             Some("--solidcraft") => {
                 options.solidcraft = Some(args.next().ok_or("--solidcraft: нет папки")?.into());
             }
-            _ => return Err("ключи: --uninstall, --yes, --solidcraft ПАПКА, --root ПАПКА".into()),
+            _ => {
+                return Err(
+                    "ключи: --uninstall, --yes, --no-updates, --no-ai, --solidcraft ПАПКА, --root ПАПКА"
+                        .into(),
+                );
+            }
         }
     }
     Ok(options)
@@ -169,17 +187,22 @@ fn places(options: &Options) -> Outcome<Places> {
             .ok_or_else(|| format!("не задана переменная {name}"))?
             .into())
     };
-    let (roaming, local) = match &options.root {
+    let (roaming, local, profile) = match &options.root {
         Some(root) => {
             let root = std::path::absolute(root)?;
-            (root.join("roaming"), root.join("local"))
+            (root.join("roaming"), root.join("local"), root.join("home"))
         }
-        None => (folder("APPDATA")?, folder("LOCALAPPDATA")?),
+        None => (
+            folder("APPDATA")?,
+            folder("LOCALAPPDATA")?,
+            folder("USERPROFILE")?,
+        ),
     };
     Ok(Places {
         source,
         roaming,
         local,
+        profile,
         trial: options.root.is_some(),
     })
 }
@@ -410,8 +433,21 @@ fn install(options: &Options, places: &Places, cli: &Path) -> Outcome {
     println!("     В поле «Шрифт интерфейса» появится IBMPlexSans.ttf: вид программы не меняется,");
     println!("     но без этого SolidCraft заменяет шрифт ГОСТ на чертеже своим.");
     println!("     Перед этим копия настроек. Свой шаблон и свой шрифт не заменяются.");
-    println!("  5. Раз в сутки проверка новой версии на GitHub (задача планировщика Windows).");
-    println!("     Без вашего согласия ничего не скачивается.");
+    if options.no_updates {
+        println!("  5. Проверка обновлений выключена: задача планировщика Windows не создаётся.");
+    } else {
+        println!("  5. Раз в сутки проверка новой версии на GitHub (задача планировщика Windows).");
+        println!("     Без вашего согласия ничего не скачивается.");
+    }
+    if !options.no_ai {
+        println!(
+            "  6. ИИ-программы (Claude, Cursor, VS Code, Codex и другие, если стоят): связь с"
+        );
+        println!(
+            "     SolidCraft по MCP, доступ ИИ к папке шаблонов GostKit и инструкция для Claude."
+        );
+        println!("     Перед этим копии их настроек.");
+    }
     if !agreed(options)? {
         println!("Ничего не изменено.");
         return Ok(());
@@ -440,7 +476,8 @@ fn install(options: &Options, places: &Places, cli: &Path) -> Outcome {
     let updater = places.source.join(UPDATER);
     if updater.is_file() {
         put_program(&updater, &places.home().join(UPDATER))?;
-        schedule_updates(places, true)?;
+        // Без проверки обновлений задачу прежней установки тоже убираем.
+        schedule_updates(places, !options.no_updates)?;
     }
     // Обновлению нужно знать, где SolidCraft, если его указали вручную.
     if let Some(folder) = cli.parent() {
@@ -448,6 +485,14 @@ fn install(options: &Options, places: &Places, cli: &Path) -> Outcome {
             places.home().join("solidcraft.txt"),
             folder.display().to_string(),
         )?;
+    }
+
+    // Запуск человеком без ключа снимает прежний отказ: он снова видит пункт про ИИ и соглашается.
+    let refusal = places.home().join(NO_AI);
+    if options.no_ai {
+        fs::write(&refusal, "")?;
+    } else if refusal.is_file() {
+        fs::remove_file(&refusal)?;
     }
 
     let target = places.font();
@@ -479,11 +524,87 @@ fn install(options: &Options, places: &Places, cli: &Path) -> Outcome {
     println!("Плагин поставлен.");
 
     assign_templates(places)?;
+    // Настройки ИИ не главное: из-за них установка не считается сорванной.
+    if !options.no_ai
+        && let Err(error) = setup_ai(places, cli)
+    {
+        println!("ИИ-программы настроить не удалось, остальное поставлено: {error}");
+    }
     println!("\nГотово. Откройте SolidCraft и создайте чертёж.");
     println!(
         "Удалить: {} --uninstall",
         places.home().join("gostkit-setup.exe").display()
     );
+    Ok(())
+}
+
+fn homes(places: &Places) -> ai::Homes<'_> {
+    ai::Homes {
+        profile: &places.profile,
+        roaming: &places.roaming,
+        local: &places.local,
+    }
+}
+
+/// Добавляет ИИ-программам доступ к шаблонам (`add`) или убирает его.
+fn ai_access(places: &Places, add: bool) -> Outcome {
+    let folder = template_path(places, "");
+    let folder = folder.trim_end_matches('/');
+    for file in ai::configs(&homes(places)) {
+        let new = fs::read_to_string(&file)
+            .map_err(|error| error.to_string())
+            .and_then(|text| ai::edit(&file, &text, folder, add));
+        match new {
+            Ok(Some(text)) => {
+                backup(&file)?;
+                fs::write(&file, text)?;
+                println!("Настройки ИИ записаны: {}", file.display());
+            }
+            Ok(None) => {}
+            Err(error) => println!("Не тронуто, не читается: {} ({error})", file.display()),
+        }
+    }
+    Ok(())
+}
+
+fn skill_file(places: &Places) -> PathBuf {
+    places.profile.join(".claude/skills/gostkit/SKILL.md")
+}
+
+fn setup_ai(places: &Places, cli: &Path) -> Outcome {
+    // Связь с SolidCraft в каждую найденную программу записывает он сам.
+    let mut setup = Command::new(cli);
+    setup.args(["mcp", "setup"]);
+    if places.trial {
+        setup
+            .env("USERPROFILE", &places.profile)
+            .env("HOME", &places.profile)
+            .env("APPDATA", &places.roaming)
+            .env("LOCALAPPDATA", &places.local);
+    }
+    if !hidden(&mut setup).output()?.status.success() {
+        println!("SolidCraft не смог записать связь с ИИ-программами (mcp setup).");
+    }
+    ai_access(places, true)?;
+    if places.profile.join(".claude").is_dir() {
+        let file = skill_file(places);
+        fs::create_dir_all(file.parent().ok_or("нет папки инструкции")?)?;
+        fs::write(&file, ai::skill(&template_path(places, "")))?;
+        println!("Инструкция для Claude: {}", file.display());
+    }
+    println!("Перезапустите ИИ-программы, чтобы они увидели настройки.");
+    Ok(())
+}
+
+fn remove_ai(places: &Places) -> Outcome {
+    ai_access(places, false)?;
+    let file = skill_file(places);
+    if file.is_file() {
+        fs::remove_file(&file)?;
+        if let Some(folder) = file.parent() {
+            let _ = fs::remove_dir(folder);
+        }
+    }
     Ok(())
 }
 
@@ -532,6 +653,9 @@ fn assign_templates(places: &Places) -> Outcome {
 
 fn uninstall(options: &Options, places: &Places, cli: &Path) -> Outcome {
     println!("Удаление GostKit: плагин, шрифт и шаблоны; прежние настройки SolidCraft вернутся.");
+    println!(
+        "У ИИ-программ уберутся доступ к шаблонам и инструкция; связь с SolidCraft останется."
+    );
     println!("Чертежи, уже сделанные по ГОСТ, не меняются.");
     if !agreed(options)? {
         println!("Ничего не изменено.");
@@ -564,6 +688,7 @@ fn uninstall(options: &Options, places: &Places, cli: &Path) -> Outcome {
         fs::create_dir_all(places.home())?;
         solidcraft(places, cli, "plugin.remove", json!({"id": "gostkit"}))?;
     }
+    remove_ai(places)?;
     register_font(places, false)?;
     schedule_updates(places, false)?;
     if places.font().is_file() && fs::remove_file(places.font()).is_err() {
@@ -593,6 +718,7 @@ fn remove_home(places: &Places) -> Outcome {
         "install.json",
         "command.json",
         "solidcraft.txt",
+        NO_AI,
         "update-check.txt",
         "gostkit-setup.old",
         "gostkit-update.old",

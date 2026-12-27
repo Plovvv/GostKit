@@ -1,8 +1,8 @@
 //! Команды плагина, по модулю на команду.
 
-mod about;
 mod circles;
 mod diameter;
+mod documents;
 mod format;
 mod holes;
 mod mass;
@@ -14,6 +14,7 @@ mod requirements;
 mod roughness;
 mod spec;
 mod title;
+mod uncut;
 
 use crate::craft::plugin::types::PluginError;
 use serde_json::Value;
@@ -21,19 +22,24 @@ use serde_json::Value;
 /// Чертёжный шрифт GostKit: шаблоны называют его, но `drawing.template.apply` его не переносит.
 const FONT: &str = "GostKit Type A 75";
 
+/// Поставлена ли галочка «Не рассекать»; если настройки не читаются, считаем, что нет.
+pub fn uncut_enabled() -> bool {
+    uncut::enabled().unwrap_or(false)
+}
+
 /// Заполняет окно команды тем, что уже есть в модели.
 pub fn fields(entry: &str, values: &Value) -> Result<Value, PluginError> {
     match entry {
         "requirements" => requirements::fields(values),
         "phrases" => phrases::fields(values),
         "spec-section" => spec::fields(values),
+        "title-page" => documents::fields(values),
         _ => title::fields(values),
     }
 }
 
 pub fn run(entry: &str, params: &Value) -> Result<Value, PluginError> {
     match entry {
-        "about" => Ok(about::run()),
         "show-panel" => panel::show(),
         "pick" => panel::pick(params),
         "panel-refresh" => panel::refresh(),
@@ -47,6 +53,9 @@ pub fn run(entry: &str, params: &Value) -> Result<Value, PluginError> {
         "phrases" => phrases::run(params),
         "spec" => spec::run(params),
         "spec-section" => spec::set(params),
+        "purchased-list" => documents::purchased(),
+        "change-log" => documents::change_log(),
+        "title-page" => documents::title(params),
         "mass" => mass::run(true),
         "mass-check" => mass::run(false),
         "hole-label" => holes::add(),
@@ -54,6 +63,7 @@ pub fn run(entry: &str, params: &Value) -> Result<Value, PluginError> {
         "roughness" => roughness::run(params),
         "position" => position::add(),
         "position-update" => position::update(),
+        "uncut-toggle" => uncut::toggle(params),
         "roughness-common" => {
             let mut params = params.clone();
             params["place"] = "common".into();

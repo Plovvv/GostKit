@@ -5,7 +5,7 @@
 use super::FONT;
 use crate::craft::plugin::types::PluginError;
 use crate::host;
-use gost_core::roughness::{self, CORNER, ON_VIEW, Piece, Roughness, Sign, Size};
+use gost_core::roughness::{self, CORNER, LEADER, ON_VIEW, Piece, Roughness, Sign, Size};
 use serde_json::{Value, json};
 
 const NAME: &str = "gostkit-rough ";
@@ -18,6 +18,18 @@ type Point = [f64; 3];
 
 fn point(value: &Value) -> Option<Point> {
     Some([value[0].as_f64()?, value[1].as_f64()?, value[2].as_f64()?])
+}
+
+fn add(a: Point, b: Point) -> Point {
+    [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
+}
+
+fn sub(a: Point, b: Point) -> Point {
+    [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
+}
+
+fn scale(a: Point, k: f64) -> Point {
+    [a[0] * k, a[1] * k, a[2] * k]
 }
 
 fn dot(a: Point, b: Point) -> f64 {
@@ -136,6 +148,8 @@ fn free_name(prefix: &str, inspected: &Value) -> String {
             s["name"]
                 .as_str()?
                 .strip_prefix(prefix)?
+                .split(' ')
+                .next()?
                 .parse::<u32>()
                 .ok()
         })
@@ -262,13 +276,61 @@ pub fn refit_common(drawing: &Value, sheet: &Value, size: [f64; 2]) -> Result<()
     Ok(())
 }
 
-/// Выбранная грань: плоскость или цилиндр, и место, куда щёлкнули.
+/// Цилиндр или конус: ось и радиус `base + slope * t` на расстоянии `t` от начала вдоль оси.
+struct Round {
+    origin: Point,
+    axis: Point,
+    base: f64,
+    slope: f64,
+    /// Радиус окружности, видной с торца: у конуса это большая кромка.
+    rim: f64,
+}
+
+impl Round {
+    fn radius(&self, t: f64) -> f64 {
+        self.base + self.slope * t
+    }
+
+    /// Расстояние вдоль оси и единичное направление от оси к точке. На самой оси направления нет.
+    fn split(&self, p: Point) -> Option<(f64, Point)> {
+        let from = sub(p, self.origin);
+        let t = dot(from, self.axis);
+        let out = sub(from, scale(self.axis, t));
+        let length = dot(out, out).sqrt();
+        (length > 1e-9).then(|| (t, scale(out, 1.0 / length)))
+    }
+
+    /// Точка на расстоянии `t` вдоль оси, отступив от поверхности на `off` наружу.
+    fn at(&self, t: f64, out: Point, off: f64) -> Point {
+        let up = scale(self.axis, t);
+        add(add(self.origin, up), scale(out, self.radius(t) + off))
+    }
+}
+
+/// Конус по ответу SolidCraft. Большой радиус выводится из площади и периметра усечённого
+/// конуса: сумма радиусов это периметр / 2π, образующая это площадь / (π × сумма).
+fn cone(item: &Value) -> Option<Round> {
+    let surface = &item["surface"];
+    let slope = surface["half_angle_deg"].as_f64()?.to_radians();
+    let ring = item["perimeter_mm"].as_f64()?;
+    let slant = 2.0 * item["area_mm2"].as_f64()? / ring;
+    let rim = ring / (4.0 * std::f64::consts::PI) + slant * slope.sin() / 2.0;
+    Some(Round {
+        origin: point(&surface["apex"])?,
+        axis: point(&surface["axis"])?,
+        base: 0.0,
+        slope: slope.tan(),
+        rim,
+    })
+}
+
 struct Face {
+    body: String,
+    /// Где щёлкнули.
     point: Point,
     /// Нормаль плоскости.
     normal: Option<Point>,
-    /// Точка на оси, ось и радиус цилиндра.
-    cylinder: Option<(Point, Point, f64)>,
+    round: Option<Round>,
 }
 
 fn selected() -> Result<Option<Face>, PluginError> {
@@ -281,27 +343,83 @@ fn selected() -> Result<Option<Face>, PluginError> {
             let surface = &item["surface"];
             // Без места щелчка знак мог бы встать мимо грани.
             let picked = point(&item["point"])?;
-            match surface["type"].as_str()? {
-                "plane" => Some(Face {
-                    point: picked,
-                    normal: Some(point(&surface["normal"])?),
-                    cylinder: None,
-                }),
+            let (normal, round) = match surface["type"].as_str()? {
+                "plane" => (Some(point(&surface["normal"])?), None),
                 "cylinder" => {
-                    let origin = point(&surface["origin"])?;
-                    Some(Face {
-                        point: picked,
-                        normal: None,
-                        cylinder: Some((
-                            origin,
-                            point(&surface["axis"])?,
-                            surface["radius"].as_f64()?,
-                        )),
-                    })
+                    let radius = surface["radius"].as_f64()?;
+                    let round = Round {
+                        origin: point(&surface["origin"])?,
+                        axis: point(&surface["axis"])?,
+                        base: radius,
+                        slope: 0.0,
+                        rim: radius,
+                    };
+                    (None, Some(round))
                 }
-                _ => None,
-            }
+                "cone" => (None, Some(cone(item)?)),
+                _ => return None,
+            };
+            Some(Face {
+                body: item["body"].as_str()?.to_string(),
+                point: picked,
+                normal,
+                round,
+            })
         }))
+}
+
+/// Отступ пробной точки от поверхности, шаг и длина луча к зрителю, мм.
+const NUDGE: f64 = 0.05;
+const STEP: f64 = 0.5;
+const REACH: f64 = 600.0;
+
+/// Для каждой точки: внутри ли она материала тела.
+fn inside(body: &str, points: &[Point]) -> Result<Vec<bool>, PluginError> {
+    let reply = host::run(
+        "inspect.classify_points",
+        json!({ "body": body, "points": points }),
+    )?;
+    Ok(reply["results"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|r| r["class"] == "inside")
+        .collect())
+}
+
+/// Отверстие или наружная поверхность: у отверстия под поверхностью в сторону оси пустота.
+fn is_hole(face: &Face) -> Result<bool, PluginError> {
+    let Some(round) = &face.round else {
+        return Ok(false);
+    };
+    let Some((t, out)) = round.split(face.point) else {
+        return Ok(false);
+    };
+    Ok(inside(&face.body, &[round.at(t, out, -NUDGE)])? == [false])
+}
+
+/// Видна ли окружность отверстия с этой стороны: от поверхности к зрителю нет материала.
+/// `look` это направление взгляда вида.
+fn open_to(face: &Face, look: Point, hole: bool) -> Result<bool, PluginError> {
+    let Some(round) = &face.round else {
+        return Ok(false);
+    };
+    let Some((t, out)) = round.split(face.point) else {
+        return Ok(false);
+    };
+    let start = round.at(t, out, if hole { -NUDGE } else { NUDGE });
+    let steps = (REACH / STEP) as u32;
+    let ray: Vec<Point> = (0..steps)
+        .map(|i| sub(start, scale(look, f64::from(i) * STEP)))
+        .collect();
+    // SolidCraft берёт не больше 256 точек за раз.
+    for part in ray.chunks(256) {
+        let solid = inside(&face.body, part)?;
+        if solid.is_empty() || solid.contains(&true) {
+            return Ok(false);
+        }
+    }
+    Ok(true)
 }
 
 /// Масштаб вида из записи `2:1`.
@@ -312,7 +430,7 @@ fn ratio(text: &str) -> Option<f64> {
 }
 
 /// Место знака на виде: от середины вида, мм, и поворот в градусах (0: поверхность смотрит вверх).
-fn on_view(face: &Face, info: &Value) -> Option<([f64; 2], f64)> {
+fn on_view(face: &Face, info: &Value, end: bool) -> Option<([f64; 2], f64)> {
     let direction = &info["direction"];
     let (d, x, y, origin) = (
         point(&direction["direction"])?,
@@ -326,35 +444,58 @@ fn on_view(face: &Face, info: &Value) -> Option<([f64; 2], f64)> {
     let middle = |i: usize| Some((extents["min"][i].as_f64()? + extents["max"][i].as_f64()?) / 2.0);
     let middle = [middle(0)?, middle(1)?];
     let scale = ratio(info["settings"]["scale"]["value"].as_str()?)?;
-    let (spot, normal) = if let Some(normal) = face.normal {
-        if dot(normal, d).abs() > 0.01 {
-            return None;
+    let (spot, normal) = match (&face.round, face.normal) {
+        (None, Some(normal)) if !end => {
+            if dot(normal, d).abs() > 0.01 {
+                return None;
+            }
+            (from(face.point), flat(normal))
         }
-        (from(face.point), flat(normal))
-    } else {
-        let (center, axis, radius) = face.cylinder?;
-        if dot(axis, d).abs() > 0.01 {
-            return None;
+        // С торца: выноска к окружности в ту сторону, где щёлкнули.
+        (Some(round), _) if end => {
+            if dot(round.axis, d).abs() < 0.999 {
+                return None;
+            }
+            let (_, out) = round.split(face.point)?;
+            let out = flat(out);
+            let center = from(round.origin);
+            let spot = [
+                center[0] + out[0] * round.rim,
+                center[1] + out[1] * round.rim,
+            ];
+            (spot, out)
         }
-        let along = flat(axis);
-        let center = from(center);
-        let picked = from(face.point);
-        let offset = [picked[0] - center[0], picked[1] - center[1]];
-        let mut across = [-along[1], along[0]];
-        // Та образующая, по которой щёлкнули; посередине берётся верхняя или левая.
-        let mut side = offset[0] * across[0] + offset[1] * across[1];
-        if side.abs() < 1e-6 {
-            side = across[1] - across[0];
+        (Some(round), _) => {
+            if dot(round.axis, d).abs() > 0.01 {
+                return None;
+            }
+            let along = flat(round.axis);
+            let center = from(round.origin);
+            let picked = from(face.point);
+            let offset = [picked[0] - center[0], picked[1] - center[1]];
+            let mut across = [-along[1], along[0]];
+            // Та образующая, по которой щёлкнули; посередине берётся верхняя или левая.
+            let mut side = offset[0] * across[0] + offset[1] * across[1];
+            if side.abs() < 1e-6 {
+                side = across[1] - across[0];
+            }
+            if side < 0.0 {
+                across = [-across[0], -across[1]];
+            }
+            let t = offset[0] * along[0] + offset[1] * along[1];
+            let radius = round.radius(t);
+            let spot = [
+                center[0] + along[0] * t + across[0] * radius,
+                center[1] + along[1] * t + across[1] * radius,
+            ];
+            // У конуса нормаль наклонена к оси.
+            let normal = [
+                across[0] - along[0] * round.slope,
+                across[1] - along[1] * round.slope,
+            ];
+            (spot, normal)
         }
-        if side < 0.0 {
-            across = [-across[0], -across[1]];
-        }
-        let t = offset[0] * along[0] + offset[1] * along[1];
-        let spot = [
-            center[0] + along[0] * t + across[0] * radius,
-            center[1] + along[1] * t + across[1] * radius,
-        ];
-        (spot, across)
+        _ => return None,
     };
     let turned = info["rotation"].as_f64().unwrap_or(0.0).to_radians();
     let (sin, cos) = turned.sin_cos();
@@ -364,24 +505,158 @@ fn on_view(face: &Face, info: &Value) -> Option<([f64; 2], f64)> {
     Some((spot, normal[1].atan2(normal[0]).to_degrees() - 90.0))
 }
 
+/// Прямоугольник на листе: `[x0, y0, x1, y1]`.
+type Area = [f64; 4];
+
+/// Зазор вокруг знака и самая длинная выноска, мм.
+const GAP: f64 = 1.0;
+const LONGEST: f64 = 150.0;
+/// Основная надпись: ширина и высота, мм (ГОСТ 2.104).
+const TITLE: [f64; 2] = [185.0, 55.0];
+
+fn shift(a: Area, by: [f64; 2]) -> Area {
+    [a[0] + by[0], a[1] + by[1], a[2] + by[0], a[3] + by[1]]
+}
+
+fn crosses(a: Area, b: Area) -> bool {
+    a[0] < b[2] + GAP && b[0] < a[2] + GAP && a[1] < b[3] + GAP && b[1] < a[3] + GAP
+}
+
+fn area(bounds: &Value) -> Option<Area> {
+    Some([
+        bounds["min"][0].as_f64()?,
+        bounds["min"][1].as_f64()?,
+        bounds["max"][0].as_f64()?,
+        bounds["max"][1].as_f64()?,
+    ])
+}
+
+/// Куда вывести полку от окружности: кратчайшая выноска, при которой знак лежит внутри рамки и
+/// ни на что не налезает. Сначала пробуется сторона, где щёлкнули. Возвращает остриё стрелки от
+/// середины вида, поворот и длину.
+fn free_leader(
+    center: [f64; 2],
+    radius: f64,
+    preferred: f64,
+    view: [f64; 2],
+    frame: Area,
+    taken: &[Area],
+    occupies: impl Fn(f64, f64) -> Area,
+) -> Option<([f64; 2], f64, f64)> {
+    let angles = [
+        preferred, 60.0, 120.0, 240.0, 300.0, 30.0, 150.0, 210.0, 330.0,
+    ];
+    let mut best: Option<([f64; 2], f64, f64)> = None;
+    for angle in angles {
+        let (sin, cos) = angle.to_radians().sin_cos();
+        let tip = [center[0] + cos * radius, center[1] + sin * radius];
+        let turn = angle - 90.0;
+        let mut length = LEADER;
+        while length <= LONGEST && best.is_none_or(|(_, _, other)| length < other) {
+            let a = shift(occupies(turn, length), [view[0] + tip[0], view[1] + tip[1]]);
+            let inside = a[0] >= frame[0] && a[1] >= frame[1] && a[2] <= frame[2];
+            if inside && a[3] <= frame[3] && !taken.iter().any(|t| crosses(a, *t)) {
+                best = Some((tip, turn, length));
+            }
+            length += 2.0;
+        }
+    }
+    best
+}
+
+/// Занятые места листа: все виды, основная надпись и уже поставленные выноски.
+fn taken(inspected: &Value, sheet: &Value, frame: Area) -> Result<Vec<Area>, PluginError> {
+    let mut areas = vec![[frame[2] - TITLE[0], frame[1], frame[2], frame[1] + TITLE[1]]];
+    for view in sheet["views"].as_array().into_iter().flatten() {
+        let info = host::run("drawing.view.inspect", json!({ "view": view["id"] }))?;
+        areas.extend(area(&info["boundary_mm"]));
+        let Some(middle) = middle(&info) else {
+            continue;
+        };
+        for placed in inspected["placed_symbols"].as_array().into_iter().flatten() {
+            if placed["anchor"]["view"] != view["id"] {
+                continue;
+            }
+            let found = inspected["symbols"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .find(|s| s["id"] == placed["symbol"])
+                .and_then(|s| kept_box(s["name"].as_str()?));
+            areas.extend(found.map(|a| shift(a, middle)));
+        }
+    }
+    Ok(areas)
+}
+
+/// Середина вида на листе. У проекционного вида `place` точки не называет, поэтому берётся
+/// середина его рамки.
+fn middle(info: &Value) -> Option<[f64; 2]> {
+    let [x0, y0, x1, y1] = area(&info["boundary_mm"])?;
+    Some([(x0 + x1) / 2.0, (y0 + y1) / 2.0])
+}
+
+fn xy(value: &Value) -> Option<[f64; 2]> {
+    Some([value[0].as_f64()?, value[1].as_f64()?])
+}
+
+/// Имя выноски хранит занятое ею место от середины вида: линий значка SolidCraft не отдаёт.
+fn kept_box(name: &str) -> Option<Area> {
+    let mut parts = name.strip_prefix(NAME)?.split(' ').skip(1);
+    let mut next = || parts.next()?.parse::<f64>().ok();
+    Some([next()?, next()?, next()?, next()?])
+}
+
+/// Где стоит знак: чертёж, лист и вид.
+struct Target<'a> {
+    inspected: &'a Value,
+    sheet: &'a Value,
+    view: &'a Value,
+    info: &'a Value,
+}
+
 /// Ставит знак так, как позволяет поворот: прямо на поверхность или на полке выноски.
 fn stand(
     roughness: &Roughness,
-    sheet: &Value,
-    anchor: Value,
-    at: [f64; 2],
-    turn: f64,
+    target: &Target,
+    mut at: [f64; 2],
+    mut turn: f64,
+    rim: Option<f64>,
 ) -> Result<(), PluginError> {
+    let sheet = &target.sheet["id"];
     let (value, process) = sizes(roughness, ON_VIEW, sheet)?;
-    let inspected = host::run("drawing.inspect", json!({}))?;
-    let name = free_name(NAME, &inspected);
-    if roughness::fits_directly(turn) {
+    let mut name = free_name(NAME, target.inspected);
+    let anchor = json!({ "view": target.view["id"] });
+    if rim.is_none() && roughness::fits_directly(turn) {
         let pieces = roughness::mark(roughness, ON_VIEW, value, process);
-        put(&name, &pieces, anchor, at, turn)
-    } else {
-        let pieces = roughness::on_leader(roughness, turn, value, process);
-        put(&name, &pieces, anchor, at, 0.0)
+        return put(&name, &pieces, anchor, at, turn);
     }
+    let mut length = LEADER;
+    let size = xy(&target.sheet["size_mm"]);
+    let middle = middle(target.info);
+    if let (Some(radius), Some(size), Some(middle)) = (rim, size, middle) {
+        // Поле рамки слева 20 мм, с остальных сторон по 5 (ГОСТ 2.104).
+        let frame = [20.0, FRAME, size[0] - FRAME, size[1] - FRAME];
+        let (sin, cos) = (turn + 90.0).to_radians().sin_cos();
+        let center = [at[0] - cos * radius, at[1] - sin * radius];
+        let areas = taken(target.inspected, target.sheet, frame)?;
+        let occupies = |t, l| roughness::leader_box(roughness, t, l, value, process);
+        if let Some(free) =
+            free_leader(center, radius, turn + 90.0, middle, frame, &areas, occupies)
+        {
+            (at, turn, length) = free;
+        }
+    }
+    let used = shift(
+        roughness::leader_box(roughness, turn, length, value, process),
+        at,
+    );
+    name = format!(
+        "{name} {:.1} {:.1} {:.1} {:.1}",
+        used[0], used[1], used[2], used[3]
+    );
+    let pieces = roughness::on_leader(roughness, turn, length, value, process);
+    put(&name, &pieces, anchor, at, 0.0)
 }
 
 pub const NO_FACE: &str = "Сначала выберите грань: слева сверху «Дизайн», щёлкните по грани и \
@@ -396,34 +671,52 @@ fn surface(roughness: &Roughness) -> Result<Value, PluginError> {
     let Some(face) = selected()? else {
         return Ok(say(NO_FACE));
     };
+    let hole = is_hole(&face)?;
     let drawings = drawings()?;
-    for drawing in &drawings {
-        super::mass::open(&drawing["id"])?;
-        let inspected = host::run("drawing.inspect", json!({}))?;
-        for sheet in inspected["sheets"].as_array().into_iter().flatten() {
-            for view in sheet["views"].as_array().into_iter().flatten() {
-                if view["kind"] != "base" && view["kind"] != "projected" {
-                    continue;
+    // Сначала вид, где поверхность видна ребром. Внутренняя поверхность там видна только штрихом
+    // (п. 2.2), поэтому отверстие подписывается выноской на виде с торца, где видна окружность.
+    let passes: &[bool] = if hole { &[true] } else { &[false, true] };
+    for &end in passes {
+        for drawing in &drawings {
+            super::mass::open(&drawing["id"])?;
+            let inspected = host::run("drawing.inspect", json!({}))?;
+            for sheet in inspected["sheets"].as_array().into_iter().flatten() {
+                for view in sheet["views"].as_array().into_iter().flatten() {
+                    if view["kind"] != "base" && view["kind"] != "projected" {
+                        continue;
+                    }
+                    let info = host::run("drawing.view.inspect", json!({ "view": view["id"] }))?;
+                    let Some((at, turn)) = on_view(&face, &info, end) else {
+                        continue;
+                    };
+                    let Some(look) = point(&info["direction"]["direction"]) else {
+                        continue;
+                    };
+                    if end && !open_to(&face, look, hole)? {
+                        continue;
+                    }
+                    font()?;
+                    // С торца выноска упирается в окружность: её радиус на листе.
+                    let rim = face.round.as_ref().filter(|_| end).and_then(|r| {
+                        Some(r.rim * ratio(info["settings"]["scale"]["value"].as_str()?)?)
+                    });
+                    let target = Target {
+                        inspected: &inspected,
+                        sheet,
+                        view,
+                        info: &info,
+                    };
+                    stand(roughness, &target, at, turn, rim)?;
+                    return Ok(say("Знак поставлен на выбранную поверхность."));
                 }
-                let info = host::run("drawing.view.inspect", json!({ "view": view["id"] }))?;
-                let Some((at, turn)) = on_view(&face, &info) else {
-                    continue;
-                };
-                font()?;
-                stand(
-                    roughness,
-                    &sheet["id"],
-                    json!({ "view": view["id"] }),
-                    at,
-                    turn,
-                )?;
-                return Ok(say("Знак поставлен на выбранную поверхность."));
             }
         }
     }
-    Ok(say(
-        "Нет вида, на котором эта поверхность видна ребром. Добавьте такой вид на чертёж.",
-    ))
+    Ok(say(if hole {
+        "Отверстие видно только штриховой линией. Добавьте на чертёж вид с его торца."
+    } else {
+        "Нет вида, на котором эта поверхность видна ребром. Добавьте такой вид на чертёж."
+    }))
 }
 
 pub fn run(params: &Value) -> Result<Value, PluginError> {
@@ -460,5 +753,75 @@ mod tests {
         assert!((a3[0] - a4[0] - 210.0).abs() < 1e-9);
         assert!((a3[1] - a4[1]).abs() < 1e-9);
         assert_eq!(common_reach("gost_title_block"), None);
+    }
+
+    /// Зенковка 2 × 45° на отверстии Ø8: числа SolidCraft дают большую кромку Ø12.
+    #[test]
+    fn cone_rim_comes_from_area_and_ring() {
+        let item = json!({
+            "area_mm2": 88.857_658_763, "perimeter_mm": 62.831_853_072,
+            "surface": { "apex": [12.0, 0.0, 14.0], "axis": [0.0, 0.0, 1.0], "half_angle_deg": 45.0 }
+        });
+        let cone = cone(&item);
+        assert!(
+            cone.is_some_and(|c| (c.rim - 6.0).abs() < 1e-6 && (c.radius(5.0) - 5.0).abs() < 1e-9)
+        );
+    }
+
+    /// С торца выноска упирается в окружность там, куда щёлкнули; сбоку этот вид её не берёт.
+    #[test]
+    fn hole_from_the_end_takes_the_circle() {
+        let face = Face {
+            body: "Body1".into(),
+            point: [-17.0, 0.0, 10.0],
+            normal: None,
+            round: Some(Round {
+                origin: [-12.0, 0.0, 0.0],
+                axis: [0.0, 0.0, 1.0],
+                base: 5.0,
+                slope: 0.0,
+                rim: 5.0,
+            }),
+        };
+        let info = json!({
+            "direction": { "direction": [0.0, 0.0, -1.0], "x": [1.0, 0.0, 0.0],
+                "y": [0.0, 1.0, 0.0], "origin": [0.0, 0.0, 0.0] },
+            "extents": { "min": [-30.0, -30.0], "max": [30.0, 30.0] },
+            "settings": { "scale": { "value": "2:1" } }
+        });
+        let spot = on_view(&face, &info, true);
+        assert!(spot.is_some_and(|(at, turn)| (at[0] + 34.0).abs() < 1e-9
+            && at[1].abs() < 1e-9
+            && (turn - 90.0).abs() < 1e-9));
+        assert!(on_view(&face, &info, false).is_none());
+    }
+
+    /// Отверстие у левого края вида: полка уходит за вид, а второй знак не ложится на первый.
+    #[test]
+    fn leader_finds_free_space() {
+        let roughness = read(&json!({ "value": "Ra 3,2" }));
+        let occupies = |t, l| roughness::leader_box(&roughness, t, l, 10.0, 0.0);
+        let view = [200.0, 150.0];
+        let frame = [20.0, 5.0, 415.0, 292.0];
+        let outline = [160.0, 110.0, 240.0, 190.0];
+        let mut taken = vec![outline];
+        for center in [[-20.0, 0.0], [-20.0, 0.0]] {
+            let found = free_leader(center, 6.0, 180.0, view, frame, &taken, occupies);
+            assert!(found.is_some());
+            if let Some((tip, turn, length)) = found {
+                let used = shift(occupies(turn, length), [view[0] + tip[0], view[1] + tip[1]]);
+                assert!(!taken.iter().any(|t| crosses(used, *t)), "{used:?}");
+                taken.push(used);
+            }
+        }
+    }
+
+    #[test]
+    fn leader_name_keeps_its_place() {
+        assert_eq!(
+            kept_box("gostkit-rough 2 -1.0 2.0 3.0 4.0"),
+            Some([-1.0, 2.0, 3.0, 4.0])
+        );
+        assert_eq!(kept_box("gostkit-rough 2"), None);
     }
 }

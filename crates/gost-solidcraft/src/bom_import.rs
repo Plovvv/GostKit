@@ -16,8 +16,9 @@
 //! (деталь), или это покупное изделие с названным стандартом или ТУ. О каждом таком случае
 //! есть замечание. Остальные изделия остаются без раздела.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
+use gost_core::documents::Purchase;
 use gost_model::{
     Assembly, FORMAT_VERSION, Finding, Item, Properties, Quantity, Section, Severity, Usage,
 };
@@ -111,6 +112,223 @@ pub fn is_bought(row: &Value) -> bool {
                     .any(|w| matches!(w, "ГОСТ" | "GOST" | "ОСТ" | "DIN" | "ISO" | "ТУ"))
             })
         })
+}
+
+/// Слова исходной строки с их местом в ней.
+fn words_with_places(text: &str) -> Vec<(usize, usize, &str)> {
+    let mut words = Vec::new();
+    let mut start = None;
+    for (at, c) in text.char_indices() {
+        if c.is_whitespace() {
+            if let Some(from) = start.take() {
+                words.push((from, at, &text[from..at]));
+            }
+        } else if start.is_none() {
+            start = Some(at);
+        }
+    }
+    if let Some(from) = start {
+        words.push((from, text.len(), &text[from..]));
+    }
+    words
+}
+
+/// Наименование без стандарта и сам стандарт: «Болт М10 ГОСТ 7798-70» ->
+/// («Болт М10», «ГОСТ 7798-70»).
+fn split_standard(text: &str) -> (String, Option<String>) {
+    let words = words_with_places(text);
+    let Some(index) = words.iter().position(|(_, _, word)| {
+        matches!(
+            word.to_uppercase().as_str(),
+            "ГОСТ" | "ОСТ" | "СТО" | "ISO" | "DIN" | "ТУ" | "GOST"
+        )
+    }) else {
+        return (text.trim().to_owned(), None);
+    };
+    let (start, mut end, marker) = words[index];
+    let mut next = index + 1;
+    if marker.eq_ignore_ascii_case("ГОСТ")
+        && let Some(&(_, after, word)) = words.get(next)
+        && word.eq_ignore_ascii_case("Р")
+    {
+        end = after;
+        next += 1;
+    }
+    while let Some(&(_, after, word)) = words.get(next) {
+        if word.starts_with(|c: char| c.is_ascii_digit()) {
+            end = after;
+            next += 1;
+        } else {
+            break;
+        }
+    }
+    let name = text[..start].trim().to_owned();
+    let mut document = text[start..end]
+        .trim_end_matches([',', '.', ';'])
+        .to_owned();
+    if document.starts_with("GOST") {
+        document.replace_range(..4, "ГОСТ");
+    }
+    (name, Some(document))
+}
+
+/// Строка `assembly.bom` с `levels: "all"`.
+struct BomRow<'a> {
+    key: String,
+    parent: Option<String>,
+    row: &'a Value,
+    count: f64,
+    each: Option<f64>,
+    part_number: Option<String>,
+}
+
+/// Сколько изделий идёт на головное изделие: `count` верхнего уровня и `each` всех предков.
+fn quantity(nodes: &[BomRow], by_key: &BTreeMap<String, usize>, start: usize) -> f64 {
+    let mut path = Vec::new();
+    let mut current = Some(start);
+    while let Some(index) = current {
+        path.push(index);
+        current = nodes[index]
+            .parent
+            .as_ref()
+            .and_then(|parent| by_key.get(parent).copied());
+    }
+    path.reverse();
+    let mut value = path.first().map_or(0.0, |&index| nodes[index].count);
+    for &index in path.iter().skip(1) {
+        value *= nodes[index].each.unwrap_or(1.0);
+    }
+    value
+}
+
+/// Есть ли выше строка, которую уже взяли в ведомость: её содержимое не перечисляется.
+fn included_ancestor(
+    nodes: &[BomRow],
+    by_key: &BTreeMap<String, usize>,
+    included: &BTreeSet<usize>,
+    start: usize,
+) -> bool {
+    let mut current = Some(start);
+    while let Some(index) = current {
+        if included.contains(&index) {
+            return true;
+        }
+        current = nodes[index]
+            .parent
+            .as_ref()
+            .and_then(|parent| by_key.get(parent).copied());
+    }
+    false
+}
+
+/// Покупные изделия из `assembly.bom` со всеми уровнями.
+pub fn purchases(all: &Value, root: &Value) -> (Vec<Purchase>, Vec<Finding>) {
+    let mut nodes = Vec::new();
+    for row in all["rows"].as_array().into_iter().flatten() {
+        let key = match &row["item"] {
+            Value::Number(number) => number.to_string(),
+            Value::String(text) if !text.trim().is_empty() => text.trim().to_owned(),
+            _ => continue,
+        };
+        let parent = key.rsplit_once('.').map(|(parent, _)| parent.to_owned());
+        nodes.push(BomRow {
+            key,
+            parent,
+            row,
+            count: row["count"].as_f64().unwrap_or(0.0),
+            each: row["each"].as_f64(),
+            part_number: text(&row["part_number"]),
+        });
+    }
+    let by_key: BTreeMap<String, usize> = nodes
+        .iter()
+        .enumerate()
+        .map(|(index, node)| (node.key.clone(), index))
+        .collect();
+    // Родители раньше детей.
+    let mut order: Vec<usize> = (0..nodes.len()).collect();
+    order.sort_by_key(|&index| nodes[index].key.matches('.').count());
+    let mut included = BTreeSet::new();
+    for index in order {
+        if nodes[index].parent.as_ref().is_some_and(|parent| {
+            by_key
+                .get(parent)
+                .is_some_and(|&at| included_ancestor(&nodes, &by_key, &included, at))
+        }) {
+            continue;
+        }
+        if is_bought(nodes[index].row) {
+            included.insert(index);
+        }
+    }
+
+    let mut items = Vec::new();
+    let mut findings = Vec::new();
+    let root_designation = text(&root["properties"]["part_number"]);
+    for (index, node) in nodes.iter().enumerate() {
+        if !included.contains(&index) {
+            continue;
+        }
+        let description = text(&node.row["description"]).unwrap_or_default();
+        let definition = text(&node.row["definition"]).unwrap_or_default();
+        let source = node
+            .part_number
+            .as_deref()
+            .and_then(|number| library_name(number, &description))
+            .unwrap_or_else(|| description.clone());
+        let (mut name, document) = split_standard(&source);
+        if name.is_empty() {
+            name = split_standard(&description).0;
+        }
+        let document = document
+            .or_else(|| {
+                node.part_number
+                    .as_deref()
+                    .and_then(|number| split_standard(number).1)
+            })
+            .unwrap_or_default();
+        let parent = match &node.parent {
+            Some(parent) => by_key
+                .get(parent)
+                .and_then(|&at| nodes[at].part_number.clone()),
+            None => root_designation.clone(),
+        }
+        .unwrap_or_default();
+        let label = match (name.is_empty(), definition.is_empty()) {
+            (false, _) => name.clone(),
+            (true, false) => definition.clone(),
+            (true, true) => node.key.clone(),
+        };
+        if name.is_empty() {
+            findings.push(Finding {
+                severity: Severity::Warning,
+                message: format!("«{label}»: нет наименования"),
+                item: None,
+                rule: None,
+            });
+        }
+        if parent.is_empty() {
+            findings.push(Finding {
+                severity: Severity::Warning,
+                message: format!("«{label}»: у родителя нет обозначения"),
+                item: None,
+                rule: None,
+            });
+        }
+        let unit = property(node.row, ["количество", "quantity"])
+            .and_then(|written| parse_quantity(&written))
+            .and_then(|quantity| quantity.unit);
+        items.push(Purchase {
+            name,
+            document,
+            code: property(node.row, ["код продукции", "code"]).unwrap_or_default(),
+            supplier: property(node.row, ["поставщик", "supplier"]).unwrap_or_default(),
+            parent,
+            quantity: quantity(&nodes, &by_key, index),
+            unit,
+        });
+    }
+    (items, findings)
 }
 
 /// Наименование крепежа из библиотеки SolidCraft: у него обозначение «GOST 7798-70 M10x40»
@@ -372,7 +590,7 @@ pub fn import(top: &Value, all: &Value, root: &Value, documents: &[Document]) ->
 
 #[cfg(test)]
 mod tests {
-    use super::{is_bought, library_name};
+    use super::{is_bought, library_name, purchases};
     use serde_json::json;
 
     #[test]
@@ -396,5 +614,85 @@ mod tests {
         let own = json!({"part_number": "ISO 1", "properties": {"Раздел": "Детали"}});
         assert!(is_bought(&bolt) && is_bought(&bought));
         assert!(!is_bought(&plate) && !is_bought(&own));
+    }
+
+    #[test]
+    fn purchases_multiply_each_on_nested_assembly() {
+        let all = json!({"rows": [
+            {"item": 1, "definition": "Узел", "description": "Узел", "part_number": "А.1",
+             "bom_type": "normal", "count": 2, "material": "Default",
+             "properties": {"Раздел": "Сборочные единицы"}},
+            {"item": "1.1", "definition": "Подсборка", "description": "Подсборка",
+             "part_number": "А.2", "bom_type": "normal", "count": 6, "each": 3,
+             "material": "Default"},
+            {"item": "1.1.1", "definition": "Болт", "description": "Болт М10×40 ГОСТ 7798-70",
+             "part_number": "GOST 7798-70 M10x40", "bom_type": "purchased", "count": 24,
+             "each": 4, "material": "Default"},
+            {"item": 2, "definition": "Гайка", "description": "Гайка М8 ISO 4032",
+             "part_number": "ISO 4032 M8", "bom_type": "purchased", "count": 5,
+             "material": "Default", "properties": {"Поставщик": "Завод",
+             "Код продукции": "123", "Количество": "5 шт"}},
+        ]});
+        let root = json!({"properties": {"part_number": "А.000"}});
+        let (items, findings) = purchases(&all, &root);
+        assert!(findings.is_empty());
+        assert_eq!(items.len(), 2);
+        let Some(bolt) = items.iter().find(|p| p.document == "ГОСТ 7798-70") else {
+            return;
+        };
+        assert_eq!(bolt.name, "Болт М10×40");
+        assert_eq!(bolt.parent, "А.2");
+        assert_eq!(bolt.quantity, 24.0);
+        let Some(nut) = items.iter().find(|p| p.document == "ISO 4032") else {
+            return;
+        };
+        assert_eq!(nut.name, "Гайка М8");
+        assert_eq!(nut.parent, "А.000");
+        assert_eq!(nut.quantity, 5.0);
+        assert_eq!((nut.supplier.as_str(), nut.code.as_str()), ("Завод", "123"));
+        assert_eq!(nut.unit.as_deref(), Some("шт"));
+    }
+
+    #[test]
+    fn purchases_take_library_fastener_name_and_standard() {
+        let all = json!({"rows": [
+            {"item": 1, "definition": "Bolt", "description": "Hex head bolt M10x40",
+             "part_number": "GOST 7798-70 M10x40", "bom_type": "normal", "count": 4,
+             "material": "Default", "properties": {"Раздел": "Стандартные изделия"}},
+        ]});
+        let (items, findings) = purchases(&all, &json!({"properties": {"part_number": "А.000"}}));
+        assert!(findings.is_empty());
+        let Some(item) = items.first() else {
+            return;
+        };
+        assert_eq!(item.name, "Болт М10×40");
+        assert_eq!(item.document, "ГОСТ 7798-70");
+        assert_eq!(item.quantity, 4.0);
+        assert_eq!(item.parent, "А.000");
+    }
+
+    #[test]
+    fn purchases_warn_about_missing_name_and_parent() {
+        let all = json!({"rows": [
+            {"item": 1, "definition": "Болт", "description": "", "part_number": "",
+             "bom_type": "purchased", "count": 1, "material": "Default", "properties": {}},
+        ]});
+        let (items, findings) = purchases(&all, &json!({"properties": {}}));
+        assert_eq!(items.len(), 1);
+        assert!(
+            findings
+                .iter()
+                .any(|f| f.message.contains("нет наименования"))
+        );
+        assert!(
+            findings
+                .iter()
+                .any(|f| f.message.contains("у родителя нет обозначения"))
+        );
+        assert!(
+            findings
+                .iter()
+                .all(|f| f.severity == gost_model::Severity::Warning)
+        );
     }
 }

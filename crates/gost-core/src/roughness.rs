@@ -89,7 +89,7 @@ const SLOPE: f64 = 0.577_350_269_189_625_8;
 /// Отступ надписи от ветви и запас полки за надписью, мм.
 const PAD: f64 = 0.5;
 /// Длина выноски от поверхности до полки и длина стрелки, мм.
-const LEADER: f64 = 10.0;
+pub const LEADER: f64 = 10.0;
 const ARROW: f64 = 3.5;
 
 /// Базовая линия значения над остриём, в долях высоты букв (черт. 12).
@@ -221,15 +221,40 @@ pub fn extent(pieces: &[Piece], value_mm: f64) -> [f64; 2] {
 /// выноски (п. 2.3, черт. 8, 9).
 pub fn fits_directly(turn: f64) -> bool {
     let turn = (turn + 180.0).rem_euclid(360.0) - 180.0;
-    turn > -89.0 && turn <= 91.0
+    // Черт. 8 и 9: в секторе 30° (нормаль смотрит вправо и чуть вверх) знак выносят на полку.
+    turn > -60.0 && turn <= 90.5
+}
+
+/// Прямоугольник `[x0, y0, x1, y1]`, который занимают полка и знак на выноске длиной `length`,
+/// от острия стрелки. Саму наклонную линию выноски он не включает: ей пересекать линии можно.
+pub fn leader_box(
+    roughness: &Roughness,
+    turn: f64,
+    length: f64,
+    value_mm: f64,
+    process_mm: f64,
+) -> [f64; 4] {
+    let angle = (turn + 90.0).to_radians();
+    let knee = [angle.cos() * length, angle.sin() * length];
+    let symbol = mark(roughness, ON_VIEW, value_mm, process_mm);
+    let [right, up] = extent(&symbol, value_mm.max(process_mm));
+    let shelf = ON_VIEW.h * SLOPE + right + 2.0;
+    let end = knee[0] + if angle.cos() < -0.1 { -shelf } else { shelf };
+    [knee[0].min(end), knee[1], knee[0].max(end), knee[1] + up]
 }
 
 /// Знак на полке выноски для поверхности, повёрнутой на `turn` градусов. Начало координат это
 /// остриё стрелки на поверхности, сам знак не поворачивается.
-pub fn on_leader(roughness: &Roughness, turn: f64, value_mm: f64, process_mm: f64) -> Vec<Piece> {
+pub fn on_leader(
+    roughness: &Roughness,
+    turn: f64,
+    length: f64,
+    value_mm: f64,
+    process_mm: f64,
+) -> Vec<Piece> {
     let angle = (turn + 90.0).to_radians();
     let normal = [angle.cos(), angle.sin()];
-    let knee = [normal[0] * LEADER, normal[1] * LEADER];
+    let knee = [normal[0] * length, normal[1] * length];
     let side = if normal[0] < -0.1 { -1.0 } else { 1.0 };
     let symbol = mark(roughness, ON_VIEW, value_mm, process_mm);
     let [right, _] = extent(&symbol, value_mm.max(process_mm));
