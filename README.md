@@ -156,6 +156,7 @@
 | Хочу… | Читать |
 |---|---|
 | собрать, проверить, выпустить | [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) |
+| подключить ИИ, чтобы он строил и оформлял | [docs/AI.md](docs/AI.md) |
 | отдать задачу своему ИИ-агенту | [AGENTS.md](AGENTS.md) |
 | взять задачу | [Issues с меткой «можно брать»](https://github.com/Plovvv/GostKit/issues?q=is%3Aissue+is%3Aopen+label%3A%22%D0%BC%D0%BE%D0%B6%D0%BD%D0%BE+%D0%B1%D1%80%D0%B0%D1%82%D1%8C%22) |
 | посмотреть планы | [roadmap](https://github.com/Plovvv/GostKit/issues/33) · [что изменилось](CHANGELOG.md) |
