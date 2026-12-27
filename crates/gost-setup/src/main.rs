@@ -69,6 +69,8 @@ const CHOICES: [Choice; 4] = [
 const UI_FONT: &str = "ui_font";
 const UPDATER: &str = "gostkit-update.exe";
 const TASK: &str = "GostKit update check";
+/// Отметка отказа от настройки ИИ: обновление ставит новую версию без вопросов и читает её.
+const NO_AI: &str = "no-ai.txt";
 
 /// Можно ли заменить значение: встроенный шаблон или угол, пустой шрифт интерфейса. Свой
 /// файл шаблона и свой шрифт не заменяются.
@@ -485,6 +487,14 @@ fn install(options: &Options, places: &Places, cli: &Path) -> Outcome {
         )?;
     }
 
+    // Запуск человеком без ключа снимает прежний отказ: он снова видит пункт про ИИ и соглашается.
+    let refusal = places.home().join(NO_AI);
+    if options.no_ai {
+        fs::write(&refusal, "")?;
+    } else if refusal.is_file() {
+        fs::remove_file(&refusal)?;
+    }
+
     let target = places.font();
     fs::create_dir_all(target.parent().ok_or("нет папки шрифтов")?)?;
     if fs::read(&target).ok() != Some(fs::read(&font)?) {
@@ -708,6 +718,7 @@ fn remove_home(places: &Places) -> Outcome {
         "install.json",
         "command.json",
         "solidcraft.txt",
+        NO_AI,
         "update-check.txt",
         "gostkit-setup.old",
         "gostkit-update.old",

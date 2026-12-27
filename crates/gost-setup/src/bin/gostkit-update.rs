@@ -279,6 +279,10 @@ fn update(options: &Options, home: &Path, work: &Path, offer: &Offer) -> Outcome
 
     let mut install = Command::new(setup);
     install.arg("--yes");
+    // Отказ от настройки ИИ при установке действует и при обновлении.
+    if home.join("no-ai.txt").is_file() {
+        install.arg("--no-ai");
+    }
     if let Some(root) = &options.root {
         install.arg("--root").arg(root);
     }
