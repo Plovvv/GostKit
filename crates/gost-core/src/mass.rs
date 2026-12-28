@@ -1,9 +1,10 @@
 //! Число в графе «Масса»: в килограммах, с запятой и без обозначения единицы.
 
-/// SolidCraft показывает массу как «0.14 kg»: два знака после точки.
+/// SolidCraft показывает массу как «0.14 kg», а на чертеже с десятичной запятой
+/// (SolidCraft 0.75.0) как «0,14 kg»: два знака после разделителя.
 fn solidcraft_number(shown: &str) -> Option<&str> {
     let number = shown.strip_suffix(" kg")?;
-    number.parse::<f64>().ok().map(|_| number)
+    number.replace(',', ".").parse::<f64>().ok().map(|_| number)
 }
 
 fn significant(number: &str) -> bool {
@@ -50,6 +51,12 @@ pub fn is_number(text: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn comma_from_solidcraft_loses_the_unit_too() {
+        assert_eq!(for_title_block("0,07 kg", None).as_deref(), Some("0,07"));
+        assert!(needs_grams("0,00 kg"));
+    }
 
     #[test]
     fn comma_without_unit() {
