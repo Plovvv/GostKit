@@ -56,7 +56,7 @@ pub fn run(entry: &str, params: &Value) -> Result<Value, PluginError> {
         "purchased-list" => documents::purchased(),
         "change-log" => documents::change_log(),
         "title-page" => documents::title(params),
-        "mass" => mass::run(true),
+        "help" => Ok(serde_json::json!({})),
         "mass-check" => mass::run(false),
         "hole-label" => holes::add(),
         "hole-label-update" => holes::update(),

@@ -354,13 +354,109 @@
         "model_group": false
       },
       {
-        "name": "mass",
+        "name": "help",
+        "title": "Что делает команда",
         "effect": "edit",
         "input_schema": {
           "type": "object",
-          "title": "Обновить массу",
-          "properties": {},
-          "x-solidcraft-dialog": false
+          "title": "Что делает команда",
+          "description": "Показывает картинкой, что получится на чертеже.",
+          "x-solidcraft-icon": "icons/help.svg",
+          "x-solidcraft-submit-label": "Закрыть",
+          "x-solidcraft-preview": false,
+          "properties": {
+            "command": {
+              "type": "string",
+              "title": "Команда",
+              "default": "apply",
+              "oneOf": [
+                {
+                  "const": "apply",
+                  "title": "Оформить по ГОСТ",
+                  "description": "Чинит рамку после смены формата, обновляет массу и подписи.",
+                  "x-solidcraft-image": "help/apply.png"
+                },
+                {
+                  "const": "title-block",
+                  "title": "Основная надпись",
+                  "description": "Графы основной надписи: название, обозначение, материал, фамилии.",
+                  "x-solidcraft-image": "help/title-block.png"
+                },
+                {
+                  "const": "requirements",
+                  "title": "Технические требования",
+                  "description": "Пункты технических требований над основной надписью.",
+                  "x-solidcraft-image": "help/requirements.png"
+                },
+                {
+                  "const": "reference-size",
+                  "title": "Звёздочка у размера",
+                  "description": "Ставит * у выбранного размера: справочный.",
+                  "x-solidcraft-image": "help/reference-size.png"
+                },
+                {
+                  "const": "diameter",
+                  "title": "Диаметры по ГОСТ",
+                  "description": "Ставит знак диаметра и «N отв.» по ГОСТ.",
+                  "x-solidcraft-image": "help/diameter.png"
+                },
+                {
+                  "const": "roughness-common",
+                  "title": "Общая шероховатость",
+                  "description": "Знак в правом верхнем углу листа на всю деталь.",
+                  "x-solidcraft-image": "help/roughness-common.png"
+                },
+                {
+                  "const": "open-roughness",
+                  "title": "Шероховатость",
+                  "description": "Знак на грань, выбранную в модели.",
+                  "x-solidcraft-image": "help/open-roughness.png"
+                },
+                {
+                  "const": "hole-label",
+                  "title": "Подписать отверстие",
+                  "description": "Подпись выбранного отверстия на чертеже.",
+                  "x-solidcraft-image": "help/hole-label.png"
+                },
+                {
+                  "const": "position",
+                  "title": "Позиция",
+                  "description": "Номер позиции для детали, выбранной в сборке.",
+                  "x-solidcraft-image": "help/position.png"
+                },
+                {
+                  "const": "position-update",
+                  "title": "Оформить позиции",
+                  "description": "Перенумеровывает и выравнивает позиции по спецификации.",
+                  "x-solidcraft-image": "help/position-update.png"
+                },
+                {
+                  "const": "open-spec",
+                  "title": "Спецификация",
+                  "description": "Спецификация из сборки.",
+                  "x-solidcraft-image": "help/open-spec.png"
+                },
+                {
+                  "const": "purchased-list",
+                  "title": "Ведомость покупных",
+                  "description": "Ведомость покупных изделий из сборки.",
+                  "x-solidcraft-image": "help/purchased-list.png"
+                },
+                {
+                  "const": "change-log",
+                  "title": "Лист изменений",
+                  "description": "Добавляет лист регистрации изменений.",
+                  "x-solidcraft-image": "help/change-log.png"
+                },
+                {
+                  "const": "title-page",
+                  "title": "Титульный лист",
+                  "description": "Титульный лист и лист утверждения.",
+                  "x-solidcraft-image": "help/title-page.png"
+                }
+              ]
+            }
+          }
         },
         "model_group": false
       },
@@ -1263,6 +1359,7 @@
           "open-spec",
           "purchased-list",
           "change-log",
+          "help",
           "show-panel"
         ]
       }
