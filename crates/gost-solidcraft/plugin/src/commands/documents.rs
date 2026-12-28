@@ -435,7 +435,7 @@ const FIELDS: [(&str, &str); 10] = [
     ("agree_name", ""),
     ("approve_post", ""),
     ("approve_name", ""),
-    ("document", "Пояснительная записка"),
+    ("document_name", "Пояснительная записка"),
     ("code", "ПЗ"),
     ("developer", ""),
     ("norm_controller", ""),
@@ -447,7 +447,12 @@ pub fn fields(_values: &Value) -> Result<Value, PluginError> {
         .unwrap_or_default();
     let mut reply = Map::new();
     for (field, first) in FIELDS {
-        let value = stored[field].as_str().unwrap_or(first);
+        // До 0.1.2 поле звалось `document`, но это имя занято у SolidCraft, и ИИ не мог его задать.
+        let old = (field == "document_name").then(|| stored["document"].as_str());
+        let value = stored[field]
+            .as_str()
+            .or(old.flatten())
+            .unwrap_or(first);
         reply.insert(field.into(), json!({ "default": value }));
     }
     let year = stored["year"].as_str().unwrap_or("");
@@ -482,7 +487,7 @@ pub fn title(params: &Value) -> Result<Value, PluginError> {
         approve_post: text("approve_post"),
         approve_name: text("approve_name"),
         product: property("description"),
-        document: text("document"),
+        document: text("document_name"),
         designation: format!("{} {}", property("part_number"), text("code"))
             .trim()
             .to_owned(),

@@ -299,10 +299,17 @@ pub fn purchases(all: &Value, root: &Value) -> (Vec<Purchase>, Vec<Finding>) {
             (true, false) => definition.clone(),
             (true, true) => node.key.clone(),
         };
+        // Как в спецификации: без наименования в графу идёт имя компонента, с замечанием.
         if name.is_empty() {
+            name.clone_from(&definition);
+            let taken = if name.is_empty() {
+                ""
+            } else {
+                ", взято имя компонента"
+            };
             findings.push(Finding {
                 severity: Severity::Warning,
-                message: format!("«{label}»: нет наименования"),
+                message: format!("«{label}»: нет наименования{taken}"),
                 item: None,
                 rule: None,
             });
@@ -679,10 +686,11 @@ mod tests {
         ]});
         let (items, findings) = purchases(&all, &json!({"properties": {}}));
         assert_eq!(items.len(), 1);
+        assert_eq!(items.first().map(|item| item.name.as_str()), Some("Болт"));
         assert!(
             findings
                 .iter()
-                .any(|f| f.message.contains("нет наименования"))
+                .any(|f| f.message.contains("взято имя компонента"))
         );
         assert!(
             findings

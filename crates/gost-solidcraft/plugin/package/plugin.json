@@ -1102,7 +1102,7 @@
               "title": "Утверждаю: фамилия",
               "default": ""
             },
-            "document": {
+            "document_name": {
               "type": "string",
               "title": "Название документа",
               "default": ""
