@@ -424,7 +424,11 @@ pub fn lists(params: &Value) -> Result<Value, PluginError> {
             if items.is_empty() {
                 notes.push("Сборочных единиц со своими спецификациями не нашлось".to_owned());
             }
-            (a3, documents::spec_list(&items))
+            let own = |key: &str| root["properties"][key].as_str().unwrap_or("").trim();
+            (
+                a3,
+                documents::spec_list((own("part_number"), own("description")), &items),
+            )
         }
         "vd" => {
             let found = bom_import::referenced_documents(&all, &root);
@@ -460,11 +464,11 @@ pub fn lists(params: &Value) -> Result<Value, PluginError> {
 /// Разделы записки (ГОСТ Р 2.106-2019, п. 4.10.2).
 const SECTIONS: [&str; 7] = [
     "1 Введение",
-    "2 Наименование и область применения изделия",
+    "2 Наименование и область применения проектируемого изделия",
     "3 Техническая характеристика",
     "4 Описание и обоснование выбранной конструкции",
     "5 Расчеты, подтверждающие работоспособность и надежность конструкции",
-    "6 Описание организации работ с применением изделия",
+    "6 Описание организации работ с применением разрабатываемого изделия",
     "7 Ожидаемые технико-экономические показатели",
 ];
 
@@ -505,11 +509,13 @@ fn note() -> Result<Value, PluginError> {
         let drawn = host_run("drawing.inspect", json!({}))?;
         let first = drawn["sheets"][0]["id"].clone();
         for (number, section) in SECTIONS.iter().enumerate() {
-            let at = [28.0, 280.0 - 32.0 * number as f64];
+            // Абзацный отступ 15 мм от рамки (ГОСТ Р 2.105-2019, п. 5.1.4), заголовки крупнее
+            // текста (п. 6.6.2); полужирного начертания у шрифта ГОСТ в SolidCraft нет.
+            let at = [35.0, 280.0 - 32.0 * number as f64];
             host_run(
                 "drawing.note.add",
                 json!({"anchor": {"sheet": first}, "at": at, "content": section,
-                    "cap_mm": 3.5, "wrap_mm": 170.0}),
+                    "cap_mm": 5.0, "wrap_mm": 165.0}),
             )?;
         }
         "Пояснительная записка готова: разделы можно править прямо на листе."

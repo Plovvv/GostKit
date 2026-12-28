@@ -29,7 +29,7 @@ const BASE: f64 = 1.3;
 /// Границы граф ведомости спецификаций (форма 3).
 const SPEC_X: [f64; 8] = [20.0, 27.0, 97.0, 227.0, 297.0, 307.0, 319.0, 415.0];
 /// Черта между общим «Куда входит» и его графами.
-const SPEC_SPLIT: f64 = 286.0;
+const SPEC_SPLIT: f64 = 287.0;
 
 /// Границы граф ведомости ссылочных документов (форма 4).
 const REF_X: [f64; 4] = [20.0, 27.0, 97.0, 205.0];
@@ -651,8 +651,14 @@ fn spec_blocks(items: &[SpecRef]) -> Vec<Vec<Entry>> {
 }
 
 /// Ведомость спецификаций (ГОСТ Р 2.106-2019, формы 3 и 3а, A3).
-pub fn spec_list(items: &[SpecRef]) -> Vec<DocPage> {
-    paginate(&SPEC, spec_blocks(items))
+/// Первой идёт спецификация самого изделия `own` (обозначение, наименование), п. 4.3.1.
+pub fn spec_list(own: (&str, &str), items: &[SpecRef]) -> Vec<DocPage> {
+    let mut cells = empty_cells(SPEC_X.len() - 1);
+    cells[1] = own.0.to_owned();
+    cells[2] = own.1.to_owned();
+    let mut blocks = vec![physical(&SPEC, cells, false)];
+    blocks.extend(spec_blocks(items));
+    paginate(&SPEC, blocks)
         .into_iter()
         .enumerate()
         .map(|(number, entries)| table_page(&SPEC, entries, number, spec_headers()))
@@ -702,11 +708,25 @@ fn ref_kind(document: &str) -> RefKind {
     }
 }
 
+fn ref_rank(document: &str) -> u8 {
+    let text = document.trim_start().to_uppercase();
+    if ["ГОСТ", "ОСТ", "СТО"].iter().any(|p| text.starts_with(p)) {
+        0
+    } else if text.starts_with("ТУ") {
+        1
+    } else {
+        2
+    }
+}
+
 fn ref_blocks(docs: &[String], foreign: bool) -> Vec<Vec<Entry>> {
     let mut sections = [
-        ("Документы организаций и отраслевые", Vec::new()),
+        (
+            "Документы организаций и отраслевые нормативные документы",
+            Vec::new(),
+        ),
         ("Государственные (национальные) документы", Vec::new()),
-        ("Межгосударственные документы", Vec::new()),
+        ("Межгосударственные (международные) документы", Vec::new()),
     ];
     let mut seen = BTreeSet::new();
     for document in docs {
@@ -730,7 +750,8 @@ fn ref_blocks(docs: &[String], foreign: bool) -> Vec<Vec<Entry>> {
         if list.is_empty() {
             continue;
         }
-        list.sort_by(|a, b| natural(a, b));
+        // П. 4.4.3: сначала стандарты, затем технические условия, затем прочее.
+        list.sort_by(|a, b| ref_rank(a).cmp(&ref_rank(b)).then_with(|| natural(a, b)));
         // П. 4.4: заголовок подчёркнут, пустая строка до и после.
         let mut heading = vec![Entry::Blank; if number == 0 { 1 } else { 2 }];
         heading.extend(
@@ -1217,7 +1238,7 @@ mod tests {
                 total: 4.0,
             },
         ];
-        let pages = spec_list(&items);
+        let pages = spec_list(("АБВГ.000.000", "Изделие"), &items);
         let Some(page) = pages.first() else {
             return;
         };
@@ -1280,9 +1301,9 @@ mod tests {
         };
         let heading = |title: &str| page.page.texts.iter().find(|t| t.text == title);
         let (Some(organization), Some(national), Some(interstate)) = (
-            heading("Документы организаций и отраслевые"),
+            heading("Документы организаций и отраслевые нормативные документы"),
             heading("Государственные (национальные) документы"),
-            heading("Межгосударственные документы"),
+            heading("Межгосударственные (международные) документы"),
         ) else {
             return;
         };
@@ -1315,7 +1336,7 @@ mod tests {
             page.page
                 .texts
                 .iter()
-                .any(|t| t.text == "Документы организаций и отраслевые")
+                .any(|t| t.text.starts_with("Документы организаций"))
         );
         assert!(!page.page.texts.iter().any(|t| t.text.starts_with("ГОСТ")));
         assert!(
