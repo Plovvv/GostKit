@@ -1,0 +1,12 @@
+{
+  "entry": "help",
+  "design": "plate.sc",
+  "params": {
+    "command": "diameter"
+  },
+  "expect": {
+    "reply": {
+      "result": {}
+    }
+  }
+}
