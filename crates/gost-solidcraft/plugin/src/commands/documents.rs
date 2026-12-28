@@ -573,10 +573,7 @@ pub fn fields(_values: &Value) -> Result<Value, PluginError> {
     for (field, first) in FIELDS {
         // До 0.1.2 поле звалось `document`, но это имя занято у SolidCraft, и ИИ не мог его задать.
         let old = (field == "document_name").then(|| stored["document"].as_str());
-        let value = stored[field]
-            .as_str()
-            .or(old.flatten())
-            .unwrap_or(first);
+        let value = stored[field].as_str().or(old.flatten()).unwrap_or(first);
         reply.insert(field.into(), json!({ "default": value }));
     }
     let year = stored["year"].as_str().unwrap_or("");
