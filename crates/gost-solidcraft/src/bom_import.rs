@@ -18,7 +18,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use gost_core::documents::Purchase;
+use gost_core::documents::{Purchase, SpecRef};
+use gost_core::spec::natural;
 use gost_model::{
     Assembly, FORMAT_VERSION, Finding, Item, Properties, Quantity, Section, Severity, Usage,
 };
@@ -221,8 +222,8 @@ fn included_ancestor(
     false
 }
 
-/// Покупные изделия из `assembly.bom` со всеми уровнями.
-pub fn purchases(all: &Value, root: &Value) -> (Vec<Purchase>, Vec<Finding>) {
+/// Строки `assembly.bom` со всеми уровнями и их места в списке.
+fn nodes(all: &Value) -> (Vec<BomRow<'_>>, BTreeMap<String, usize>) {
     let mut nodes = Vec::new();
     for row in all["rows"].as_array().into_iter().flatten() {
         let key = match &row["item"] {
@@ -245,6 +246,12 @@ pub fn purchases(all: &Value, root: &Value) -> (Vec<Purchase>, Vec<Finding>) {
         .enumerate()
         .map(|(index, node)| (node.key.clone(), index))
         .collect();
+    (nodes, by_key)
+}
+
+/// Покупные изделия из `assembly.bom` со всеми уровнями.
+pub fn purchases(all: &Value, root: &Value) -> (Vec<Purchase>, Vec<Finding>) {
+    let (nodes, by_key) = nodes(all);
     // Родители раньше детей.
     let mut order: Vec<usize> = (0..nodes.len()).collect();
     order.sort_by_key(|&index| nodes[index].key.matches('.').count());
@@ -336,6 +343,84 @@ pub fn purchases(all: &Value, root: &Value) -> (Vec<Purchase>, Vec<Finding>) {
         });
     }
     (items, findings)
+}
+
+/// Сборочные единицы и то, куда они входят, по `assembly.bom` со всеми уровнями.
+pub fn specifications(all: &Value, _root: &Value) -> Vec<SpecRef> {
+    let (nodes, by_key) = nodes(all);
+    // Строка, у которой есть вложенные строки, это сборочная единица.
+    let mut parents = BTreeSet::new();
+    for node in &nodes {
+        if let Some(parent) = &node.parent {
+            parents.insert(parent.clone());
+        }
+    }
+    let mut items: Vec<SpecRef> = Vec::new();
+    for (index, node) in nodes.iter().enumerate() {
+        let stated = property(node.row, ["раздел", "section"]).and_then(|title| section(&title));
+        if !parents.contains(&node.key) && stated != Some(Section::AssemblyUnits) {
+            continue;
+        }
+        let designation = node.part_number.clone().unwrap_or_default();
+        let name = text(&node.row["description"])
+            .or_else(|| text(&node.row["definition"]))
+            .unwrap_or_default();
+        // Непосредственно в головное изделие: «куда входит» не заполняется.
+        let parent = node
+            .parent
+            .as_ref()
+            .and_then(|parent| by_key.get(parent))
+            .and_then(|&at| nodes[at].part_number.clone())
+            .unwrap_or_default();
+        let per_parent = if node.parent.is_some() {
+            node.each.unwrap_or(node.count)
+        } else {
+            node.count
+        };
+        let total = quantity(&nodes, &by_key, index);
+        match items
+            .iter_mut()
+            .find(|item| item.designation == designation && item.parent == parent)
+        {
+            Some(item) => {
+                item.per_parent += per_parent;
+                item.total += total;
+            }
+            None => items.push(SpecRef {
+                designation,
+                name,
+                parent,
+                per_parent,
+                total,
+            }),
+        }
+    }
+    items
+}
+
+/// Обозначения ссылочных документов из наименований, описаний и материала всех строк.
+pub fn referenced_documents(all: &Value, _root: &Value) -> Vec<String> {
+    let mut found = BTreeSet::new();
+    for row in all["rows"].as_array().into_iter().flatten() {
+        for key in ["name", "definition", "description", "material"] {
+            let Some(value) = text(&row[key]) else {
+                continue;
+            };
+            let Some(document) = split_standard(&value).1 else {
+                continue;
+            };
+            let upper = document.to_uppercase();
+            if ["ГОСТ", "ОСТ", "СТО", "ТУ"]
+                .iter()
+                .any(|marker| upper.starts_with(marker))
+            {
+                found.insert(document);
+            }
+        }
+    }
+    let mut list: Vec<String> = found.into_iter().collect();
+    list.sort_by(|a, b| natural(a, b));
+    list
 }
 
 /// Наименование крепежа из библиотеки SolidCraft: у него обозначение «GOST 7798-70 M10x40»
@@ -597,7 +682,7 @@ pub fn import(top: &Value, all: &Value, root: &Value, documents: &[Document]) ->
 
 #[cfg(test)]
 mod tests {
-    use super::{is_bought, library_name, purchases};
+    use super::{is_bought, library_name, purchases, referenced_documents, specifications};
     use serde_json::json;
 
     #[test]
@@ -701,6 +786,66 @@ mod tests {
             findings
                 .iter()
                 .all(|f| f.severity == gost_model::Severity::Warning)
+        );
+    }
+
+    #[test]
+    fn specifications_take_assembly_units_with_their_parents() {
+        let all = json!({"rows": [
+            {"item": 1, "definition": "Узел", "description": "Узел", "part_number": "А.1",
+             "count": 2, "material": "Default"},
+            {"item": "1.1", "definition": "Подсборка", "description": "Подсборка",
+             "part_number": "А.2", "count": 6, "each": 3, "material": "Default"},
+            {"item": "1.1.1", "definition": "Болт", "description": "Болт М10×40",
+             "part_number": "Б.1", "count": 24, "each": 4, "material": "Default"},
+            {"item": 2, "definition": "Деталь", "description": "Плата",
+             "part_number": "В.1", "count": 5, "material": "Default"},
+            {"item": 3, "definition": "Узел без вложений", "description": "Узел без вложений",
+             "part_number": "Г.1", "count": 1, "material": "Default",
+             "properties": {"Раздел": "Сборочные единицы"}},
+        ]});
+        let items = specifications(&all, &json!({"properties": {"part_number": "А.000"}}));
+        assert_eq!(items.len(), 3);
+        let find = |designation: &str| items.iter().find(|item| item.designation == designation);
+        let (Some(root), Some(nested), Some(stated)) = (find("А.1"), find("А.2"), find("Г.1"))
+        else {
+            return;
+        };
+        assert_eq!(
+            (root.parent.as_str(), root.per_parent, root.total),
+            ("", 2.0, 2.0)
+        );
+        assert_eq!(
+            (nested.parent.as_str(), nested.per_parent, nested.total),
+            ("А.1", 3.0, 6.0)
+        );
+        assert_eq!(
+            (stated.parent.as_str(), stated.per_parent, stated.total),
+            ("", 1.0, 1.0)
+        );
+        assert!(find("Б.1").is_none() && find("В.1").is_none());
+    }
+
+    #[test]
+    fn referenced_documents_come_from_names_descriptions_and_material() {
+        let all = json!({"rows": [
+            {"item": 1, "description": "Болт М6×20 ГОСТ 7798-70",
+             "material": "Сталь 45 ГОСТ 1050-2013"},
+            {"item": 2, "description": "Двигатель АИР56 ТУ 3321-001-00000000"},
+            {"item": 3, "description": "Без документа", "material": "Default"},
+            {"item": 4, "name": "Плита ОСТ 1.2-3", "description": "Плита"},
+            {"item": 5, "description": "Шайба DIN 125"},
+            {"item": 6, "description": "Болт М6×20 ГОСТ 7798-70"},
+        ]});
+        let found = referenced_documents(&all, &json!({"properties": {}}));
+        assert_eq!(
+            found,
+            vec![
+                "ГОСТ 1050-2013",
+                "ГОСТ 7798-70",
+                "ОСТ 1.2-3",
+                "ТУ 3321-001-00000000",
+            ]
         );
     }
 }

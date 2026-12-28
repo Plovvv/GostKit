@@ -48,7 +48,7 @@ const ROWS: [(&str, &str); 41] = [
     ("/do/109-position-update/name", "Оформить позиции"),
     ("/do/110-open-spec-section/name", "Раздел детали"),
     ("/do/111-diameter/name", "Диаметры по ГОСТ"),
-    ("/do/112-purchased-list/name", "Ведомость покупных"),
+    ("/do/112-open-purchased-list/name", "Ведомости"),
     ("/do/113-change-log/name", "Лист изменений"),
     ("/do/114-open-title-page/name", "Титульный лист"),
     ("/help/000/name", "Оформить по ГОСТ: чинит"),

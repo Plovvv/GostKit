@@ -15,6 +15,10 @@ use crate::craft::plugin::user_storage;
 use crate::host::{self, invalid, run as host_run};
 
 pub const PURCHASED: &str = "Ведомость покупных";
+pub const SPECIFICATIONS: &str = "Ведомость спецификаций";
+pub const REFERENCES: &str = "Ведомость ссылочных";
+/// Пояснительная записка: текст в ней набирают руками, заново она не чертится.
+pub const NOTE: &str = "Пояснительная записка";
 pub const TITLE: &str = "Титульный лист";
 pub const APPROVAL: &str = "Лист утверждения";
 /// Лист регистрации изменений внутри чертежа документа.
@@ -26,7 +30,7 @@ const TEXTS: usize = 64;
 
 /// Чертежи, в которых спецификацию не чертят.
 pub fn is_other(name: &str) -> bool {
-    [PURCHASED, TITLE, APPROVAL].contains(&name)
+    [PURCHASED, SPECIFICATIONS, REFERENCES, NOTE, TITLE, APPROVAL].contains(&name)
 }
 
 fn stroke(line: &Line) -> Value {
@@ -397,32 +401,152 @@ fn stamp(root: &Value, code: &str, title: &str) -> Map<String, Value> {
     cells
 }
 
-pub fn purchased() -> Result<Value, PluginError> {
+/// Ведомости по составу сборки: покупных, спецификаций и ссылочных документов.
+pub fn lists(params: &Value) -> Result<Value, PluginError> {
+    let kind = params["kind"].as_str().unwrap_or("vp");
+    let (name, code, title) = match kind {
+        "vs" => (SPECIFICATIONS, "ВС", "Ведомость спецификаций"),
+        "vd" => (REFERENCES, "ВД", "Ведомость ссылочных документов"),
+        _ => (PURCHASED, "ВП", "Ведомость покупных изделий"),
+    };
     if !super::spec::is_assembly()? {
-        let message = "Ведомость покупных делается для сборки. Откройте сборку и нажмите ещё раз.";
-        host::say(message);
+        let message = format!("{name} делается для сборки. Откройте сборку и нажмите ещё раз.");
+        host::say(&message);
         return Ok(json!({ "message": message }));
     }
     let root = host_run("document.metadata", json!({}))?;
     let all = host_run("assembly.bom", json!({"levels": "all"}))?;
-    let (items, findings) = bom_import::purchases(&all, &root);
-    let pages = documents::purchased_list(&items);
-    let inspected = drawing(PURCHASED)?;
-    let [_, a3, ..] = PAPERS;
-    let cells = stamp(&root, "ВП", "Ведомость покупных изделий");
-    draw(&inspected, a3, &pages, true, &cells)?;
+    let [a4, a3, ..] = PAPERS;
+    let mut notes = Vec::new();
+    let (paper, pages) = match kind {
+        "vs" => {
+            let items = bom_import::specifications(&all, &root);
+            if items.is_empty() {
+                notes.push("Сборочных единиц со своими спецификациями не нашлось".to_owned());
+            }
+            let own = |key: &str| root["properties"][key].as_str().unwrap_or("").trim();
+            (
+                a3,
+                documents::spec_list((own("part_number"), own("description")), &items),
+            )
+        }
+        "vd" => {
+            let found = bom_import::referenced_documents(&all, &root);
+            let pages = documents::ref_list(&found, params["foreign"] == true);
+            notes.push("Наименования документов впишите сами".to_owned());
+            (a4, pages)
+        }
+        _ => {
+            let (items, findings) = bom_import::purchases(&all, &root);
+            if items.is_empty() {
+                notes.push("Покупных изделий в сборке не нашлось".to_owned());
+            }
+            notes.extend(findings.into_iter().take(3).map(|f| f.message));
+            (a3, documents::purchased_list(&items))
+        }
+    };
+    let inspected = drawing(name)?;
+    let cells = stamp(&root, code, title);
+    draw(&inspected, paper, &pages, true, &cells)?;
     let mut message = format!(
-        "Ведомость покупных готова: листов {}. Открыть: кнопка слева сверху, «Чертёж».",
+        "{name}: готово, листов {}. Открыть: кнопка слева сверху, «Чертёж».",
         pages.len()
     );
-    if items.is_empty() {
-        message.push_str(" Покупных изделий в сборке не нашлось.");
-    }
-    for finding in findings.iter().take(3) {
-        message.push_str(&format!(" {}.", finding.message));
+    for note in notes {
+        message.push_str(&format!(" {note}."));
     }
     host::say(&message);
     Ok(json!({"message": message, "sheets": pages.len()}))
+}
+
+// ───── Пояснительная записка ─────
+
+/// Разделы записки (ГОСТ Р 2.106-2019, п. 4.10.2).
+const SECTIONS: [&str; 7] = [
+    "1 Введение",
+    "2 Наименование и область применения проектируемого изделия",
+    "3 Техническая характеристика",
+    "4 Описание и обоснование выбранной конструкции",
+    "5 Расчеты, подтверждающие работоспособность и надежность конструкции",
+    "6 Описание организации работ с применением разрабатываемого изделия",
+    "7 Ожидаемые технико-экономические показатели",
+];
+
+fn blank(form: Form) -> DocPage {
+    DocPage {
+        page: gost_core::sheet::Page {
+            form,
+            grid: Vec::new(),
+            texts: Vec::new(),
+            underlines: Vec::new(),
+        },
+        vertical: Vec::new(),
+    }
+}
+
+/// Первое нажатие делает записку (формы 9 и 9а), следующие добавляют по чистому листу.
+fn note() -> Result<Value, PluginError> {
+    let root = host_run("document.metadata", json!({}))?;
+    // Смотрим до открытия: у нового чертежа из шаблона значки GostKit уже есть.
+    let started = host_run("drawing.list", json!({}))?["drawings"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .any(|d| d["name"] == NOTE);
+    let Ok(inspected) = drawing(NOTE) else {
+        let message = "Сначала откройте деталь или сборку и нажмите ещё раз.";
+        host::say(message);
+        return Ok(json!({ "message": message }));
+    };
+    let message = if started {
+        add_page(&inspected)?;
+        "В пояснительную записку добавлен лист."
+    } else {
+        let [a4, ..] = PAPERS;
+        let cells = stamp(&root, "ПЗ", "Пояснительная записка");
+        let pages = [blank(Form::Text), blank(Form::Next)];
+        draw(&inspected, a4, &pages, true, &cells)?;
+        let drawn = host_run("drawing.inspect", json!({}))?;
+        let first = drawn["sheets"][0]["id"].clone();
+        for (number, section) in SECTIONS.iter().enumerate() {
+            // Абзацный отступ 15 мм от рамки (ГОСТ Р 2.105-2019, п. 5.1.4), заголовки крупнее
+            // текста (п. 6.6.2); полужирного начертания у шрифта ГОСТ в SolidCraft нет.
+            let at = [35.0, 280.0 - 32.0 * number as f64];
+            host_run(
+                "drawing.note.add",
+                json!({"anchor": {"sheet": first}, "at": at, "content": section,
+                    "cap_mm": 5.0, "wrap_mm": 165.0}),
+            )?;
+        }
+        "Пояснительная записка готова: разделы можно править прямо на листе."
+    };
+    host::say(message);
+    Ok(json!({ "message": message }))
+}
+
+/// Чистый следующий лист записки: перед листом регистрации, если он есть.
+fn add_page(inspected: &Value) -> Result<(), PluginError> {
+    let sheets = own_sheets(inspected);
+    let (Some(first), Some(last)) = (sheets.first(), sheets.last()) else {
+        return Err(invalid("drawing", "в чертеже нет листов"));
+    };
+    let [a4, ..] = PAPERS;
+    let made = template(a4, Form::Next);
+    let mut params = json!({"name": format!("Лист {}", sheets.len() + 1),
+        "size": {"standard": "a4"}, "orientation": "portrait", "after": last["id"],
+        "title_block": made["sheets"][0]["title_block"]});
+    if first["documents"].is_object() {
+        params["documents"] = first["documents"].clone();
+    }
+    if let Some(cells) = first["title_block_overrides"].as_object() {
+        params["title_block_overrides"] = next_cells(cells).into();
+    }
+    let sheet = host_run("drawing.sheet.add", params)?["sheet"].clone();
+    let suffix = format!("_p{}", sheets.len() + 1);
+    for (symbol, at, degrees) in frame(&made, &suffix, OURS)? {
+        place(&symbol, &sheet, at, degrees)?;
+    }
+    Ok(())
 }
 
 // ───── Титульный лист и лист утверждения ─────
@@ -461,6 +585,9 @@ pub fn fields(_values: &Value) -> Result<Value, PluginError> {
 }
 
 pub fn title(params: &Value) -> Result<Value, PluginError> {
+    if params["kind"] == "pz" {
+        return note();
+    }
     let text = |key: &str| params[key].as_str().unwrap_or("").trim().to_owned();
     let lu = params["kind"] == "lu";
     let root = host_run("document.metadata", json!({}))?;

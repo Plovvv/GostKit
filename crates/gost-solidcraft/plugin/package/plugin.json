@@ -438,8 +438,8 @@
                 },
                 {
                   "const": "purchased-list",
-                  "title": "Ведомость покупных",
-                  "description": "Ведомость покупных изделий из сборки.",
+                  "title": "Ведомости",
+                  "description": "Ведомости покупных изделий, спецификаций и ссылочных документов.",
                   "x-solidcraft-image": "help/purchased-list.png"
                 },
                 {
@@ -451,7 +451,7 @@
                 {
                   "const": "title-page",
                   "title": "Титульный лист",
-                  "description": "Титульный лист и лист утверждения.",
+                  "description": "Титульный лист, лист утверждения и пояснительная записка.",
                   "x-solidcraft-image": "help/title-page.png"
                 }
               ]
@@ -1103,22 +1103,49 @@
       },
       {
         "name": "purchased-list",
-        "title": "Ведомость покупных",
+        "title": "Ведомости",
         "effect": "edit",
         "input_schema": {
           "type": "object",
           "x-solidcraft-icon": "icons/purchased-list.svg",
-          "description": "Ведомость покупных изделий из сборки.",
-          "x-solidcraft-dialog": false,
-          "properties": {},
-          "title": "Ведомость покупных"
+          "description": "Ведомости покупных изделий, спецификаций и ссылочных документов по сборке.",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "title": "Какая ведомость",
+              "default": "vp",
+              "oneOf": [
+                {
+                  "const": "vp",
+                  "title": "Покупных изделий"
+                },
+                {
+                  "const": "vs",
+                  "title": "Спецификаций"
+                },
+                {
+                  "const": "vd",
+                  "title": "Ссылочных документов"
+                }
+              ]
+            },
+            "foreign": {
+              "type": "boolean",
+              "title": "ГОСТ в ссылочных (поставка за границу)",
+              "default": false
+            }
+          },
+          "title": "Ведомости",
+          "x-solidcraft-field-order": "declared",
+          "x-solidcraft-submit-label": "Сделать",
+          "x-solidcraft-preview": false
         },
         "model_group": false,
         "slots": [
           {
             "kind": "ribbon",
             "name": "Model",
-            "label": "Ведомость покупных"
+            "label": "Ведомости"
           }
         ]
       },
@@ -1168,6 +1195,10 @@
                 {
                   "const": "lu",
                   "title": "Лист утверждения"
+                },
+                {
+                  "const": "pz",
+                  "title": "Пояснительная записка"
                 }
               ]
             },

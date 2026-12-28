@@ -53,7 +53,7 @@ pub fn run(entry: &str, params: &Value) -> Result<Value, PluginError> {
         "phrases" => phrases::run(params),
         "spec" => spec::run(params),
         "spec-section" => spec::set(params),
-        "purchased-list" => documents::purchased(),
+        "purchased-list" => documents::lists(params),
         "change-log" => documents::change_log(),
         "title-page" => documents::title(params),
         "help" => Ok(serde_json::json!({})),
