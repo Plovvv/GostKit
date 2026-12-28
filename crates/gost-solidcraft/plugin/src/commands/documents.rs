@@ -483,16 +483,17 @@ fn blank(form: Form) -> DocPage {
 /// Первое нажатие делает записку (формы 9 и 9а), следующие добавляют по чистому листу.
 fn note() -> Result<Value, PluginError> {
     let root = host_run("document.metadata", json!({}))?;
+    // Смотрим до открытия: у нового чертежа из шаблона значки GostKit уже есть.
+    let started = host_run("drawing.list", json!({}))?["drawings"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .any(|d| d["name"] == NOTE);
     let Ok(inspected) = drawing(NOTE) else {
         let message = "Сначала откройте деталь или сборку и нажмите ещё раз.";
         host::say(message);
         return Ok(json!({ "message": message }));
     };
-    let started = inspected["symbols"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .any(|s| s["name"].as_str().is_some_and(|n| n.starts_with(OURS)));
     let message = if started {
         add_page(&inspected)?;
         "В пояснительную записку добавлен лист."
