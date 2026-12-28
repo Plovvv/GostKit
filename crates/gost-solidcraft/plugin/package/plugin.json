@@ -1012,6 +1012,7 @@
         "input_schema": {
           "type": "object",
           "x-solidcraft-icon": "icons/purchased-list.svg",
+          "description": "Ведомость покупных изделий из сборки.",
           "x-solidcraft-dialog": false,
           "properties": {},
           "title": "Ведомость покупных"
@@ -1032,6 +1033,7 @@
         "input_schema": {
           "type": "object",
           "x-solidcraft-icon": "icons/change-log.svg",
+          "description": "Добавляет лист регистрации изменений.",
           "x-solidcraft-dialog": false,
           "properties": {},
           "title": "Лист изменений"
@@ -1052,6 +1054,7 @@
         "input_schema": {
           "type": "object",
           "x-solidcraft-icon": "icons/title-page.svg",
+          "description": "Титульный лист и лист утверждения.",
           "title": "Титульный лист",
           "x-solidcraft-field-order": "declared",
           "x-solidcraft-submit-label": "Сделать",
