@@ -1007,21 +1007,48 @@
       },
       {
         "name": "purchased-list",
-        "title": "Ведомость покупных",
+        "title": "Ведомости",
         "effect": "edit",
         "input_schema": {
           "type": "object",
           "x-solidcraft-icon": "icons/purchased-list.svg",
-          "x-solidcraft-dialog": false,
-          "properties": {},
-          "title": "Ведомость покупных"
+          "properties": {
+            "kind": {
+              "type": "string",
+              "title": "Какая ведомость",
+              "default": "vp",
+              "oneOf": [
+                {
+                  "const": "vp",
+                  "title": "Покупных изделий"
+                },
+                {
+                  "const": "vs",
+                  "title": "Спецификаций"
+                },
+                {
+                  "const": "vd",
+                  "title": "Ссылочных документов"
+                }
+              ]
+            },
+            "foreign": {
+              "type": "boolean",
+              "title": "ГОСТ в ссылочных (поставка за границу)",
+              "default": false
+            }
+          },
+          "title": "Ведомости",
+          "x-solidcraft-field-order": "declared",
+          "x-solidcraft-submit-label": "Сделать",
+          "x-solidcraft-preview": false
         },
         "model_group": false,
         "slots": [
           {
             "kind": "ribbon",
             "name": "Model",
-            "label": "Ведомость покупных"
+            "label": "Ведомости"
           }
         ]
       },
@@ -1069,6 +1096,10 @@
                 {
                   "const": "lu",
                   "title": "Лист утверждения"
+                },
+                {
+                  "const": "pz",
+                  "title": "Пояснительная записка"
                 }
               ]
             },

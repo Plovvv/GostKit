@@ -1,14 +1,14 @@
 //!
-//! Листы документов ГОСТ: ведомость покупных изделий, лист регистрации изменений,
-//! титульный лист и лист утверждения.
+//! Листы документов ГОСТ: ведомости покупных изделий и спецификаций, ведомость ссылочных
+//! документов, лист регистрации изменений, титульный лист и лист утверждения.
 //!
 //! Миллиметры, начало координат в левом нижнем углу листа. Рамку листа и основную надпись
 //! модуль не чертит. Чего нет в данных, то остаётся пустым.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::sheet::{self, Align, Page, Text};
-use crate::spec::{number, standard_order};
+use crate::spec::{natural, number, standard_order};
 use crate::title_block::{Form, Line};
 
 /// Границы граф ведомости покупных изделий (форма 5).
@@ -25,6 +25,69 @@ const NEXT_ROWS: usize = 29;
 const CAP: f64 = 3.5;
 const PAD: f64 = 1.0;
 const BASE: f64 = 1.3;
+
+/// Границы граф ведомости спецификаций (форма 3).
+const SPEC_X: [f64; 8] = [20.0, 27.0, 97.0, 227.0, 297.0, 307.0, 319.0, 415.0];
+/// Черта между общим «Куда входит» и его графами.
+const SPEC_SPLIT: f64 = 286.0;
+
+/// Границы граф ведомости ссылочных документов (форма 4).
+const REF_X: [f64; 4] = [20.0, 27.0, 97.0, 205.0];
+
+/// Таблица листа: графы, шапка и правила разбиения на листы.
+struct Table {
+    x: &'static [f64],
+    top: f64,
+    head: f64,
+    /// Границы граф, которые обрываются под общим заголовком.
+    stops: &'static [(usize, f64)],
+    /// Горизонтальные черты: высота, графа слева, графа справа.
+    splits: &'static [(f64, usize, usize)],
+    /// Графы с переносом строк.
+    wrap: &'static [usize],
+    /// Графы с выравниванием по центру.
+    centre: &'static [usize],
+    /// Графа заголовков разделов.
+    heading: usize,
+    /// Графа, в которой итог отделяется чертой.
+    total: usize,
+}
+
+const PURCHASED: Table = Table {
+    x: &X,
+    top: TOP,
+    head: HEAD,
+    stops: &[(7, QUANTITY), (8, QUANTITY), (9, QUANTITY)],
+    splits: &[(QUANTITY, 6, 10)],
+    wrap: &[1, 3, 4, 5],
+    centre: &[2, 6, 7, 8, 9],
+    heading: 1,
+    total: 9,
+};
+
+const SPEC: Table = Table {
+    x: &SPEC_X,
+    top: TOP,
+    head: 20.0,
+    stops: &[(4, SPEC_SPLIT)],
+    splits: &[(SPEC_SPLIT, 3, 5)],
+    wrap: &[1, 2, 3, 6],
+    centre: &[4, 5],
+    heading: 0,
+    total: 5,
+};
+
+const REF: Table = Table {
+    x: &REF_X,
+    top: TOP,
+    head: 20.0,
+    stops: &[],
+    splits: &[],
+    wrap: &[1, 2],
+    centre: &[],
+    heading: 2,
+    total: 2,
+};
 
 /// Лист документа: таблица и тексты на ней.
 #[derive(Clone, Debug, PartialEq)]
@@ -46,6 +109,16 @@ pub struct Purchase {
     pub unit: Option<String>,
 }
 
+/// Строка ведомости спецификаций: изделие и то, куда оно входит.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct SpecRef {
+    pub designation: String,
+    pub name: String,
+    pub parent: String,
+    pub per_parent: f64,
+    pub total: f64,
+}
+
 fn line(from: [f64; 2], to: [f64; 2], thick: bool) -> Line {
     Line { from, to, thick }
 }
@@ -59,8 +132,8 @@ fn text(at: [f64; 2], cap: f64, align: Align, text: &str) -> Text {
     }
 }
 
-fn middle(column: usize) -> f64 {
-    (X[column] + X[column + 1]) / 2.0
+fn middle(table: &Table, column: usize) -> f64 {
+    (table.x[column] + table.x[column + 1]) / 2.0
 }
 
 /// Строки одной графы, выровненные по середине клетки.
@@ -125,13 +198,13 @@ enum Entry {
     Blank,
     Heading(String),
     Cells {
-        cells: Box<[String; 11]>,
-        /// Над строкой итога черта в графе «всего» (п. 4.5.3.9).
+        cells: Vec<String>,
+        /// Над строкой итога черта в графе «всего».
         total: bool,
     },
 }
 
-fn capacity(page: usize) -> usize {
+fn capacity(_table: &Table, page: usize) -> usize {
     if page == 0 { FIRST_ROWS } else { NEXT_ROWS }
 }
 
@@ -140,11 +213,11 @@ fn form_of(page: usize) -> Form {
 }
 
 /// Разбивает позиции по листам: позиция не рвётся, заголовок едет с первой позицией.
-fn paginate(blocks: Vec<Vec<Entry>>) -> Vec<Vec<Entry>> {
+fn paginate(table: &Table, blocks: Vec<Vec<Entry>>) -> Vec<Vec<Entry>> {
     let mut pages: Vec<Vec<Entry>> = vec![Vec::new()];
     for mut block in blocks {
         loop {
-            let limit = capacity(pages.len() - 1);
+            let limit = capacity(table, pages.len() - 1);
             let used = pages.last().map_or(0, Vec::len);
             while used == 0
                 && pages.len() > 1
@@ -170,27 +243,35 @@ fn paginate(blocks: Vec<Vec<Entry>>) -> Vec<Vec<Entry>> {
     pages
 }
 
-fn empty_cells() -> [String; 11] {
-    std::array::from_fn(|_| String::new())
+fn empty_cells(count: usize) -> Vec<String> {
+    vec![String::new(); count]
 }
 
 /// Разворачивает логическую строку в строки листа по числу переносов.
-fn physical(cells: [String; 11], total: bool) -> Vec<Entry> {
+fn physical(table: &Table, cells: Vec<String>, total: bool) -> Vec<Entry> {
     let wrapped: Vec<Vec<String>> = cells
         .iter()
         .enumerate()
-        .map(|(column, value)| match column {
-            1 | 3 | 4 | 5 => sheet::wrap(value, X[column + 1] - X[column] - 2.0, CAP),
-            _ if value.is_empty() => Vec::new(),
-            _ => vec![value.clone()],
+        .map(|(column, value)| {
+            if table.wrap.contains(&column) {
+                sheet::wrap(
+                    value,
+                    table.x[column + 1] - table.x[column] - 2.0 * PAD,
+                    CAP,
+                )
+            } else if value.is_empty() {
+                Vec::new()
+            } else {
+                vec![value.clone()]
+            }
         })
         .collect();
     let height = wrapped.iter().map(Vec::len).max().unwrap_or(0).max(1);
     (0..height)
         .map(|n| Entry::Cells {
-            cells: Box::new(std::array::from_fn(|c| {
-                wrapped[c].get(n).cloned().unwrap_or_default()
-            })),
+            cells: (0..cells.len())
+                .map(|c| wrapped[c].get(n).cloned().unwrap_or_default())
+                .collect(),
             total: total && n == 0,
         })
         .collect()
@@ -202,7 +283,7 @@ fn position(key: &Key, parents: &[(String, f64)]) -> Vec<Entry> {
     let many = parents.len() > 1;
     let mut entries = Vec::new();
     for (parent, quantity) in parents {
-        let mut cells = empty_cells();
+        let mut cells = empty_cells(11);
         cells[1] = key.name.clone();
         cells[2] = key.code.clone();
         cells[3] = key.document.clone();
@@ -215,15 +296,15 @@ fn position(key: &Key, parents: &[(String, f64)]) -> Vec<Entry> {
         if let Some(unit) = &key.unit {
             cells[10] = unit.clone();
         }
-        entries.extend(physical(cells, false));
+        entries.extend(physical(&PURCHASED, cells, false));
     }
     if many {
-        let mut cells = empty_cells();
+        let mut cells = empty_cells(11);
         cells[9] = number(total);
         if let Some(unit) = &key.unit {
             cells[10] = unit.clone();
         }
-        entries.extend(physical(cells, true));
+        entries.extend(physical(&PURCHASED, cells, true));
     }
     entries
 }
@@ -289,40 +370,43 @@ fn blocks(items: &[Purchase]) -> Vec<Vec<Entry>> {
     blocks
 }
 
-fn grid(form: Form) -> Vec<Line> {
-    let rows = if form == Form::Text {
-        FIRST_ROWS
-    } else {
-        NEXT_ROWS
-    };
-    let low = TOP - HEAD - rows as f64 * ROW;
-    let mut lines: Vec<Line> = (1..11)
+fn grid(table: &Table, form: Form) -> Vec<Line> {
+    let rows = capacity(table, usize::from(form != Form::Text));
+    let low = table.top - table.head - rows as f64 * ROW;
+    let last = table.x.len() - 1;
+    let mut lines: Vec<Line> = (1..last)
         .map(|column| {
-            // Линии между графами количества не заходят в общий заголовок.
-            let top = if matches!(column, 7..=9) {
-                QUANTITY
-            } else {
-                TOP
-            };
-            line([X[column], low], [X[column], top], true)
+            // Линии, обрывающиеся под общим заголовком, не заходят в него.
+            let top = table
+                .stops
+                .iter()
+                .find(|(stopped, _)| *stopped == column)
+                .map_or(table.top, |(_, top)| *top);
+            line([table.x[column], low], [table.x[column], top], true)
         })
         .collect();
-    lines.push(line([X[0], TOP - HEAD], [X[11], TOP - HEAD], true));
-    lines.push(line([X[6], QUANTITY], [X[10], QUANTITY], true));
-    for n in 1..rows {
-        let y = TOP - HEAD - n as f64 * ROW;
-        lines.push(line([X[0], y], [X[11], y], false));
+    lines.push(line(
+        [table.x[0], table.top - table.head],
+        [table.x[last], table.top - table.head],
+        true,
+    ));
+    for &(top, from, to) in table.splits {
+        lines.push(line([table.x[from], top], [table.x[to], top], true));
     }
-    lines.push(line([X[0], low], [X[11], low], true));
+    for n in 1..rows {
+        let y = table.top - table.head - n as f64 * ROW;
+        lines.push(line([table.x[0], y], [table.x[last], y], false));
+    }
+    lines.push(line([table.x[0], low], [table.x[last], low], true));
     lines
 }
 
-fn headers() -> (Vec<Text>, Vec<Text>) {
+fn purchased_headers() -> (Vec<Text>, Vec<Text>) {
     let mut texts = Vec::new();
     let mut vertical = Vec::new();
     let y = (TOP + TOP - HEAD) / 2.0;
     vertical.push(Text {
-        at: [middle(0), y],
+        at: [middle(&PURCHASED, 0), y],
         cap: CAP,
         align: Align::Centre,
         text: "№ строки".to_owned(),
@@ -330,7 +414,7 @@ fn headers() -> (Vec<Text>, Vec<Text>) {
     for column in [1, 2, 3, 4, 5, 10] {
         stack(
             &mut texts,
-            middle(column),
+            middle(&PURCHASED, column),
             y,
             X[column + 1] - X[column] - 2.0 * PAD,
             CAP,
@@ -362,27 +446,32 @@ fn headers() -> (Vec<Text>, Vec<Text>) {
     ] {
         let first = y + (label.len() - 1) as f64 * 2.0;
         for (row, part) in label.iter().enumerate() {
-            let at = [middle(column), first - row as f64 * 4.0];
+            let at = [middle(&PURCHASED, column), first - row as f64 * 4.0];
             texts.push(text(at, 2.5, Align::Centre, part));
         }
     }
     (texts, vertical)
 }
 
-fn purchased_page(entries: Vec<Entry>, number: usize) -> DocPage {
+fn table_page(
+    table: &Table,
+    entries: Vec<Entry>,
+    number: usize,
+    headers: (Vec<Text>, Vec<Text>),
+) -> DocPage {
     let form = form_of(number);
-    let mut lines = grid(form);
+    let mut lines = grid(table, form);
     let mut texts = Vec::new();
     let mut underlines = Vec::new();
-    let (mut table, vertical) = headers();
-    texts.append(&mut table);
+    let (mut head, vertical) = headers;
+    texts.append(&mut head);
     let mut row = 0;
     for (n, entry) in entries.into_iter().enumerate() {
-        let low = TOP - HEAD - (n as f64 + 1.0) * ROW;
+        let low = table.top - table.head - (n as f64 + 1.0) * ROW;
         // Графа «№ строки» нумерует строки листа заново на каждом листе.
         row += 1;
         texts.push(text(
-            [middle(0), low + BASE + CAP / 2.0],
+            [middle(table, 0), low + BASE + CAP / 2.0],
             CAP,
             Align::Centre,
             &row.to_string(),
@@ -390,14 +479,15 @@ fn purchased_page(entries: Vec<Entry>, number: usize) -> DocPage {
         match entry {
             Entry::Blank => {}
             Entry::Heading(heading) => {
+                let column = table.heading;
                 let half = sheet::text_width(&heading, CAP) / 2.0;
                 underlines.push(line(
-                    [middle(1) - half, low + 0.5],
-                    [middle(1) + half, low + 0.5],
+                    [middle(table, column) - half, low + 0.5],
+                    [middle(table, column) + half, low + 0.5],
                     false,
                 ));
                 texts.push(text(
-                    [middle(1), low + BASE + CAP / 2.0],
+                    [middle(table, column), low + BASE + CAP / 2.0],
                     CAP,
                     Align::Centre,
                     &heading,
@@ -406,15 +496,20 @@ fn purchased_page(entries: Vec<Entry>, number: usize) -> DocPage {
             Entry::Cells { cells, total } => {
                 if total {
                     let top = low + ROW;
-                    lines.push(line([X[9], top], [X[10], top], false));
+                    lines.push(line(
+                        [table.x[table.total], top],
+                        [table.x[table.total + 1], top],
+                        false,
+                    ));
                 }
                 for (column, value) in cells.into_iter().enumerate() {
                     if value.is_empty() || column == 0 {
                         continue;
                     }
-                    let (x, align) = match column {
-                        2 | 6..=9 => (middle(column), Align::Centre),
-                        _ => (X[column] + PAD, Align::Left),
+                    let (x, align) = if table.centre.contains(&column) {
+                        (middle(table, column), Align::Centre)
+                    } else {
+                        (table.x[column] + PAD, Align::Left)
                     };
                     texts.push(text([x, low + BASE + CAP / 2.0], CAP, align, &value));
                 }
@@ -434,10 +529,238 @@ fn purchased_page(entries: Vec<Entry>, number: usize) -> DocPage {
 
 /// Ведомость покупных изделий (ГОСТ Р 2.106-2019, п. 4.5, формы 5 и 5а, A3).
 pub fn purchased_list(items: &[Purchase]) -> Vec<DocPage> {
-    paginate(blocks(items))
+    paginate(&PURCHASED, blocks(items))
         .into_iter()
         .enumerate()
-        .map(|(number, entries)| purchased_page(entries, number))
+        .map(|(number, entries)| table_page(&PURCHASED, entries, number, purchased_headers()))
+        .collect()
+}
+
+// ───── Ведомость спецификаций ─────
+
+/// Родитель, количество в нём и всего через него.
+type Parent = (String, f64, f64);
+/// Наименование и родители одной позиции.
+type SpecGroup = (String, Vec<Parent>);
+
+fn spec_headers() -> (Vec<Text>, Vec<Text>) {
+    let mut texts = Vec::new();
+    let mut vertical = Vec::new();
+    let y = (TOP + TOP - SPEC.head) / 2.0;
+    for (column, label) in [(0, "№ строки"), (5, "Общее кол.")] {
+        vertical.push(Text {
+            at: [middle(&SPEC, column), y],
+            cap: CAP,
+            align: Align::Centre,
+            text: label.to_owned(),
+        });
+    }
+    for (column, label) in [(1, "Обозначение"), (2, "Наименование"), (6, "Примечание")]
+    {
+        stack(
+            &mut texts,
+            middle(&SPEC, column),
+            y,
+            SPEC_X[column + 1] - SPEC_X[column] - 2.0 * PAD,
+            CAP,
+            Align::Centre,
+            label,
+        );
+    }
+    // «Куда входит» общее над двумя графами, под ним их подписи.
+    texts.push(text(
+        [(SPEC_X[3] + SPEC_X[5]) / 2.0, (TOP + SPEC_SPLIT) / 2.0],
+        CAP,
+        Align::Centre,
+        "Куда входит",
+    ));
+    let y = (SPEC_SPLIT + TOP - SPEC.head) / 2.0;
+    for (column, label) in [(3, "Обозначение"), (4, "Кол.")] {
+        stack(
+            &mut texts,
+            middle(&SPEC, column),
+            y,
+            SPEC_X[column + 1] - SPEC_X[column] - 2.0 * PAD,
+            CAP,
+            Align::Centre,
+            label,
+        );
+    }
+    (texts, vertical)
+}
+
+/// Строки одной позиции: по строке на каждое «куда входит», затем итог.
+fn spec_position(designation: &str, name: &str, parents: &[Parent]) -> Vec<Entry> {
+    let many = parents.len() > 1;
+    let total: f64 = parents.iter().map(|(_, _, total)| total).sum();
+    let mut entries = Vec::new();
+    for (n, (parent, per_parent, _)) in parents.iter().enumerate() {
+        let mut cells = empty_cells(SPEC_X.len() - 1);
+        if n == 0 {
+            cells[1] = designation.to_owned();
+            cells[2] = name.to_owned();
+        }
+        if !parent.is_empty() {
+            cells[3] = parent.clone();
+            cells[4] = number(*per_parent);
+        }
+        if !many {
+            cells[5] = number(total);
+        }
+        entries.extend(physical(&SPEC, cells, false));
+    }
+    if many {
+        let mut cells = empty_cells(SPEC_X.len() - 1);
+        cells[5] = number(total);
+        entries.extend(physical(&SPEC, cells, true));
+    }
+    entries
+}
+
+fn spec_blocks(items: &[SpecRef]) -> Vec<Vec<Entry>> {
+    let mut groups: BTreeMap<String, SpecGroup> = BTreeMap::new();
+    for item in items {
+        let group = groups
+            .entry(item.designation.clone())
+            .or_insert_with(|| (item.name.clone(), Vec::new()));
+        if group.0.is_empty() {
+            group.0 = item.name.clone();
+        }
+        match group
+            .1
+            .iter_mut()
+            .find(|(parent, _, _)| *parent == item.parent)
+        {
+            Some((_, per_parent, total)) => {
+                *per_parent += item.per_parent;
+                *total += item.total;
+            }
+            None => group
+                .1
+                .push((item.parent.clone(), item.per_parent, item.total)),
+        }
+    }
+    let mut list: Vec<_> = groups.into_iter().collect();
+    list.sort_by(|a, b| natural(&a.0, &b.0));
+    list.into_iter()
+        .map(|(designation, (name, mut parents))| {
+            parents.sort_by(|a, b| natural(&a.0, &b.0));
+            spec_position(&designation, &name, &parents)
+        })
+        .collect()
+}
+
+/// Ведомость спецификаций (ГОСТ Р 2.106-2019, формы 3 и 3а, A3).
+pub fn spec_list(items: &[SpecRef]) -> Vec<DocPage> {
+    paginate(&SPEC, spec_blocks(items))
+        .into_iter()
+        .enumerate()
+        .map(|(number, entries)| table_page(&SPEC, entries, number, spec_headers()))
+        .collect()
+}
+
+// ───── Ведомость ссылочных документов ─────
+
+fn ref_headers() -> (Vec<Text>, Vec<Text>) {
+    let mut texts = Vec::new();
+    let y = (TOP + TOP - REF.head) / 2.0;
+    let vertical = vec![Text {
+        at: [middle(&REF, 0), y],
+        cap: CAP,
+        align: Align::Centre,
+        text: "№ строки".to_owned(),
+    }];
+    for (column, label) in [(1, "Обозначение"), (2, "Наименование")] {
+        stack(
+            &mut texts,
+            middle(&REF, column),
+            y,
+            REF_X[column + 1] - REF_X[column] - 2.0 * PAD,
+            CAP,
+            Align::Centre,
+            label,
+        );
+    }
+    (texts, vertical)
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum RefKind {
+    Organization,
+    National,
+    Interstate,
+}
+
+fn ref_kind(document: &str) -> RefKind {
+    let text = document.trim_start().to_uppercase();
+    if text.starts_with("ГОСТ Р") {
+        RefKind::National
+    } else if text.starts_with("ГОСТ") {
+        RefKind::Interstate
+    } else {
+        RefKind::Organization
+    }
+}
+
+fn ref_blocks(docs: &[String], foreign: bool) -> Vec<Vec<Entry>> {
+    let mut sections = [
+        ("Документы организаций и отраслевые", Vec::new()),
+        ("Государственные (национальные) документы", Vec::new()),
+        ("Межгосударственные документы", Vec::new()),
+    ];
+    let mut seen = BTreeSet::new();
+    for document in docs {
+        if !seen.insert(document.clone()) {
+            continue;
+        }
+        let section = match ref_kind(document) {
+            RefKind::Organization => 0,
+            RefKind::National => 1,
+            RefKind::Interstate => 2,
+        };
+        sections[section].1.push(document.clone());
+    }
+    if !foreign {
+        sections[1].1.clear();
+        sections[2].1.clear();
+    }
+    let mut blocks = Vec::new();
+    let mut number = 0;
+    for (title, mut list) in sections {
+        if list.is_empty() {
+            continue;
+        }
+        list.sort_by(|a, b| natural(a, b));
+        // П. 4.4: заголовок подчёркнут, пустая строка до и после.
+        let mut heading = vec![Entry::Blank; if number == 0 { 1 } else { 2 }];
+        heading.extend(
+            sheet::wrap(title, REF_X[2] - REF_X[1] - 2.0 * PAD, CAP)
+                .into_iter()
+                .map(Entry::Heading),
+        );
+        heading.push(Entry::Blank);
+        for (n, document) in list.iter().enumerate() {
+            let mut block = if n == 0 {
+                std::mem::take(&mut heading)
+            } else {
+                Vec::new()
+            };
+            let mut cells = empty_cells(REF_X.len() - 1);
+            cells[1] = document.clone();
+            block.extend(physical(&REF, cells, false));
+            blocks.push(block);
+        }
+        number += 1;
+    }
+    blocks
+}
+
+/// Ведомость ссылочных документов (ГОСТ Р 2.106-2019, формы 4 и 4а, A4).
+pub fn ref_list(docs: &[String], foreign: bool) -> Vec<DocPage> {
+    paginate(&REF, ref_blocks(docs, foreign))
+        .into_iter()
+        .enumerate()
+        .map(|(number, entries)| table_page(&REF, entries, number, ref_headers()))
         .collect()
 }
 
@@ -867,5 +1190,140 @@ mod tests {
         let doc = title_page(&Title::default());
         assert!(doc.page.texts.is_empty());
         assert!(doc.page.grid.is_empty());
+    }
+
+    #[test]
+    fn spec_list_sorts_designations_and_totals_parents() {
+        let items = vec![
+            SpecRef {
+                designation: "Б.2".to_owned(),
+                name: "Узел".to_owned(),
+                parent: "А.2".to_owned(),
+                per_parent: 3.0,
+                total: 6.0,
+            },
+            SpecRef {
+                designation: "А.1".to_owned(),
+                name: "Основа".to_owned(),
+                parent: String::new(),
+                per_parent: 1.0,
+                total: 1.0,
+            },
+            SpecRef {
+                designation: "Б.2".to_owned(),
+                name: "Узел".to_owned(),
+                parent: "А.1".to_owned(),
+                per_parent: 2.0,
+                total: 4.0,
+            },
+        ];
+        let pages = spec_list(&items);
+        let Some(page) = pages.first() else {
+            return;
+        };
+        assert_eq!(page.page.form, Form::Text);
+        let find = |text: &str| page.page.texts.iter().find(|t| t.text == text);
+        let (Some(first), Some(second)) = (find("А.1"), find("Б.2")) else {
+            return;
+        };
+        assert!(first.at[1] > second.at[1]);
+        // У «Б.2» два родителя: под строками черта, итог отдельной строкой.
+        assert!(page.page.texts.iter().any(|t| {
+            t.text == "10" && t.align == Align::Centre && (t.at[0] - middle(&SPEC, 5)).abs() < 0.01
+        }));
+        assert!(page.page.grid.iter().any(|l| {
+            !l.thick
+                && (l.from[0] - SPEC_X[5]).abs() < 0.01
+                && (l.to[0] - SPEC_X[6]).abs() < 0.01
+                && (l.from[1] - l.to[1]).abs() < 0.01
+        }));
+        // «Куда входит» общее, черта деления не заходит в него.
+        assert!(
+            page.page
+                .texts
+                .iter()
+                .any(|t| t.text == "Куда входит" && t.at[1] > SPEC_SPLIT)
+        );
+        assert!(page.page.grid.iter().any(|l| {
+            l.thick
+                && (l.from[0] - SPEC_X[3]).abs() < 0.01
+                && (l.to[0] - SPEC_X[5]).abs() < 0.01
+                && (l.from[1] - SPEC_SPLIT).abs() < 0.01
+        }));
+        assert!(page.page.grid.iter().any(|l| {
+            l.thick
+                && (l.from[0] - SPEC_X[4]).abs() < 0.01
+                && (l.to[0] - SPEC_X[4]).abs() < 0.01
+                && (l.to[1] - SPEC_SPLIT).abs() < 0.01
+        }));
+        assert!(!page.page.grid.iter().any(|l| {
+            l.thick && (l.from[0] - SPEC_X[4]).abs() < 0.01 && (l.to[1] - TOP).abs() < 0.01
+        }));
+        assert!(page.vertical.iter().any(|t| t.text == "Общее кол."));
+        assert!(page.vertical.iter().any(|t| t.text == "№ строки"));
+    }
+
+    #[test]
+    fn ref_list_puts_documents_into_sections() {
+        let docs = [
+            "ГОСТ 2.106-2019",
+            "ОСТ 1.2-3",
+            "ГОСТ Р 2.105-2019",
+            "ТУ 123",
+            "ГОСТ 2.106-2019",
+            "СТО 1",
+        ]
+        .map(str::to_owned);
+        let pages = ref_list(&docs, true);
+        let Some(page) = pages.first() else {
+            return;
+        };
+        let heading = |title: &str| page.page.texts.iter().find(|t| t.text == title);
+        let (Some(organization), Some(national), Some(interstate)) = (
+            heading("Документы организаций и отраслевые"),
+            heading("Государственные (национальные) документы"),
+            heading("Межгосударственные документы"),
+        ) else {
+            return;
+        };
+        assert!(organization.at[1] > national.at[1]);
+        assert!(national.at[1] > interstate.at[1]);
+        assert!((organization.at[0] - middle(&REF, 2)).abs() < 0.01);
+        assert_eq!(
+            page.page
+                .texts
+                .iter()
+                .filter(|t| t.text == "ГОСТ 2.106-2019")
+                .count(),
+            1
+        );
+        assert_eq!(page.page.underlines.len(), 3);
+    }
+
+    #[test]
+    fn ref_list_without_foreign_keeps_only_organization_documents() {
+        let docs = [
+            "ГОСТ 2.106-2019".to_owned(),
+            "ОСТ 1.2-3".to_owned(),
+            "ГОСТ Р 2.105-2019".to_owned(),
+        ];
+        let pages = ref_list(&docs, false);
+        let Some(page) = pages.first() else {
+            return;
+        };
+        assert!(
+            page.page
+                .texts
+                .iter()
+                .any(|t| t.text == "Документы организаций и отраслевые")
+        );
+        assert!(!page.page.texts.iter().any(|t| t.text.starts_with("ГОСТ")));
+        assert!(
+            !page
+                .page
+                .texts
+                .iter()
+                .any(|t| t.text == "Государственные (национальные) документы")
+        );
     }
 }
