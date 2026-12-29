@@ -2,7 +2,7 @@
 //!
 //! Местного разреза в SolidCraft 0.75.0 нет, поэтому это значок GostKit поверх вида: контур
 //! отверстия, волнистая линия и штриховка одним объектом. Он держится за вид и ходит вместе с
-//! ним, но за моделью сам не следит: его переделывают повторное нажатие и «Оформить по ГОСТ».
+//! ним, но за моделью сам не следит: его переделывает «Оформить по ГОСТ», а повторное нажатие убирает.
 //! Значок называется по виду и элементу модели, по этому имени его и находят.
 
 use super::holes;
@@ -302,19 +302,25 @@ pub fn add() -> Result<Value, PluginError> {
     let order = before
         .into_iter()
         .chain(drawings.iter().filter(|d| d["open"] != true));
+    // Значки плагина мышью не выделяются, а отмена их не трогает: убирает повторное нажатие.
+    let mut removed = false;
+    for drawing in order.clone() {
+        super::mass::open(&drawing["id"])?;
+        for (symbol, _, old) in placed()? {
+            if old == key {
+                remove(&symbol)?;
+                removed = true;
+            }
+        }
+    }
     let mut outcome = None;
-    'drawings: for drawing in order {
+    'drawings: for drawing in order.filter(|_| !removed) {
         super::mass::open(&drawing["id"])?;
         for id in view_ids()? {
             let Some(view) = view(&id, axis)? else {
                 continue;
             };
             let name = format!("{NAME}{id} {key}");
-            for (symbol, seen, old) in placed()? {
-                if seen == id && old == key {
-                    remove(&symbol)?;
-                }
-            }
             outcome = Some(put(&view, hole, &name)?);
             break 'drawings;
         }
@@ -326,10 +332,13 @@ pub fn add() -> Result<Value, PluginError> {
         }
         None => {}
     }
+    if removed {
+        return Ok(say("Местный разрез убран."));
+    }
     Ok(match outcome {
-        Some(true) => {
-            say("Местный разрез начерчен. После правки модели нажмите «Оформить по ГОСТ».")
-        }
+        Some(true) => say(
+            "Местный разрез начерчен. Ещё одно нажатие уберёт его. После правки модели нажмите «Оформить по ГОСТ».",
+        ),
         Some(false) => say(
             "Рядом с отверстием есть другая пустота, разрез не начерчен. Сделайте обычный разрез.",
         ),
