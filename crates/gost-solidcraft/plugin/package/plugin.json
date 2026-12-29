@@ -60,7 +60,8 @@
       "drawing.sheet.add",
       "drawing.sheet.delete",
       "drawing.create",
-      "selection.delete"
+      "selection.delete",
+      "drawing.sheet.reorder"
     ],
     "entries": [
       {
@@ -1199,6 +1200,10 @@
                 {
                   "const": "pz",
                   "title": "Пояснительная записка"
+                },
+                {
+                  "const": "toc",
+                  "title": "Содержание записки"
                 }
               ]
             },
