@@ -12,6 +12,7 @@
 //! «N отв.» стоит второй строкой и оказывается под полкой (п. 5.42).
 
 use super::circles::{self, is_count, without_count};
+use super::roughness::ratio;
 use crate::craft::plugin::types::PluginError;
 use crate::host;
 use serde_json::{Value, json};
@@ -52,7 +53,8 @@ fn spread(dimensions: &[(&str, Value)], fresh: &[String]) -> BTreeMap<String, Sp
     let mut left: Vec<(&str, &Value, Point, f64, Point)> = dimensions
         .iter()
         .filter_map(|(id, old)| {
-            let (centre, radius) = circle(old)?;
+            // Здесь только диаметры, масштаб им не нужен.
+            let (centre, radius) = circle(old, 1.0)?;
             let (text, ..) = text_box(old)?;
             Some((*id, &old["record"]["view"], centre, radius, text))
         })
@@ -107,19 +109,33 @@ fn is_diameter(dimension: &Value) -> bool {
     dimension["record"]["kind"]["radial"]["diameter"] == true
 }
 
-/// Центр и радиус окружности на листе: у диаметра по концам двух стрелок, у радиуса по началу
-/// линии и стрелке.
-fn circle(dimension: &Value) -> Option<(Point, f64)> {
+/// Центр и радиус окружности на листе: у диаметра по концам двух стрелок, у радиуса по стрелке,
+/// направлению линии и масштабу `scale`. Начало линии радиуса не всегда центр: когда число стоит
+/// близко к нему, SolidCraft укорачивает линию.
+fn circle(dimension: &Value, scale: f64) -> Option<(Point, f64)> {
     let a = point(&dimension["layout"]["arrows"][0]["tip"])?;
     if !is_diameter(dimension) {
-        let centre = point(&dimension["layout"]["dimension_lines"][0][0])?;
-        return Some((centre, (a[0] - centre[0]).hypot(a[1] - centre[1])));
+        let start = point(&dimension["layout"]["dimension_lines"][0][0])?;
+        let radius = dimension["value"].as_f64()? * scale;
+        return Some((centre_of(a, start, radius)?, radius));
     }
     let b = point(&dimension["layout"]["arrows"][1]["tip"])?;
     Some((
         [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0],
         (a[0] - b[0]).hypot(a[1] - b[1]) / 2.0,
     ))
+}
+
+/// Центр дуги: на луче от стрелки `tip` к точке `inner` той же линии, на расстоянии радиуса.
+fn centre_of(tip: Point, inner: Point, radius: f64) -> Option<Point> {
+    let away = [inner[0] - tip[0], inner[1] - tip[1]];
+    let length = away[0].hypot(away[1]);
+    (length > 1e-6).then(|| {
+        [
+            tip[0] + away[0] / length * radius,
+            tip[1] + away[1] / length * radius,
+        ]
+    })
 }
 
 /// Конец размерной линии у числа.
@@ -258,7 +274,13 @@ fn shelve(
     let place = host::run("drawing.view.inspect", json!({ "view": view }))?;
     let bounds = &place["boundary_mm"];
     let (Some((centre, radius)), Some((was, ..)), Some(min), Some(max)) = (
-        circle(old),
+        circle(
+            old,
+            place["settings"]["scale"]["value"]
+                .as_str()
+                .and_then(ratio)
+                .unwrap_or(1.0),
+        ),
         text_box(old),
         point(&bounds["min"]),
         point(&bounds["max"]),
@@ -479,4 +501,17 @@ pub fn run() -> Result<Value, PluginError> {
         "removed": done.removed,
         "message": message,
     }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::centre_of;
+
+    /// Линия радиуса укорочена и начинается не в центре: центр всё равно находится.
+    #[test]
+    fn centre_of_a_shortened_radius_line() {
+        let found = centre_of([100.0, 188.0], [79.0, 167.0], 40.0);
+        assert!(found.is_some_and(|[x, y]| (x - 71.7).abs() < 0.1 && (y - 159.7).abs() < 0.1));
+        assert_eq!(centre_of([1.0, 1.0], [1.0, 1.0], 5.0), None);
+    }
 }
