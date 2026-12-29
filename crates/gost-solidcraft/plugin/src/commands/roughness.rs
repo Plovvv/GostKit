@@ -425,7 +425,7 @@ fn open_to(face: &Face, look: Point, hole: bool) -> Result<bool, PluginError> {
 }
 
 /// Масштаб вида из записи `2:1`.
-fn ratio(text: &str) -> Option<f64> {
+pub(super) fn ratio(text: &str) -> Option<f64> {
     let (up, down) = text.split_once(':')?;
     let value = up.trim().parse::<f64>().ok()? / down.trim().parse::<f64>().ok()?;
     (value.is_finite() && value > 0.0).then_some(value)

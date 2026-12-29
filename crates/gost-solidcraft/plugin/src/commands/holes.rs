@@ -11,9 +11,12 @@ use gost_core::hole_label::{Hole, Thread};
 use serde_json::{Value, json};
 
 use super::busy::{Busy, around, shift, xy};
+use super::roughness::ratio;
 
 const SHELF: &str = "gostkit-shelf ";
 const CAP: f64 = 5.0;
+/// Смещение полки вбок на миллиметр высоты: выноска идёт под 60 градусов.
+const SLANT: f64 = 0.58;
 const NO_FONT: &str =
     "Текст стоит без полки: установите шрифт GostKit и нажмите «Обновить подписи».";
 
@@ -92,6 +95,10 @@ struct View {
     size: [f64; 2],
     /// Заметки, которые на виде уже есть.
     notes: Vec<Value>,
+    /// Ширина листа, мм.
+    sheet: f64,
+    /// Радиус устья отверстия на листе, мм.
+    scale: f64,
     /// Размеры вида: подпись на них не садится.
     dimensions: Value,
     /// Оси вида в осях модели.
@@ -132,6 +139,11 @@ fn view_along(drawings: &[Value], axis: Point) -> Result<Option<View>, PluginErr
                     drawing: drawing["id"].clone(),
                     id: view["id"].clone(),
                     size: [width, height],
+                    sheet: sheet["size_mm"][0].as_f64().unwrap_or(f64::MAX),
+                    scale: info["settings"]["scale"]["value"]
+                        .as_str()
+                        .and_then(ratio)
+                        .unwrap_or(1.0),
                     notes: view["notes"].as_array().cloned().unwrap_or_default(),
                     dimensions: view["dimensions"].clone(),
                     x,
@@ -161,32 +173,49 @@ fn text_sides(layout: &Value) -> Option<(f64, f64)> {
 
 /// Переносит только что поставленную заметку вверх и чуть правее её отверстия, чтобы выноска
 /// вышла короткой. Если там уже есть подпись, ставит выше неё.
-fn settle(note: &str, view: &View) -> Result<(), PluginError> {
+fn settle(note: &str, view: &View, mouth: f64) -> Result<(), PluginError> {
     let info = host::run("drawing.note.inspect", json!({ "note": note }))?;
     let place = host::run("drawing.view.inspect", json!({ "view": view.id }))?;
     let bounds = &place["boundary_mm"];
     let (Some(tip), Some(min), Some(max)) = (
-        info["layout"]["arrows"][0]["tip"][0].as_f64(),
-        bounds["min"][0].as_f64(),
-        bounds["max"][0].as_f64(),
+        xy(&info["layout"]["arrows"][0]["tip"]),
+        xy(&bounds["min"]),
+        xy(&bounds["max"]),
     ) else {
         return Ok(());
     };
-    let left = tip + 8.0;
     let Some((from, to)) = text_sides(&info["layout"]) else {
         return Ok(());
     };
-    let right = left + (to - from);
+    let width = to - from;
+    // Стрелка сначала ставится вправо вверх, отсюда и центр отверстия.
+    let r = mouth / 2.0 * view.scale / std::f64::consts::SQRT_2;
+    let centre = [tip[0] - r, tip[1] - r];
+    let side = if centre[0] < (min[0] + max[0]) / 2.0 {
+        -1.0
+    } else {
+        1.0
+    };
+    let place_at = |taken: u32| {
+        let up = max[1] + 8.0 + 16.0 * f64::from(taken);
+        let near = centre[0] + side * ((up - centre[1]) * SLANT + 2.0);
+        let left = if side > 0.0 { near } else { near - width };
+        // Не дальше рамки листа: слева поле 20 мм, справа 5 (ГОСТ 2.104).
+        left.min(view.sheet - 7.0 - width).max(22.0)
+    };
+    let left = place_at(0);
     let mut taken = 0;
     for other in &view.notes {
         let other = host::run("drawing.note.inspect", json!({ "note": other }))?;
         // Запас на площадку и промежуток между подписями.
-        if text_sides(&other["layout"]).is_some_and(|(a, b)| a - 8.0 < right && b + 8.0 > left) {
+        if text_sides(&other["layout"])
+            .is_some_and(|(a, b)| a - 8.0 < left + width && b + 8.0 > left)
+        {
             taken += 1;
         }
     }
     let at = [
-        left - (min + max) / 2.0,
+        place_at(taken) - (min[0] + max[0]) / 2.0,
         view.size[1] / 2.0 + 8.0 + 16.0 * f64::from(taken),
     ];
     move_note(note, at)?;
@@ -207,6 +236,74 @@ fn move_note(note: &str, at: [f64; 2]) -> Result<(), PluginError> {
         json!({ "note": note, "set": { "at": at } }),
     )?;
     Ok(())
+}
+
+/// Ставит стрелку подписи так, чтобы выноска шла по радиусу, то есть смотрела в центр окружности.
+/// ГОСТ 2.316-2008 направления не требует, так чертёж читается однозначно. Остриё выноски
+/// SolidCraft не переносится, поэтому заметка ставится заново. Возвращает номер заметки.
+fn radial(note: &str, view: &Value, hole: &Value) -> Result<String, PluginError> {
+    let info = host::run("drawing.note.inspect", json!({ "note": note }))?;
+    let place = host::run("drawing.view.inspect", json!({ "view": view }))?;
+    let direction = &place["direction"];
+    let record = &info["record"];
+    let plain = record["branches"].as_array().is_none_or(Vec::is_empty);
+    let (Some(x), Some(y), Some(tip), Some(center), Some(this)) = (
+        point(&direction["x"]),
+        point(&direction["y"]),
+        point(&info["point"]),
+        point(&hole["center"]),
+        shape(hole),
+    ) else {
+        return Ok(note.to_string());
+    };
+    let (Some(head), Some(knee), Some(scale)) = (
+        xy(&info["layout"]["arrows"][0]["tip"]),
+        xy(&info["layout"]["leaders"][0][1]),
+        place["settings"]["scale"]["value"].as_str().and_then(ratio),
+    ) else {
+        return Ok(note.to_string());
+    };
+    let turned = place["rotation"].as_f64().unwrap_or(0.0).abs() > 1e-6;
+    let d = [tip[0] - center[0], tip[1] - center[1], tip[2] - center[2]];
+    let r = this.mouth() / 2.0;
+    let Some(to) = aim([dot(d, x), dot(d, y)], head, knee, r * scale) else {
+        return Ok(note.to_string());
+    };
+    if turned || !plain {
+        return Ok(note.to_string());
+    }
+    let from = [dot(d, x), dot(d, y)];
+    let rim: Vec<f64> = (0..3)
+        .map(|i| tip[i] + (r * to[0] - from[0]) * x[i] + (r * to[1] - from[1]) * y[i])
+        .collect();
+    let text = record["content"][0]["text"].clone();
+    let added = host::run(
+        "drawing.note.add",
+        json!({
+            "anchor": { "edge": { "view": view, "edge": rim } },
+            "at": record["at"],
+            "content": [{ "text": text }],
+            "cap_mm": record["cap_mm"].as_f64().unwrap_or(CAP),
+            "at_edge": "picked",
+        }),
+    )?;
+    host::run("drawing.note.delete", json!({ "note": note }))?;
+    Ok(added["note"].as_str().unwrap_or_default().to_string())
+}
+
+/// Куда от центра должна смотреть стрелка, чтобы выноска шла к излому полки по радиусу. `from`
+/// стрелка от центра в модели, `head` она же на листе, `rim` радиус на листе. `None`, если
+/// поправлять нечего.
+fn aim(from: [f64; 2], head: [f64; 2], knee: [f64; 2], rim: f64) -> Option<[f64; 2]> {
+    let unit = |v: [f64; 2]| {
+        let n = v[0].hypot(v[1]);
+        (n > 1e-9).then(|| [v[0] / n, v[1] / n])
+    };
+    let now = unit(from)?;
+    let centre = [head[0] - rim * now[0], head[1] - rim * now[1]];
+    let to = unit([knee[0] - centre[0], knee[1] - centre[1]])?;
+    // Расхождение меньше градуса не видно.
+    (now[0] * to[0] + now[1] * to[1] < 0.99985).then_some(to)
 }
 
 /// Наименьший сдвиг вправо и вверх, при котором подпись с полкой не садится на размеры, а её
@@ -343,7 +440,8 @@ pub fn add() -> Result<Value, PluginError> {
                 }),
             )?;
             let id = note["note"].as_str().unwrap_or_default().to_string();
-            settle(&id, &view)?;
+            settle(&id, &view, this.mouth())?;
+            let id = radial(&id, &view.id, hole)?;
             if shelf(&id, &view.id)? {
                 say(&format!("Подпись поставлена: {}.", one_line(&content)))
             } else {
@@ -404,7 +502,8 @@ pub fn update() -> Result<Value, PluginError> {
             } else {
                 None
             };
-            let Some(content) = hole.and_then(|hole| text(&holes, hole)) else {
+            let Some((hole, content)) = hole.and_then(|hole| Some((hole, text(&holes, hole)?)))
+            else {
                 lost += 1;
                 continue;
             };
@@ -419,7 +518,8 @@ pub fn update() -> Result<Value, PluginError> {
             }
             // Текст или его место могли измениться, полка ставится заново.
             remove()?;
-            unshelved |= !shelf(note, &view)?;
+            let note = radial(note, &view, hole)?;
+            unshelved |= !shelf(&note, &view)?;
         }
     }
     restore(before)?;
@@ -431,6 +531,57 @@ pub fn update() -> Result<Value, PluginError> {
         message = format!("{message} {NO_FONT}");
     }
     Ok(say(&message))
+}
+
+/// Отверстия, названные подписями на открытом чертеже: вид, тело и диаметры из подписи.
+pub(super) fn labelled() -> Result<Vec<Labelled>, PluginError> {
+    let inspected = host::run("drawing.inspect", json!({}))?;
+    let notes: Vec<&str> = inspected["symbols"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|symbol| symbol["name"].as_str()?.strip_prefix(SHELF))
+        .collect();
+    if notes.is_empty() {
+        return Ok(Vec::new());
+    }
+    let holes = model_holes()?;
+    let mut found = Vec::new();
+    for note in notes {
+        let Ok(info) = host::run("drawing.note.inspect", json!({ "note": note })) else {
+            continue;
+        };
+        let record = &info["record"];
+        for hole in &holes {
+            let (Some(content), Some(this), Some(id)) = (
+                text(&holes, hole),
+                shape(hole),
+                hole["source_feature"]["id"].as_u64(),
+            ) else {
+                continue;
+            };
+            if record["content"][0]["text"] == content.as_str() {
+                let mut diameters = vec![this.diameter, this.mouth()];
+                diameters.dedup();
+                found.push(Labelled {
+                    view: record["anchor"]["edge"]["view"].clone(),
+                    body: hole["body"].clone(),
+                    feature: id,
+                    diameters,
+                });
+            }
+        }
+    }
+    Ok(found)
+}
+
+/// Отверстие, названное подписью.
+pub(super) struct Labelled {
+    pub view: Value,
+    pub body: Value,
+    /// Номер элемента модели, который сделал отверстие.
+    pub feature: u64,
+    pub diameters: Vec<f64>,
 }
 
 fn restore(before: Option<Value>) -> Result<(), PluginError> {
