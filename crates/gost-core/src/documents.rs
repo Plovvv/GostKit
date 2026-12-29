@@ -785,6 +785,85 @@ pub fn ref_list(docs: &[String], foreign: bool) -> Vec<DocPage> {
         .collect()
 }
 
+// ───── Содержание текстового документа ─────
+
+/// Первая строка надписи, если это заголовок: «3 Техническая…», «3.1 Расчет…», «Приложение А».
+pub fn heading_of(text: &str) -> Option<String> {
+    let line = text.lines().next()?.trim();
+    if line.starts_with("Приложение ") {
+        return Some(line.to_owned());
+    }
+    let (number, title) = line.split_once(' ')?;
+    let numbered = number
+        .split('.')
+        .all(|p| !p.is_empty() && p.len() <= 2 && p.chars().all(|c| c.is_ascii_digit()));
+    // Пункты и перечисления текста тоже начинаются с числа: заголовок без точки в конце.
+    let titled = title.trim().starts_with(char::is_uppercase) && !line.ends_with(['.', ';', ':']);
+    (numbered && titled).then(|| line.to_owned())
+}
+
+/// Лист «Содержание» (ГОСТ Р 2.105-2019, п. 6.2) на первом листе формы 2, A4. Отдаёт лист и
+/// число заголовков, которые на него не вошли.
+pub fn contents(entries: &[(String, usize)]) -> (DocPage, usize) {
+    const LEFT: f64 = 35.0;
+    const RIGHT: f64 = 197.0;
+    const STEP: f64 = 8.0;
+    const LOWEST: f64 = 55.0;
+    let mut texts = vec![text([112.5, 280.0], 5.0, Align::Centre, "Содержание")];
+    let mut y = 265.0;
+    let mut left_out = 0;
+    for (heading, sheet) in entries {
+        let (number, title) = match heading.split_once(' ') {
+            Some((number, title)) if number.starts_with(|c: char| c.is_ascii_digit()) => {
+                (number, title)
+            }
+            _ => ("", heading.as_str()),
+        };
+        // П. 6.2.3: номера подразделов с отступом в два знака.
+        let start = if number.contains('.') {
+            LEFT + 5.0
+        } else {
+            LEFT
+        };
+        // П. 6.2.4: продолжение заголовка начинается под его началом.
+        let indent = if number.is_empty() {
+            start
+        } else {
+            start + sheet::text_width(number, CAP) + 2.5
+        };
+        let lines = sheet::wrap(title, RIGHT - 12.0 - indent, CAP);
+        if y - STEP * (lines.len().saturating_sub(1) as f64) < LOWEST {
+            left_out += 1;
+            continue;
+        }
+        if !number.is_empty() {
+            texts.push(text([start, y], CAP, Align::Left, number));
+        }
+        for (n, line) in lines.iter().enumerate() {
+            let mut line = line.clone();
+            if n + 1 == lines.len() {
+                // П. 6.2.2: отточие до номера листа.
+                let room = RIGHT - 8.0 - indent - sheet::text_width(&line, CAP);
+                let dots = (room / sheet::text_width(".", CAP)).max(0.0) as usize;
+                line.push_str(&".".repeat(dots));
+                texts.push(text([RIGHT, y], CAP, Align::Centre, &sheet.to_string()));
+            }
+            texts.push(text([indent, y], CAP, Align::Left, &line));
+            y -= STEP;
+        }
+    }
+    let page = DocPage {
+        page: Page {
+            form: Form::Text,
+            grid: Vec::new(),
+            texts,
+            underlines: Vec::new(),
+        },
+        vertical: Vec::new(),
+    };
+    (page, left_out)
+}
+
 // ───── Лист регистрации изменений ─────
 
 const LOG_X: [f64; 11] = [
@@ -1170,6 +1249,27 @@ mod tests {
                 .iter()
                 .any(|t| { t.at[0] < 27.0 && t.text.chars().all(|c| c.is_ascii_digit()) })
         );
+    }
+
+    #[test]
+    fn contents_lists_headings_with_sheets() {
+        assert_eq!(
+            heading_of("3.1 Расчет вала\nтекст").as_deref(),
+            Some("3.1 Расчет вала")
+        );
+        assert_eq!(heading_of("1 Болт затянуть."), None);
+        assert_eq!(heading_of("Обычный текст"), None);
+        let (page, left_out) = contents(&[("1 Введение".to_owned(), 2)]);
+        assert_eq!(left_out, 0);
+        assert!(
+            page.page
+                .texts
+                .iter()
+                .any(|t| t.text.starts_with("Введение..."))
+        );
+        assert!(page.page.texts.iter().any(|t| t.text == "2"));
+        let many = vec![("1 Раздел".to_owned(), 2); 40];
+        assert!(contents(&many).1 > 0);
     }
 
     #[test]

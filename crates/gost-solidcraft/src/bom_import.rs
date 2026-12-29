@@ -423,6 +423,27 @@ pub fn referenced_documents(all: &Value, _root: &Value) -> Vec<String> {
     list
 }
 
+/// Все обозначения ОСТ, СТО, ТУ и ГОСТ в свободном тексте (надписи на чертежах, технические
+/// требования). Без цифр обозначением не считается.
+pub fn standards_in(text: &str) -> Vec<String> {
+    let mut found = Vec::new();
+    for line in text.lines() {
+        for (start, _, word) in words_with_places(line) {
+            if !matches!(word.to_uppercase().as_str(), "ГОСТ" | "ОСТ" | "СТО" | "ТУ") {
+                continue;
+            }
+            let Some(document) = split_standard(&line[start..]).1 else {
+                continue;
+            };
+            let document = document.trim_end_matches(['.', ',', ';', ':', ')']);
+            if document.chars().any(|c| c.is_ascii_digit()) {
+                found.push(document.to_owned());
+            }
+        }
+    }
+    found
+}
+
 /// Наименование крепежа из библиотеки SolidCraft: у него обозначение «GOST 7798-70 M10x40»
 /// и английское наименование, а в графе «Наименование» нужно «Болт М10×40 ГОСТ 7798-70»
 /// (п. 4.2.6). Наименование с русскими буквами задано человеком и не меняется.
@@ -682,6 +703,15 @@ pub fn import(top: &Value, all: &Value, root: &Value, documents: &[Document]) ->
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn standards_in_free_text() {
+        let text = "1 Покрытие по ОСТ 1 90002-86.\n2 Маркировать по ГОСТ Р 2.314-2024; ТУ 6-10-1234-77, ГОСТ без номера";
+        assert_eq!(
+            super::standards_in(text),
+            ["ОСТ 1 90002-86", "ГОСТ Р 2.314-2024", "ТУ 6-10-1234-77"]
+        );
+    }
+
     use super::{is_bought, library_name, purchases, referenced_documents, specifications};
     use serde_json::json;
 
