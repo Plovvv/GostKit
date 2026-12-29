@@ -10,6 +10,8 @@ use crate::host;
 use gost_core::hole_label::{Hole, Thread};
 use serde_json::{Value, json};
 
+use super::busy::{Busy, around, shift, xy};
+
 const SHELF: &str = "gostkit-shelf ";
 const CAP: f64 = 5.0;
 const NO_FONT: &str =
@@ -90,6 +92,8 @@ struct View {
     size: [f64; 2],
     /// Заметки, которые на виде уже есть.
     notes: Vec<Value>,
+    /// Размеры вида: подпись на них не садится.
+    dimensions: Value,
     /// Оси вида в осях модели.
     x: Point,
     y: Point,
@@ -129,6 +133,7 @@ fn view_along(drawings: &[Value], axis: Point) -> Result<Option<View>, PluginErr
                     id: view["id"].clone(),
                     size: [width, height],
                     notes: view["notes"].as_array().cloned().unwrap_or_default(),
+                    dimensions: view["dimensions"].clone(),
                     x,
                     y,
                 };
@@ -184,11 +189,41 @@ fn settle(note: &str, view: &View) -> Result<(), PluginError> {
         left - (min + max) / 2.0,
         view.size[1] / 2.0 + 8.0 + 16.0 * f64::from(taken),
     ];
+    move_note(note, at)?;
+    let mut busy = Busy::default();
+    busy.annotations(&view.dimensions, "drawing.dimension.inspect", "dimension")?;
+    let info = host::run("drawing.note.inspect", json!({ "note": note }))?;
+    if let Some([dx, dy]) = clearance(&busy, &info["layout"])
+        && (dx, dy) != (0.0, 0.0)
+    {
+        move_note(note, [at[0] + dx, at[1] + dy])?;
+    }
+    Ok(())
+}
+
+fn move_note(note: &str, at: [f64; 2]) -> Result<(), PluginError> {
     host::run(
         "drawing.note.edit",
         json!({ "note": note, "set": { "at": at } }),
     )?;
     Ok(())
+}
+
+/// Наименьший сдвиг вправо и вверх, при котором подпись с полкой не садится на размеры, а её
+/// выноска не идёт через размерное число (ГОСТ 2.307, п. 5.31).
+fn clearance(busy: &Busy, layout: &Value) -> Option<[f64; 2]> {
+    let [x0, y0, x1, y1] = around(&layout["text_box"])?;
+    let tip = xy(&layout["arrows"][0]["tip"])?;
+    let knee = xy(&layout["leaders"][0][1])?;
+    let mut shifts: Vec<[f64; 2]> = (0..6)
+        .flat_map(|x| (0..16).map(move |y| [6.0 * f64::from(x), 3.0 * f64::from(y)]))
+        .collect();
+    shifts.sort_by(|a, b| (a[0] + a[1]).total_cmp(&(b[0] + b[1])));
+    shifts.into_iter().find(|by| {
+        // Слева от текста ещё площадка выноски.
+        let used = shift([x0 - 6.0, y0, x1, y1], *by);
+        busy.free(used, [tip, [knee[0] + by[0], knee[1] + by[1]]])
+    })
 }
 
 /// Ставит или переставляет полку под заметкой. `false`, если SolidCraft не разложил текст
@@ -412,4 +447,24 @@ fn one_line(content: &str) -> String {
 fn say(message: &str) -> Value {
     host::say(message);
     json!({ "message": message })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Busy, clearance};
+    use serde_json::json;
+
+    /// Размерная линия через место подписи: подпись поднимается выше неё.
+    #[test]
+    fn label_rises_above_a_dimension() {
+        let mut busy = Busy::default();
+        busy.add(&json!({ "dimension_lines": [[[0.0, 105.0], [200.0, 105.0]]] }));
+        let layout = json!({
+            "text_box": [[60.0, 100.0], [70.0, 100.0], [70.0, 112.0], [60.0, 112.0]],
+            "arrows": [{ "tip": [50.0, 60.0] }],
+            "leaders": [[[50.0, 60.0], [54.0, 106.0], [59.0, 106.0]]],
+        });
+        let found = clearance(&busy, &layout);
+        assert!(found.is_some_and(|[_, dy]| dy >= 6.0), "{found:?}");
+    }
 }

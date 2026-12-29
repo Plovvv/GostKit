@@ -8,6 +8,8 @@ use crate::host;
 use gost_core::roughness::{self, CORNER, LEADER, ON_VIEW, Piece, Roughness, Sign, Size};
 use serde_json::{Value, json};
 
+use super::busy::{Area, Busy, area, shift, xy};
+
 const NAME: &str = "gostkit-rough ";
 const COMMON: &str = "gostkit-rough-common ";
 /// Поле рамки сверху и справа и отступ углового знака от неё, мм (черт. 12: 5…10).
@@ -505,132 +507,10 @@ fn on_view(face: &Face, info: &Value, end: bool) -> Option<([f64; 2], f64)> {
     Some((spot, normal[1].atan2(normal[0]).to_degrees() - 90.0))
 }
 
-/// Прямоугольник на листе: `[x0, y0, x1, y1]`.
-type Area = [f64; 4];
-
-/// Зазор вокруг знака и самая длинная выноска, мм.
-const GAP: f64 = 1.0;
+/// Самая длинная выноска, мм.
 const LONGEST: f64 = 150.0;
 /// Основная надпись: ширина и высота, мм (ГОСТ 2.104).
 const TITLE: [f64; 2] = [185.0, 55.0];
-
-fn shift(a: Area, by: [f64; 2]) -> Area {
-    [a[0] + by[0], a[1] + by[1], a[2] + by[0], a[3] + by[1]]
-}
-
-fn crosses(a: Area, b: Area) -> bool {
-    a[0] < b[2] + GAP && b[0] < a[2] + GAP && a[1] < b[3] + GAP && b[1] < a[3] + GAP
-}
-
-fn area(bounds: &Value) -> Option<Area> {
-    Some([
-        bounds["min"][0].as_f64()?,
-        bounds["min"][1].as_f64()?,
-        bounds["max"][0].as_f64()?,
-        bounds["max"][1].as_f64()?,
-    ])
-}
-
-/// Отрезок на листе.
-type Segment = [[f64; 2]; 2];
-
-/// Сколько чужих оформлений читать: у плагина 256 обращений к программе на команду.
-const READ_LIMIT: usize = 150;
-
-/// Что уже нарисовано на листе: прямоугольники видов и надписей, линии размеров и выносок,
-/// отдельно надписи, через которые нельзя вести и саму выноску (ГОСТ 2.307, п. 5.31).
-#[derive(Default)]
-struct Busy {
-    boxes: Vec<Area>,
-    lines: Vec<Segment>,
-    texts: Vec<Area>,
-    read: usize,
-}
-
-impl Busy {
-    /// Свободно ли место: `used` занимают полка и знак, `leader` идёт от стрелки до полки.
-    fn free(&self, used: Area, leader: Segment) -> bool {
-        !self.boxes.iter().any(|b| crosses(used, *b))
-            && !self.lines.iter().any(|l| cuts(*l, grow(used, GAP)))
-            && !self.texts.iter().any(|t| cuts(leader, *t))
-    }
-
-    /// Разбирает `layout` размера, заметки или позиции: координаты в нём листовые.
-    fn add(&mut self, layout: &Value) {
-        for key in ["text_boxes", "text_box"] {
-            let found = &layout[key];
-            let list = match found[0][0].is_array() {
-                true => found.as_array().cloned().unwrap_or_default(),
-                false => vec![found.clone()],
-            };
-            for corners in list {
-                if let Some(a) = around(&corners) {
-                    self.boxes.push(a);
-                    self.texts.push(a);
-                }
-            }
-        }
-        for key in ["dimension_lines", "extension_lines", "leaders", "lines"] {
-            for line in layout[key].as_array().into_iter().flatten() {
-                let points: Vec<_> = line
-                    .as_array()
-                    .into_iter()
-                    .flatten()
-                    .filter_map(xy)
-                    .collect();
-                self.lines.extend(points.windows(2).map(|w| [w[0], w[1]]));
-            }
-        }
-        if let Some(a) = around(&layout["circle"]) {
-            self.boxes.push(a);
-        }
-    }
-
-    fn annotations(&mut self, ids: &Value, command: &str, key: &str) -> Result<(), PluginError> {
-        for id in ids.as_array().into_iter().flatten() {
-            if self.read == READ_LIMIT {
-                break;
-            }
-            self.read += 1;
-            let mut params = serde_json::Map::new();
-            params.insert(key.to_string(), id.clone());
-            let info = host::run(command, Value::Object(params))?;
-            self.add(&info["layout"]);
-        }
-        Ok(())
-    }
-}
-
-/// Прямоугольник вокруг точек.
-fn around(points: &Value) -> Option<Area> {
-    let points = points.as_array()?.iter().filter_map(xy);
-    let a = points.fold([f64::MAX, f64::MAX, f64::MIN, f64::MIN], |a, [x, y]| {
-        [a[0].min(x), a[1].min(y), a[2].max(x), a[3].max(y)]
-    });
-    (a[0] <= a[2]).then_some(a)
-}
-
-fn grow(a: Area, by: f64) -> Area {
-    [a[0] - by, a[1] - by, a[2] + by, a[3] + by]
-}
-
-/// Задевает ли отрезок прямоугольник (отсечение Лянга-Барски).
-fn cuts([from, to]: Segment, a: Area) -> bool {
-    let (mut enter, mut leave) = (0.0_f64, 1.0_f64);
-    for axis in [0, 1] {
-        let (start, step) = (from[axis], to[axis] - from[axis]);
-        if step.abs() < 1e-9 {
-            if start <= a[axis] || start >= a[axis + 2] {
-                return false;
-            }
-            continue;
-        }
-        let (one, two) = ((a[axis] - start) / step, (a[axis + 2] - start) / step);
-        enter = enter.max(one.min(two));
-        leave = leave.min(one.max(two));
-    }
-    enter < leave
-}
 
 /// Куда вывести полку от окружности: кратчайшая выноска, при которой знак лежит внутри рамки и
 /// ни на что не налезает. Сначала пробуется сторона, где щёлкнули. Возвращает остриё стрелки от
@@ -638,17 +518,14 @@ fn cuts([from, to]: Segment, a: Area) -> bool {
 fn free_leader(
     center: [f64; 2],
     radius: f64,
-    preferred: f64,
+    angles: &[f64],
     view: [f64; 2],
     frame: Area,
     busy: &Busy,
     occupies: impl Fn(f64, f64) -> Area,
 ) -> Option<([f64; 2], f64, f64)> {
-    let angles = [
-        preferred, 60.0, 120.0, 240.0, 300.0, 30.0, 150.0, 210.0, 330.0,
-    ];
     let mut best: Option<([f64; 2], f64, f64)> = None;
-    for angle in angles {
+    for &angle in angles {
         let (sin, cos) = angle.to_radians().sin_cos();
         let tip = [center[0] + cos * radius, center[1] + sin * radius];
         let turn = angle - 90.0;
@@ -676,7 +553,7 @@ fn taken(inspected: &Value, sheet: &Value, frame: Area) -> Result<Busy, PluginEr
     busy.annotations(&sheet["notes"], "drawing.note.inspect", "note")?;
     for view in sheet["views"].as_array().into_iter().flatten() {
         let info = host::run("drawing.view.inspect", json!({ "view": view["id"] }))?;
-        busy.boxes.extend(area(&info["boundary_mm"]));
+        busy.views.extend(area(&info["boundary_mm"]));
         busy.annotations(
             &view["dimensions"],
             "drawing.dimension.inspect",
@@ -710,10 +587,6 @@ fn middle(info: &Value) -> Option<[f64; 2]> {
     Some([(x0 + x1) / 2.0, (y0 + y1) / 2.0])
 }
 
-fn xy(value: &Value) -> Option<[f64; 2]> {
-    Some([value[0].as_f64()?, value[1].as_f64()?])
-}
-
 /// Имя выноски хранит занятое ею место от середины вида: линий значка SolidCraft не отдаёт.
 fn kept_box(name: &str) -> Option<Area> {
     let mut parts = name.strip_prefix(NAME)?.split(' ').skip(1);
@@ -741,22 +614,39 @@ fn stand(
     let (value, process) = sizes(roughness, ON_VIEW, sheet)?;
     let mut name = free_name(NAME, target.inspected);
     let anchor = json!({ "view": target.view["id"] });
-    if rim.is_none() && roughness::fits_directly(turn) {
-        let pieces = roughness::mark(roughness, ON_VIEW, value, process);
-        return put(&name, &pieces, anchor, at, turn);
-    }
-    let mut length = LEADER;
     let size = xy(&target.sheet["size_mm"]);
     let middle = middle(target.info);
-    if let (Some(radius), Some(size), Some(middle)) = (rim, size, middle) {
-        // Поле рамки слева 20 мм, с остальных сторон по 5 (ГОСТ 2.104).
-        let frame = [20.0, FRAME, size[0] - FRAME, size[1] - FRAME];
+    // Поле рамки слева 20 мм, с остальных сторон по 5 (ГОСТ 2.104).
+    let frame = size.map(|size| [20.0, FRAME, size[0] - FRAME, size[1] - FRAME]);
+    let busy = match frame {
+        Some(frame) => taken(target.inspected, target.sheet, frame)?,
+        None => Busy::default(),
+    };
+    let mut radius = rim;
+    if rim.is_none() && roughness::fits_directly(turn) {
+        let pieces = roughness::mark(roughness, ON_VIEW, value, process);
+        let used = shift(mark_box(&pieces, value.max(process), turn), at);
+        if middle.is_none_or(|middle| busy.clear(shift(used, middle))) {
+            name = boxed(&name, used);
+            return put(&name, &pieces, anchor, at, turn);
+        }
+        // Размер или подпись мешают: знак уходит на выноску из той же точки (п. 2.1).
+        radius = Some(0.0);
+    }
+    let mut length = LEADER;
+    if let (Some(radius), Some(frame), Some(middle)) = (radius, frame, middle) {
+        let normal = turn + 90.0;
+        // От окружности выноска идёт в любую сторону, от линии только наружу.
+        let angles: Vec<f64> = if rim.is_some() {
+            let around = [60.0, 120.0, 240.0, 300.0, 30.0, 150.0, 210.0, 330.0];
+            [normal].into_iter().chain(around).collect()
+        } else {
+            [0.0, 30.0, -30.0, 60.0, -60.0].map(|d| normal + d).to_vec()
+        };
         let (sin, cos) = (turn + 90.0).to_radians().sin_cos();
         let center = [at[0] - cos * radius, at[1] - sin * radius];
-        let busy = taken(target.inspected, target.sheet, frame)?;
         let occupies = |t, l| roughness::leader_box(roughness, t, l, value, process);
-        if let Some(free) = free_leader(center, radius, turn + 90.0, middle, frame, &busy, occupies)
-        {
+        if let Some(free) = free_leader(center, radius, &angles, middle, frame, &busy, occupies) {
             (at, turn, length) = free;
         }
     }
@@ -764,12 +654,40 @@ fn stand(
         roughness::leader_box(roughness, turn, length, value, process),
         at,
     );
-    name = format!(
-        "{name} {:.1} {:.1} {:.1} {:.1}",
-        used[0], used[1], used[2], used[3]
-    );
+    name = boxed(&name, used);
     let pieces = roughness::on_leader(roughness, turn, length, value, process);
     put(&name, &pieces, anchor, at, 0.0)
+}
+
+fn boxed(name: &str, a: Area) -> String {
+    format!("{name} {:.1} {:.1} {:.1} {:.1}", a[0], a[1], a[2], a[3])
+}
+
+/// Прямоугольник знака, повёрнутого на `turn` градусов вокруг своего острия.
+fn mark_box(pieces: &[Piece], text_mm: f64, turn: f64) -> Area {
+    let (sin, cos) = turn.to_radians().sin_cos();
+    let points = pieces.iter().flat_map(|piece| match piece {
+        Piece::Line(a, b, _) => vec![*a, *b],
+        Piece::Arc { center, radius, .. } => vec![
+            [center[0] - radius, center[1] - radius],
+            [center[0] + radius, center[1] + radius],
+        ],
+        Piece::Text { at, cap, .. } => {
+            let [x, y] = *at;
+            vec![
+                [x, y],
+                [x + text_mm, y],
+                [x, y + cap],
+                [x + text_mm, y + cap],
+            ]
+        }
+        Piece::Fill(points) => points.to_vec(),
+    });
+    points
+        .map(|[x, y]| [x * cos - y * sin, x * sin + y * cos])
+        .fold([f64::MAX, f64::MAX, f64::MIN, f64::MIN], |a, [x, y]| {
+            [a[0].min(x), a[1].min(y), a[2].max(x), a[3].max(y)]
+        })
 }
 
 pub const NO_FACE: &str = "Сначала выберите грань: слева сверху «Дизайн», щёлкните по грани и \
@@ -854,6 +772,7 @@ pub fn run(params: &Value) -> Result<Value, PluginError> {
 
 #[cfg(test)]
 mod tests {
+    use super::super::busy::crosses;
     use super::*;
 
     /// После смены формата знак встаёт на то же расстояние от правого верхнего угла.
@@ -922,7 +841,15 @@ mod tests {
             ..Busy::default()
         };
         for center in [[-20.0, 0.0], [-20.0, 0.0]] {
-            let found = free_leader(center, 6.0, 180.0, view, frame, &busy, occupies);
+            let found = free_leader(
+                center,
+                6.0,
+                &[180.0, 60.0, 120.0, 240.0, 300.0],
+                view,
+                frame,
+                &busy,
+                occupies,
+            );
             assert!(found.is_some());
             if let Some((tip, turn, length)) = found {
                 let used = shift(occupies(turn, length), [view[0] + tip[0], view[1] + tip[1]]);
@@ -955,6 +882,22 @@ mod tests {
             [150.0, 180.0, 170.0, 187.0],
             [[150.0, 150.0], [150.0, 180.0]]
         ));
+    }
+
+    /// Знак на линии: размер рядом мешает, собственная рамка вида нет.
+    #[test]
+    fn mark_on_a_line_checks_annotations_only() {
+        let roughness = read(&json!({ "value": "Ra 3,2" }));
+        let pieces = roughness::mark(&roughness, ON_VIEW, 10.0, 0.0);
+        let used = shift(mark_box(&pieces, 10.0, 0.0), [100.0, 100.0]);
+        assert!(used[1] >= 100.0 - 1e-9 && used[2] > 110.0, "{used:?}");
+        let mut busy = Busy {
+            views: vec![[50.0, 50.0, 150.0, 100.0]],
+            ..Busy::default()
+        };
+        assert!(busy.clear(used));
+        busy.add(&json!({ "dimension_lines": [[[80.0, 103.0], [140.0, 103.0]]] }));
+        assert!(!busy.clear(used));
     }
 
     #[test]
