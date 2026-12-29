@@ -6,6 +6,7 @@ mod diameter;
 mod documents;
 mod format;
 mod holes;
+mod local_section;
 mod mass;
 mod panel;
 mod phrases;
@@ -60,6 +61,7 @@ pub fn run(entry: &str, params: &Value) -> Result<Value, PluginError> {
         "help" => Ok(serde_json::json!({})),
         "mass-check" => mass::run(false),
         "hole-label" => holes::add(),
+        "local-section" => local_section::add(),
         "hole-label-update" => holes::update(),
         "roughness" => roughness::run(params),
         "position" => position::add(),

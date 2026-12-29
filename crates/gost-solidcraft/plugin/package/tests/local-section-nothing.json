@@ -1,0 +1,1 @@
+{"entry": "pick", "design": "plate.sc", "params": {"panel": "gost", "event": "select", "path": "/do", "row": "115-local-section", "value": null}, "expect": {"reply": {"result": {"message": "Щёлкните в модели по стенке или кромке отверстия и нажмите «Местный разрез» ещё раз."}}}}

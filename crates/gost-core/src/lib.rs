@@ -6,6 +6,7 @@ pub mod checks;
 pub mod documents;
 pub mod export;
 pub mod hole_label;
+pub mod local_section;
 pub mod mass;
 pub mod phrases;
 pub mod positions;
