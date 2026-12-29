@@ -1,5 +1,6 @@
-//! «Диаметры по ГОСТ»: ставит число диаметра окружности на горизонтальную полку
-//! (ГОСТ 2.307-2011, п. 5.30, рисунки 36 и 37).
+//! «Диаметры по ГОСТ»: ставит числа диаметров и радиусов на горизонтальную полку
+//! (ГОСТ 2.307-2011, п. 5.30, рисунки 36 и 37; радиусы п. 5.37, рисунки 45 и 46). Полка не
+//! обязательна, но так все они выглядят одинаково.
 //!
 //! Сам размер остаётся размером SolidCraft: число следует за моделью. Полки у такого размера в
 //! SolidCraft 0.71.0 нет, поэтому плагин переставляет число так, чтобы линия приходила под него
@@ -101,9 +102,19 @@ fn text_box(dimension: &Value) -> Option<(Point, f64, f64)> {
     })
 }
 
-/// Центр и радиус окружности на листе: по концам двух стрелок.
+/// Диаметр ли это. Иначе радиус: у него одна стрелка, а линия начинается в центре дуги.
+fn is_diameter(dimension: &Value) -> bool {
+    dimension["record"]["kind"]["radial"]["diameter"] == true
+}
+
+/// Центр и радиус окружности на листе: у диаметра по концам двух стрелок, у радиуса по началу
+/// линии и стрелке.
 fn circle(dimension: &Value) -> Option<(Point, f64)> {
     let a = point(&dimension["layout"]["arrows"][0]["tip"])?;
+    if !is_diameter(dimension) {
+        let centre = point(&dimension["layout"]["dimension_lines"][0][0])?;
+        return Some((centre, (a[0] - centre[0]).hypot(a[1] - centre[1])));
+    }
     let b = point(&dimension["layout"]["arrows"][1]["tip"])?;
     Some((
         [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0],
@@ -270,11 +281,13 @@ fn shelve(
     // Пробное место далеко снаружи: по нему меряются рамка числа и зазор до линии.
     let away = radius + 30.0;
     let probe = [centre[0] + side * away * 0.8, centre[1] + rise * away * 0.6];
-    let small = 2.0 * radius < SMALL - 1e-3;
+    let diameter = is_diameter(old);
+    // Стрелку радиуса SolidCraft и сам ставит снаружи, когда внутри тесно.
+    let small = diameter && 2.0 * radius < SMALL - 1e-3;
     let mut set = json!({ "override_text": text, "text_to_mm": probe });
     let record = &old["record"];
     let hidden = record["first_end"] == "none" && record["second_end"] == "none";
-    if small || hidden {
+    if diameter && (small || hidden) {
         let end = if small { "none" } else { "filled_arrow" };
         set["first_end"] = end.into();
         set["second_end"] = end.into();
@@ -304,6 +317,23 @@ fn shelve(
     else {
         return Ok(false);
     };
+    // Дуга не доходит до выноски: SolidCraft дотянул бы её выносной линией. Число остаётся
+    // как было (ГОСТ 2.307 это допускает, рисунки 45 и 46).
+    let stretched = |d: &Value| {
+        d["layout"]["extension_lines"]
+            .as_array()
+            .is_some_and(|l| !l.is_empty())
+    };
+    if !diameter && stretched(&placed) && !stretched(old) {
+        let text = &record["override_text"];
+        let text = if text.is_null() {
+            json!("{value}")
+        } else {
+            text.clone()
+        };
+        edit(id, json!({ "override_text": text, "text_to_mm": was }))?;
+        return Ok(false);
+    }
     let length = middle[0] + side * (half + 0.5) - end[0];
     let symbol = host::run(
         "drawing.symbol.define",
@@ -379,11 +409,14 @@ pub(super) fn convert_all(picked: &[String]) -> Result<Done, PluginError> {
     let mut circles = Vec::new();
     for id in ids.into_iter().filter(|id| chosen(id)) {
         let old = inspect(id)?;
-        if old["record"]["kind"]["radial"]["diameter"] == true {
+        if old["record"]["kind"]["radial"].is_object() {
             circles.push((id, old));
         }
     }
-    let spots = spread(&circles, &prepared.diameters);
+    // Диаметры вперёд: соосные разводятся только между собой.
+    circles.sort_by_key(|(_, old)| !is_diameter(old));
+    let diameters = circles.partition_point(|(_, old)| is_diameter(old));
+    let spots = spread(&circles[..diameters], &prepared.diameters);
     for (id, old) in &circles {
         let cap = old["record"]["text_height"]
             .as_f64()
@@ -402,8 +435,8 @@ pub(super) fn convert_all(picked: &[String]) -> Result<Done, PluginError> {
 /// Что сказать о поставленных на полку и пропущенных.
 pub(super) fn report(done: &Done) -> String {
     let mut message = match (done.shelved, done.skipped) {
-        (0, 0) => "Размеров диаметра окружности на чертеже нет.".to_string(),
-        (n, 0) => format!("Диаметры на полке: {n}."),
+        (0, 0) => "Размеров радиуса и диаметра на чертеже нет.".to_string(),
+        (n, 0) => format!("Размеры на полке: {n}."),
         (n, skipped) => format!("На полке: {n}. Не получилось: {skipped} (повёрнутый вид?)."),
     };
     if done.diameters > 0 {

@@ -8,6 +8,8 @@
 //!
 //! Всё берётся из модели, и при любом сомнении размер не меняется.
 
+use super::holes::{self, Labelled};
+use super::roughness::ratio;
 use crate::craft::plugin::types::PluginError;
 use crate::host;
 use serde_json::{Value, json};
@@ -18,8 +20,8 @@ const EDGES: usize = 3000;
 /// Совпадение длин в модели, мм.
 const SAME: f64 = 1e-3;
 
-/// Круглые рёбра тела: радиус и целая ли это окружность.
-type Rounds = Vec<(f64, bool)>;
+/// Круглые рёбра тела: радиус, целая ли это окружность и её центр в модели.
+type Rounds = Vec<(f64, bool, Option<[f64; 3]>)>;
 
 fn rounds(body: &str) -> Option<Rounds> {
     let mut found = Vec::new();
@@ -31,7 +33,7 @@ fn rounds(body: &str) -> Option<Rounds> {
         };
         let edge = &reply["items"][0];
         if let (Some(radius), Some(kind)) = (edge["radius"].as_f64(), edge["round"].as_str()) {
-            found.push((radius, kind == "circle"));
+            found.push((radius, kind == "circle", vector(&edge["center"])));
         }
     }
     None
@@ -39,8 +41,79 @@ fn rounds(body: &str) -> Option<Rounds> {
 
 /// Радиус принадлежит только целым окружностям: ни одной дуги такого радиуса у тела нет.
 fn only_circles(rounds: &Rounds, radius: f64) -> bool {
-    let mut same = rounds.iter().filter(|(r, _)| (r - radius).abs() < SAME);
-    same.clone().next().is_some() && same.all(|(_, circle)| *circle)
+    let mut same = rounds.iter().filter(|(r, ..)| (r - radius).abs() < SAME);
+    same.clone().next().is_some() && same.all(|(_, circle, _)| *circle)
+}
+
+/// У тела есть и дуги того же радиуса (скругление рядом с бобышкой): тогда смотрим только на те
+/// рёбра, которые на этом виде лежат под стрелкой размера.
+fn points_at_circle(rounds: &Rounds, radius: f64, dimension: &Value) -> bool {
+    let view = &dimension["record"]["view"];
+    let Ok(info) = host::run("drawing.view.inspect", json!({ "view": view })) else {
+        return false;
+    };
+    let tip = &dimension["layout"]["arrows"][0]["tip"];
+    let (Some(tip_x), Some(tip_y), Some(sheet)) =
+        (tip[0].as_f64(), tip[1].as_f64(), Projection::of(&info))
+    else {
+        return false;
+    };
+    let mut under = rounds.iter().filter(|(r, _, center)| {
+        (r - radius).abs() < SAME
+            && center.is_some_and(|c| {
+                let [x, y] = sheet.point(c);
+                ((tip_x - x).hypot(tip_y - y) - r * sheet.scale).abs() < 0.1
+            })
+    });
+    under.clone().next().is_some() && under.all(|(_, circle, _)| *circle)
+}
+
+/// Куда на листе попадает точка модели.
+struct Projection {
+    x: [f64; 3],
+    y: [f64; 3],
+    origin: [f64; 3],
+    /// Середина вида в осях вида и на листе.
+    model: [f64; 2],
+    sheet: [f64; 2],
+    scale: f64,
+    turn: f64,
+}
+
+impl Projection {
+    fn of(info: &Value) -> Option<Projection> {
+        let direction = &info["direction"];
+        let middle = |of: &Value| {
+            let side = |i: usize| Some((of["min"][i].as_f64()? + of["max"][i].as_f64()?) / 2.0);
+            Some([side(0)?, side(1)?])
+        };
+        Some(Projection {
+            x: vector(&direction["x"])?,
+            y: vector(&direction["y"])?,
+            origin: vector(&direction["origin"])?,
+            model: middle(&info["extents"])?,
+            sheet: middle(&info["boundary_mm"])?,
+            scale: ratio(info["settings"]["scale"]["value"].as_str()?)?,
+            turn: info["rotation"].as_f64().unwrap_or(0.0).to_radians(),
+        })
+    }
+
+    fn point(&self, p: [f64; 3]) -> [f64; 2] {
+        let d = [
+            p[0] - self.origin[0],
+            p[1] - self.origin[1],
+            p[2] - self.origin[2],
+        ];
+        let v = [
+            (dot(d, self.x) - self.model[0]) * self.scale,
+            (dot(d, self.y) - self.model[1]) * self.scale,
+        ];
+        let (sin, cos) = self.turn.sin_cos();
+        [
+            self.sheet[0] + v[0] * cos - v[1] * sin,
+            self.sheet[1] + v[0] * sin + v[1] * cos,
+        ]
+    }
 }
 
 /// Делает диаметрами радиусы целых окружностей и возвращает номера таких размеров.
@@ -66,7 +139,10 @@ fn to_diameters(ids: &[&str]) -> Result<Vec<String>, PluginError> {
         let edges = bodies
             .entry(body.to_string())
             .or_insert_with(|| rounds(body));
-        if edges.as_ref().is_some_and(|e| only_circles(e, radius)) {
+        if edges
+            .as_ref()
+            .is_some_and(|e| only_circles(e, radius) || points_at_circle(e, radius, &old))
+        {
             host::run(
                 "drawing.dimension.edit",
                 json!({ "dimension": id, "set": { "diameter": true } }),
@@ -145,6 +221,29 @@ fn group(holes: &Value, dimension: &Value) -> Option<(String, usize)> {
     Some((format!("{body} {number} {level:.3}"), count))
 }
 
+/// Повторяет ли размер то, что уже названо подписью отверстия на том же виде (ГОСТ 2.307-2011,
+/// п. 4.2: размеры не повторяют).
+fn in_label(labels: &[Labelled], dimension: &Value) -> bool {
+    let record = &dimension["record"];
+    let edge = &record["kind"]["radial"]["edge"];
+    let (Some(name), Some(value)) = (edge["name"].as_str(), dimension["value"].as_f64()) else {
+        return false;
+    };
+    let own = edge["path"].as_array().is_none_or(|p| p.is_empty());
+    own && labels.iter().any(|label| {
+        label.view == record["view"]
+            && label.body == edge["body"]
+            && label.diameters.iter().any(|d| (d - value).abs() < SAME)
+            && features(name).any(|id| id == label.feature)
+    })
+}
+
+/// Номера всех элементов модели в имени ребра.
+fn features(edge: &str) -> impl Iterator<Item = u64> + '_ {
+    edge.split('|')
+        .filter_map(|face| face.strip_prefix('F')?.split(':').next()?.parse().ok())
+}
+
 /// Середина рамки числа на листе.
 fn middle(dimension: &Value) -> [f64; 2] {
     let corners = dimension["layout"]["text_boxes"][0].as_array();
@@ -186,6 +285,8 @@ pub(super) fn prepare(drawing: &str, ids: &[&str], tidy: bool) -> Result<Prepare
     // Размеры одного вида об одних и тех же отверстиях: номер, свой ли у него текст, количество,
     // середина числа.
     let mut same: BTreeMap<String, Vec<Member>> = BTreeMap::new();
+    let labels = if tidy { holes::labelled()? } else { Vec::new() };
+    let mut extra: Vec<&str> = Vec::new();
     // Где стоят числа всех диаметров: вид и середина.
     let mut texts: Vec<(&str, String, [f64; 2])> = Vec::new();
     for id in ids {
@@ -206,6 +307,10 @@ pub(super) fn prepare(drawing: &str, ids: &[&str], tidy: bool) -> Result<Prepare
             !matches!(lines.as_slice(), [line] if without_count(line) == "{value}")
         });
         let own = own || !record["tolerance"].is_null();
+        if !own && in_label(&labels, &dimension) {
+            extra.push(id);
+            continue;
+        }
         let view = record["view"].to_string();
         let at = middle(&dimension);
         texts.push((id, view.clone(), at));
@@ -215,7 +320,6 @@ pub(super) fn prepare(drawing: &str, ids: &[&str], tidy: bool) -> Result<Prepare
                 .push((id, own, count, at));
         }
     }
-    let mut extra: Vec<&str> = Vec::new();
     for (key, mut members) in same {
         // Насколько число размера далеко от чисел других окружностей того же вида.
         let room = |at: [f64; 2]| {

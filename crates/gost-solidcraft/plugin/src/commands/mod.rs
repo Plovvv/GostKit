@@ -1,5 +1,6 @@
 //! Команды плагина, по модулю на команду.
 
+mod busy;
 mod circles;
 mod diameter;
 mod documents;
