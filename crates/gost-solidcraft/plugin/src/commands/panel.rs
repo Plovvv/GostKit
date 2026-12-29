@@ -57,7 +57,7 @@ pub fn apply() -> Result<Value, PluginError> {
         message += &format!(" Убрано местных разрезов без отверстия или вида: {lost}.");
     }
     if diameters.shelved > 0 {
-        message += &format!(" Диаметры на полке: {}.", diameters.shelved);
+        message += &format!(" Размеры на полке: {}.", diameters.shelved);
     }
     if axes > 0 {
         message += &format!(" Осевые линии включены на видах: {axes}.");
