@@ -51,7 +51,7 @@ pub fn apply() -> Result<Value, PluginError> {
         message += " Разрезы стандартных изделий не обработаны: снимите галочку и поставьте снова.";
     }
     if diameters.shelved > 0 {
-        message += &format!(" Диаметры на полке: {}.", diameters.shelved);
+        message += &format!(" Размеры на полке: {}.", diameters.shelved);
     }
     if axes > 0 {
         message += &format!(" Осевые линии включены на видах: {axes}.");
