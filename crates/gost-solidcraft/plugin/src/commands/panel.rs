@@ -1,6 +1,8 @@
 //! Кнопки панели «ГОСТ»: «Оформить по ГОСТ» и открытие окон.
 
-use super::{diameter, format, holes, mass, position, roughness, spec, title, uncut};
+use super::{
+    diameter, format, holes, local_section, mass, position, roughness, spec, title, uncut,
+};
 use crate::craft::plugin::forms;
 use crate::craft::plugin::types::PluginError;
 use crate::craft::plugin::ui;
@@ -40,6 +42,7 @@ pub fn apply() -> Result<Value, PluginError> {
     host::quiet(accept_all)?;
     let holes = host::quiet(holes::update)?;
     host::quiet(position::update)?;
+    let lost = host::quiet(local_section::update)?;
     // Разрезы не должны ронять всё оформление: о неудаче говорим отдельно.
     let uncut = host::quiet(uncut::apply_if_enabled);
     let (diameters, axes) = diameters()?;
@@ -49,6 +52,9 @@ pub fn apply() -> Result<Value, PluginError> {
     }
     if uncut.is_err() {
         message += " Разрезы стандартных изделий не обработаны: снимите галочку и поставьте снова.";
+    }
+    if lost > 0 {
+        message += &format!(" Убрано местных разрезов без отверстия или вида: {lost}.");
     }
     if diameters.shelved > 0 {
         message += &format!(" Диаметры на полке: {}.", diameters.shelved);

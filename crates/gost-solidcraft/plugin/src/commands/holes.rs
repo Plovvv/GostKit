@@ -48,7 +48,7 @@ fn shape(hole: &Value) -> Option<Hole> {
 }
 
 /// Отверстия модели, как они есть сейчас.
-fn model_holes() -> Result<Vec<Value>, PluginError> {
+pub(super) fn model_holes() -> Result<Vec<Value>, PluginError> {
     let reply = host::run("inspect.holes", json!({}))?;
     Ok(reply["holes"].as_array().cloned().unwrap_or_default())
 }
@@ -67,7 +67,7 @@ fn text(holes: &[Value], hole: &Value) -> Option<String> {
 }
 
 /// Выбранная в модели стенка или кромка: точка на оси и сама ось.
-fn selected() -> Result<Option<(Point, Point, Value)>, PluginError> {
+pub(super) fn selected() -> Result<Option<(Point, Point, Value)>, PluginError> {
     let selection = host::run("selection.get", json!({}))?;
     Ok(selection["items"]
         .as_array()
