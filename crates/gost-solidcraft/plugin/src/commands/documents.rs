@@ -431,7 +431,8 @@ pub fn lists(params: &Value) -> Result<Value, PluginError> {
             )
         }
         "vd" => {
-            let found = bom_import::referenced_documents(&all, &root);
+            let mut found = bom_import::referenced_documents(&all, &root);
+            found.extend(written_references()?);
             let pages = documents::ref_list(&found, params["foreign"] == true);
             notes.push("Наименования документов впишите сами".to_owned());
             (a4, pages)
@@ -459,7 +460,173 @@ pub fn lists(params: &Value) -> Result<Value, PluginError> {
     Ok(json!({"message": message, "sheets": pages.len()}))
 }
 
+/// Тексты надписей листа сверху вниз.
+fn notes_of(sheet: &Value) -> Result<Vec<String>, PluginError> {
+    let mut notes = Vec::new();
+    for id in sheet["notes"].as_array().into_iter().flatten() {
+        let note = host_run("drawing.note.inspect", json!({ "note": id }))?;
+        let text = note["text"].as_str().unwrap_or("").to_owned();
+        notes.push((note["record"]["at"][1].as_f64().unwrap_or(0.0), text));
+    }
+    notes.sort_by(|a, b| b.0.total_cmp(&a.0));
+    Ok(notes.into_iter().map(|(_, text)| text).collect())
+}
+
+/// Ссылки на стандарты из надписей всех чертежей изделия: технические требования и записка.
+fn written_references() -> Result<Vec<String>, PluginError> {
+    let list = host_run("drawing.list", json!({}))?;
+    let mut found = Vec::new();
+    for drawing in list["drawings"].as_array().into_iter().flatten() {
+        if drawing["name"] == REFERENCES {
+            continue;
+        }
+        super::mass::open(&drawing["id"])?;
+        let inspected = host_run("drawing.inspect", json!({}))?;
+        for sheet in inspected["sheets"].as_array().into_iter().flatten() {
+            for text in notes_of(sheet)? {
+                found.extend(bom_import::standards_in(&text));
+            }
+        }
+    }
+    Ok(found)
+}
+
 // ───── Пояснительная записка ─────
+
+/// Лист с содержанием: первый лист записки.
+const CONTENTS: &str = "Содержание";
+
+/// Делает или обновляет содержание записки по заголовкам в её надписях (ГОСТ Р 2.105-2019,
+/// п. 6.2).
+fn table_of_contents() -> Result<Value, PluginError> {
+    let exists = host_run("drawing.list", json!({}))?["drawings"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .any(|d| d["name"] == NOTE);
+    if !exists {
+        let message = "Сначала сделайте пояснительную записку, потом содержание.";
+        host::say(message);
+        return Ok(json!({ "message": message }));
+    }
+    let mut inspected = drawing(NOTE)?;
+    if !own_sheets(&inspected).iter().any(|s| s["name"] == CONTENTS) {
+        add_contents_sheet(&inspected)?;
+        inspected = host_run("drawing.inspect", json!({}))?;
+    }
+    let sheets = own_sheets(&inspected);
+    let Some(contents_sheet) = sheets.iter().find(|s| s["name"] == CONTENTS) else {
+        return Err(invalid("drawing", "в чертеже нет листа содержания"));
+    };
+    let mut entries = Vec::new();
+    for (number, sheet) in sheets.iter().enumerate() {
+        if sheet["name"] == CONTENTS {
+            continue;
+        }
+        for text in notes_of(sheet)? {
+            if let Some(heading) = documents::heading_of(&text) {
+                entries.push((heading, number + 1));
+            }
+        }
+    }
+    for symbol in inspected["symbols"].as_array().into_iter().flatten() {
+        if symbol["name"]
+            .as_str()
+            .is_some_and(|n| n.starts_with("gost_doc_"))
+        {
+            host_run(
+                "drawing.symbol.delete",
+                json!({"symbol": symbol["id"], "placements": "delete"}),
+            )?;
+        }
+    }
+    let (doc, left_out) = documents::contents(&entries);
+    page(&doc, 0, &contents_sheet["id"])?;
+    let mut message = format!(
+        "Содержание записки готово: заголовков {}. После правки текста нажмите ещё раз.",
+        entries.len()
+    );
+    if left_out > 0 {
+        message.push_str(&format!(" Не вошло на лист: {left_out}."));
+    }
+    if sheets.len() <= 24 {
+        message.push_str(" По ГОСТ оно обычно нужно, когда листов больше 24.");
+    }
+    host::say(&message);
+    Ok(json!({"message": message, "entries": entries.len()}))
+}
+
+/// Ставит перед первым листом записки новый с основной надписью формы 2; прежний первый
+/// получает форму 2а.
+fn add_contents_sheet(inspected: &Value) -> Result<(), PluginError> {
+    let sheets = own_sheets(inspected);
+    let Some(first) = sheets.first() else {
+        return Err(invalid("drawing", "в чертеже нет листов"));
+    };
+    let [a4, ..] = PAPERS;
+    let first_made = template(a4, Form::Text);
+    let next_made = template(a4, Form::Next);
+    let cells = first["title_block_overrides"]
+        .as_object()
+        .cloned()
+        .unwrap_or_default();
+    let mut params = json!({"name": CONTENTS, "size": {"standard": "a4"},
+        "orientation": "portrait", "title_block": first_made["sheets"][0]["title_block"],
+        "title_block_overrides": cells});
+    if first["documents"].is_object() {
+        params["documents"] = first["documents"].clone();
+    }
+    let added = host_run("drawing.sheet.add", params)?["sheet"].clone();
+    // Прежний первый лист: значки рамки и надпись последующего листа.
+    for placement in inspected["placed_symbols"].as_array().into_iter().flatten() {
+        let ours = inspected["symbols"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .any(|s| {
+                // Только рамка из шаблона: значки, поставленные на лист человеком, остаются.
+                s["id"] == placement["symbol"]
+                    && s["name"].as_str().is_some_and(|n| {
+                        next_made["symbols"]
+                            .as_array()
+                            .into_iter()
+                            .flatten()
+                            .chain(first_made["symbols"].as_array().into_iter().flatten())
+                            .filter_map(|made| made["name"].as_str())
+                            .any(|made| n.starts_with(made))
+                    })
+            });
+        if ours && placement["anchor"]["sheet"] == first["id"] {
+            host_run(
+                "drawing.symbol.placed.delete",
+                json!({ "placement": placement["id"] }),
+            )?;
+        }
+    }
+    host_run(
+        "drawing.sheet.set",
+        json!({"sheet": first["id"], "title_block": next_made["sheets"][0]["title_block"],
+            "title_block_overrides": next_cells(&cells)}),
+    )?;
+    for (made, suffix, sheet) in [
+        (&first_made, "_toc", &added),
+        (&next_made, "_second", &first["id"]),
+    ] {
+        for (symbol, at, degrees) in frame(made, suffix, OURS)? {
+            place(&symbol, sheet, at, degrees)?;
+        }
+    }
+    let mut order = vec![added.clone()];
+    order.extend(
+        inspected["sheets"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|s| s["id"].clone()),
+    );
+    host_run("drawing.sheet.reorder", json!({ "sheets": order }))?;
+    Ok(())
+}
 
 /// Разделы записки (ГОСТ Р 2.106-2019, п. 4.10.2).
 const SECTIONS: [&str; 7] = [
@@ -584,6 +751,9 @@ pub fn fields(_values: &Value) -> Result<Value, PluginError> {
 pub fn title(params: &Value) -> Result<Value, PluginError> {
     if params["kind"] == "pz" {
         return note();
+    }
+    if params["kind"] == "toc" {
+        return table_of_contents();
     }
     let text = |key: &str| params[key].as_str().unwrap_or("").trim().to_owned();
     let lu = params["kind"] == "lu";
